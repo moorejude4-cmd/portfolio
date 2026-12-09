@@ -25,6 +25,7 @@ defaults:
     values: { layout: essay }
 # Writing is in the navigation; essays without a page are marked Coming soon.
 show_writing: true
+visual_theme: b4  # Smoking/Sterling skin (assets/css/b-base.css + theme-b4.css)
 exclude:
   - README.md
   - tools
