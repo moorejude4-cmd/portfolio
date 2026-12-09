@@ -1,0 +1,49 @@
+---
+layout: default
+title: The Index
+summary: Every project in Jude Moore's portfolio, by collection and by theme.
+---
+{% assign entries = site.work | sort: "order" %}
+<header class="page-head">
+  <p class="chapter">All work</p>
+  <h1 class="display">The <em>Index</em></h1>
+  <p class="lede">Every entry in one place. Filter by collection, or follow a theme across them: the same idea often shows up in a campaign, a website and a system.</p>
+  <div class="filters" role="group" aria-label="Filter entries">
+    <button class="filter" type="button" data-kind="collection" data-value="" aria-pressed="true">All</button>
+    {% for c in site.data.collections %}{% assign n = entries | where: "collection_id", c.id | size %}{% if n > 0 %}
+    <button class="filter" type="button" data-kind="collection" data-value="{{ c.id }}" aria-pressed="false">{{ c.name }}</button>
+    {% endif %}{% endfor %}
+  </div>
+  <p class="index-status" aria-live="polite"></p>
+</header>
+
+<section class="toc index-page" aria-label="Entries">
+  <div class="toc-list">
+    {% for e in entries %}{% assign c = site.data.collections | where: "id", e.collection_id | first %}
+    <a class="toc-row" href="{{ e.url | relative_url }}" data-collection="{{ e.collection_id }}" data-themes="{{ e.themes | join: ' ' }}">
+      <span class="toc-num">{{ e.entry }}</span>
+      <span><span class="toc-title">{{ e.display_title | default: e.title }}</span><span class="toc-summary">{{ e.short }}</span></span>
+      <span class="toc-col">{{ c.name }}</span>
+      <span class="toc-year">{{ e.year }}</span>
+      <span class="toc-arrow" aria-hidden="true">→</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="theme-index" aria-labelledby="themes-title">
+  <p class="chapter">Index of themes</p>
+  <h2 class="display" id="themes-title">Follow an idea</h2>
+  <ul class="theme-list">
+    {% for t in site.data.themes %}{% assign key = t[0] %}{% assign hits = "" | split: "" %}
+      {% for e in entries %}{% if e.themes contains key %}{% assign hits = hits | push: e %}{% endif %}{% endfor %}
+      {% if hits.size > 0 %}
+      <li>
+        <span class="theme-name">{{ t[1] }}</span>
+        {% for e in hits %}<a href="{{ e.url | relative_url }}">{{ e.entry }}</a>{% endfor %}
+        {% if hits.size > 1 %}<button class="filter" type="button" data-kind="theme" data-value="{{ key }}" aria-pressed="false" style="margin-left:0.6rem;padding:0.3rem 0.55rem;font-size:0.5rem">Show</button>{% endif %}
+      </li>
+      {% endif %}
+    {% endfor %}
+  </ul>
+</section>

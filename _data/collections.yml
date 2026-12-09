@@ -1,0 +1,17 @@
+# The four collections of the portfolio. Order here is the order everywhere.
+- id: digital-experiences
+  number: "01"
+  name: Digital Experiences
+  blurb: Places on the web that people can explore, built around a body of work.
+- id: creative-direction
+  number: "02"
+  name: Creative Direction
+  blurb: Campaigns, brand voices and design for very different audiences.
+- id: marketing-operations
+  number: "03"
+  name: Marketing Operations
+  blurb: The systems that keep a multi-brand marketing team running.
+- id: writing-psychology
+  number: "04"
+  name: Writing & Psychology
+  blurb: Essays on marketing, mythology and the psychology of meaning.

@@ -1,0 +1,135 @@
+---
+title: InkShopGuard
+slug: inkshopguard
+entry: "03"
+order: 3
+collection_id: creative-direction
+year: 2026
+featured: true
+dark: true
+themes: [voice, campaigns, social, video]
+summary: Social content for an insurance brand built for tattoo shops. A voice that sounds like the shop owner at the next station, and four videos featured by Inked Magazine.
+short: A brand voice for tattoo shops, featured by Inked Magazine.
+cover: /assets/media/inkshopguard/haunted-house-1.jpg
+cover_sm: /assets/media/inkshopguard/haunted-house-1-sm.jpg
+cover_alt: A Tattoo Artist's Haunted House, the first slide of an InkShopGuard Halloween carousel
+cover_position: top
+related:
+  - slug: reinsurepro
+    reason: The same skills for a completely different audience, insurance agents.
+  - slug: operations
+    reason: The social engagement system that makes sure no comment on these posts goes unanswered.
+  - slug: archive
+    reason: More design work, from concert flyers to menus.
+---
+{% assign m = '/assets/media/inkshopguard/' | relative_url %}
+<header class="entry-header">
+  <div>
+    <p class="chapter">Creative direction · Social media</p>
+    <h1 class="display entry-title">Ink<em>Shop</em>Guard</h1>
+    <p class="entry-subtitle">Insurance that talks like the shop owner at the next station</p>
+  </div>
+  <div class="entry-intro">
+    <p>InkShopGuard insures tattoo shops, an audience that scrolls past anything that looks like an insurance ad. I lead social for the brand, creating the carousels, Reels and captions that speak to tattoo artists in their own language.</p>
+    <p>I developed the brand's signature voice, sharp, dry and straight off the shop floor, and build every post around a creative concept so it earns attention as art first. The coverage message rides along, and never promises more than a policy does.</p>
+    <dl class="facts">
+      <div><dt>Role</dt><dd>Brand voice, concepts, design, video</dd></div>
+      <div><dt>Channels</dt><dd>Instagram, Facebook</dd></div>
+      <div><dt>Recognition</dt><dd>Inked Magazine</dd></div>
+    </dl>
+  </div>
+</header>
+
+<section class="section" aria-labelledby="campaigns-title">
+  <div class="section-head">
+    <div>
+      <p class="chapter">Campaigns</p>
+      <h2 class="display section-title" id="campaigns-title">Concept <em>first</em></h2>
+    </div>
+    <p class="section-lede">Each post starts as an idea a tattoo artist would recognize from their own week. Swipe through the carousels, or open any slide full size.</p>
+  </div>
+
+  <article class="campaign">
+    <div>
+      <p class="label">Halloween carousel · 5 slides</p>
+      <h3>A Tattoo Artist's Haunted House</h3>
+      <dl class="notes">
+        <dt>The idea</dt><dd>Every artist has their own horror stories. The carousel tours a haunted shop where each room is one of them: the client who forgot their ID, the one who brought six friends, the full sleeve squeezed in at closing, the deposit that was "optional."</dd>
+        <dt>Why it works</dt><dd>It's funny because it's true, so artists share it with other artists. The last slide asks what they'd add to the house, which turns a post into a conversation.</dd>
+      </dl>
+    </div>
+    <div class="carousel" aria-label="A Tattoo Artist's Haunted House carousel">
+      <div class="carousel-track" tabindex="0" aria-label="Slides, use arrow keys to move">
+        {% for i in (1..5) %}<button class="gallery-button" type="button" data-full="{{ m }}haunted-house-{{ i }}.jpg" data-gallery="haunted" data-caption="A Tattoo Artist's Haunted House · slide {{ i }}"><img src="{{ m }}haunted-house-{{ i }}-sm.jpg" alt="Haunted House carousel, slide {{ i }} of 5" loading="lazy"></button>{% endfor %}
+      </div>
+      <div class="carousel-bar"><span class="carousel-count">1 / 5</span><span class="carousel-buttons"><button class="carousel-btn carousel-prev" type="button" aria-label="Previous slide">←</button><button class="carousel-btn carousel-next" type="button" aria-label="Next slide">→</button></span></div>
+    </div>
+  </article>
+
+  <article class="campaign">
+    <div>
+      <p class="label">Halloween post</p>
+      <h3>Death Before Deductibles</h3>
+      <dl class="notes">
+        <dt>The idea</dt><dd>A play on the classic tattoo banner, "Death Before Dishonor," undercut by the deadpan "Okay, maybe not."</dd>
+        <dt>Why it works</dt><dd>It borrows flash-sheet imagery artists already love, then lands a real message: know your coverage before the unexpected comes knocking.</dd>
+      </dl>
+    </div>
+    <figure style="max-width:26rem">
+      <button class="gallery-button" type="button" data-full="{{ m }}death-before-deductibles.jpg" data-caption="Death Before Deductibles"><img src="{{ m }}death-before-deductibles-sm.jpg" alt="Death Before Deductibles: a grim reaper, a ribbon banner reading Okay, maybe not, and an insurance bill marked deductible" loading="lazy"></button>
+    </figure>
+  </article>
+
+  <article class="campaign">
+    <div>
+      <p class="label">Brand series · 4 posts</p>
+      <h3>Think like an owner</h3>
+      <dl class="notes">
+        <dt>The idea</dt><dd>Short, bold statements about the difference between doing the work and running the shop.</dd>
+        <dt>Why it works</dt><dd>It flatters the audience's ambition instead of their fear, which is rare in insurance marketing.</dd>
+      </dl>
+    </div>
+    <div class="carousel" aria-label="Think like an owner series">
+      <div class="carousel-track" tabindex="0" aria-label="Posts, use arrow keys to move">
+        {% for i in (1..4) %}<button class="gallery-button" type="button" data-full="{{ m }}brand-post-{{ i }}.jpg" data-gallery="owner" data-caption="Think like an owner · post {{ i }}"><img src="{{ m }}brand-post-{{ i }}-sm.jpg" alt="InkShopGuard brand post {{ i }} of 4" loading="lazy"></button>{% endfor %}
+      </div>
+      <div class="carousel-bar"><span class="carousel-count">1 / 4</span><span class="carousel-buttons"><button class="carousel-btn carousel-prev" type="button" aria-label="Previous post">←</button><button class="carousel-btn carousel-next" type="button" aria-label="Next post">→</button></span></div>
+    </div>
+  </article>
+</section>
+
+<section class="section tinted" aria-labelledby="video-title">
+  <div class="section-head">
+    <div>
+      <p class="chapter">Motion</p>
+      <h2 class="display section-title" id="video-title">The video <em>campaign</em></h2>
+    </div>
+    <p class="section-lede">Short vertical videos for Reels. Tap any one to play it here.</p>
+  </div>
+  <div class="video-grid">
+    <div class="video-card" data-video="{{ m }}video-national-tattoo-day.mp4"><img src="{{ m }}video-national-tattoo-day-poster.jpg" alt="" loading="lazy"><button type="button" aria-label="Play National Tattoo Day studio edit"><span>National Tattoo Day</span></button></div>
+    <div class="video-card" data-video="{{ m }}video-tattoo-shop-specialists.mp4"><img src="{{ m }}video-tattoo-shop-specialists-poster.jpg" alt="" loading="lazy"><button type="button" aria-label="Play The Tattoo Shop Insurance Specialists"><span>The Specialists</span></button></div>
+    <div class="video-card" data-video="{{ m }}video-vacations.mp4"><img src="{{ m }}video-vacations-poster.jpg" alt="" loading="lazy"><button type="button" aria-label="Play Vacations"><span>Vacations</span></button></div>
+    <div class="video-card" data-video="{{ m }}video-art-starts-here.mp4"><img src="{{ m }}video-art-starts-here-poster.jpg" alt="" loading="lazy"><button type="button" aria-label="Play Art starts here"><span>Art starts here</span></button></div>
+  </div>
+  <div class="press">
+    <span class="press-name">Inked Magazine</span>
+    <p>Four videos from this campaign were selected and featured by Inked Magazine, one of the best-known publications in tattoo culture.</p>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="voice-title">
+  <div class="section-head">
+    <div>
+      <p class="chapter">Brand voice</p>
+      <h2 class="display section-title" id="voice-title">How the brand <em>sounds</em></h2>
+    </div>
+    <p class="section-lede">The voice is the strategy. These are the rules every caption and headline follows.</p>
+  </div>
+  <div class="band">
+    <div class="band-item"><span class="label">Shop owner to shop owner</span><p>Write like a peer who has worked the chair, not a company selling to customers.</p></div>
+    <div class="band-item"><span class="label">Deadpan beats loud</span><p>A dry line lands harder with this audience than exclamation points ever will.</p></div>
+    <div class="band-item"><span class="label">Art first</span><p>A post has to be worth looking at before it is worth reading.</p></div>
+    <div class="band-item"><span class="label">No false promises</span><p>Never imply coverage a policy may not give. Honesty is part of the voice.</p></div>
+  </div>
+</section>

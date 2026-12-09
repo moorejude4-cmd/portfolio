@@ -1,0 +1,163 @@
+---
+title: Kansas City Friends of Jung
+display_title: Kansas City Friends of <em>Jung</em>
+slug: kcfoj
+entry: "02"
+order: 2
+collection_id: digital-experiences
+year: 2026
+featured: true
+themes: [archive, jung, web, strategy, events]
+summary: A website redesign that turns decades of one-night events into a living, evergreen archive, built on top of Square Online without touching its commerce.
+short: Decades of programming turned into a living, evergreen book.
+cover: /assets/media/kcfoj/site-home.jpg
+cover_sm: /assets/media/kcfoj/site-home-sm.jpg
+cover_alt: The kcjung.org homepage, an oxblood and cream masthead with a scrolling index of Jungian concepts
+cover_position: top
+related:
+  - slug: sapphire-library
+    reason: The same idea at a different scale. One person's lifetime of writing, shelved in a room.
+  - slug: operations
+    reason: The intranet hub redesign applies the same thinking to scattered company resources.
+  - slug: archive
+    reason: More of the event posters and print work behind the programs.
+---
+{% assign m = '/assets/media/kcfoj/' | relative_url %}
+<header class="entry-header">
+  <div>
+    <p class="chapter">Nonprofit · Website redesign and digital brand</p>
+    <h1 class="display entry-title">Kansas City<br>Friends of <em>Jung</em></h1>
+    <p class="entry-subtitle">Turning decades of programming into a living, evergreen book</p>
+  </div>
+  <div class="entry-intro">
+    <p>As Director of Marketing for Kansas City Friends of Jung, I wanted a digital experience that reflected the intellectual depth, symbolism and curiosity at the heart of Jungian psychology.</p>
+    <p>Drawing on Carl Jung's <em>The Red Book,</em> I rebuilt the site around an editorial aesthetic: archival imagery, classical typography, symbolic illustration, and a palette of cream, oxblood, black and muted gold. The challenge was balancing that vision with the practical needs of a nonprofit that runs on event registrations, annual memberships and community.</p>
+    <div class="entry-actions">
+      <a href="https://kcjung.org/" class="btn btn-dark" target="_blank" rel="noopener">Visit the website <span aria-hidden="true">→</span></a>
+    </div>
+    <dl class="facts">
+      <div><dt>Role</dt><dd>Director of Marketing, creative director and web designer</dd></div>
+      <div><dt>Completed</dt><dd>September 2026</dd></div>
+      <div><dt>Built with</dt><dd>Square Online, HTML, CSS, JavaScript</dd></div>
+    </dl>
+  </div>
+</header>
+
+<p class="pull-quote">Every program becomes another entry in <em>a larger, interconnected body of work.</em></p>
+
+<section class="section bordered" aria-label="The redesigned site">
+  <figure>
+    <button class="gallery-button" type="button" data-full="{{ m }}site-home.jpg" data-gallery="site" data-caption="kcjung.org homepage"><img class="shadow" src="{{ m }}site-home.jpg" alt="kcjung.org homepage: oxblood and cream masthead, the Kansas City Friends of Jung title over archival imagery, and a scrolling index of Jungian concepts" loading="lazy"></button>
+    <figcaption>Homepage. A scrolling index of Jungian ideas invites visitors to explore before they ever see an event.</figcaption>
+  </figure>
+  <div class="grid-2" style="margin-top:1.6rem">
+    <figure><button class="gallery-button" type="button" data-full="{{ m }}site-quote.jpg" data-gallery="site" data-caption="Editorial panel"><img class="shadow" src="{{ m }}site-quote-sm.jpg" alt="A dark editorial panel with the Jung quote: Who looks outside, dreams; who looks inside, awakes." loading="lazy"></button><figcaption>Editorial moments drawn from Jung's own words</figcaption></figure>
+    <figure><button class="gallery-button" type="button" data-full="{{ m }}site-membership.jpg" data-gallery="site" data-caption="Membership page"><img class="shadow" src="{{ m }}site-membership-sm.jpg" alt="The membership page restyled, with Square's membership tiers and donation checkout still in place" loading="lazy"></button><figcaption>Membership. Square's checkout, kept intact under the new design.</figcaption></figure>
+  </div>
+</section>
+
+<section class="section tinted" id="strategy" aria-labelledby="strategy-title">
+  <div class="section-head">
+    <div>
+      <p class="chapter">The strategy</p>
+      <h2 class="display section-title" id="strategy-title">From events to an <em>archive</em></h2>
+    </div>
+    <p class="section-lede">Event marketing usually runs on a cycle: promote, host, move on. KCFOJ has decades of programming behind it, and I wanted every program to keep working long after the night ended. Modeled on a commonplace book, each program becomes an entry that links to its speaker, its recordings, related stories and the Jungian ideas it explores.</p>
+  </div>
+
+  <div class="grid-wide" style="align-items:center">
+    <figure>
+      <div class="node-map-wrap">
+      <svg class="diagram node-map" viewBox="0 0 760 420" role="group" aria-label="How one program connects to the rest of the archive. Select a part to see its role.">
+        <g>
+          <line class="d-line" data-a="program" data-b="speaker" x1="380" y1="210" x2="140" y2="90"/>
+          <line class="d-line" data-a="program" data-b="concept" x1="380" y1="210" x2="620" y2="90"/>
+          <line class="d-line" data-a="program" data-b="recording" x1="380" y1="210" x2="140" y2="330"/>
+          <line class="d-line" data-a="program" data-b="story" x1="380" y1="210" x2="620" y2="330"/>
+          <line class="d-line" data-a="program" data-b="membership" x1="380" y1="210" x2="380" y2="370"/>
+          <line class="d-line" data-a="speaker" data-b="next" x1="140" y1="90" x2="380" y2="46"/>
+          <line class="d-line" data-a="concept" data-b="next" x1="620" y1="90" x2="380" y2="46"/>
+          <line class="d-line" data-a="story" data-b="concept" x1="620" y1="330" x2="620" y2="90"/>
+        </g>
+        <g class="node" data-node="program" tabindex="0" role="button" aria-pressed="false" data-detail="The program is the entry. Instead of a page that expires after the event, it becomes a permanent page in the archive.">
+          <rect class="d-accent" x="290" y="184" width="180" height="52" rx="6"/><text class="d-name" x="380" y="208" text-anchor="middle">A program</text><text class="d-small" x="380" y="225" text-anchor="middle">one evening's talk</text>
+        </g>
+        <g class="node" data-node="speaker" tabindex="0" role="button" aria-pressed="false" data-detail="The speaker links to everything else they have presented, so one talk leads to their others.">
+          <rect class="d-box" x="60" y="66" width="160" height="48" rx="6"/><text class="d-name" x="140" y="95" text-anchor="middle">The speaker</text>
+        </g>
+        <g class="node" data-node="concept" tabindex="0" role="button" aria-pressed="false" data-detail="Jungian concepts such as the Shadow, Dreams or the Self tie programs together across the years, and give search engines a reason to send new visitors.">
+          <rect class="d-box" x="540" y="66" width="160" height="48" rx="6"/><text class="d-name" x="620" y="95" text-anchor="middle">Jungian concept</text>
+        </g>
+        <g class="node" data-node="recording" tabindex="0" role="button" aria-pressed="false" data-detail="Recordings and videos let people who missed the night still take part, long after it ended.">
+          <rect class="d-box" x="60" y="306" width="160" height="48" rx="6"/><text class="d-name" x="140" y="335" text-anchor="middle">The recording</text>
+        </g>
+        <g class="node" data-node="story" tabindex="0" role="button" aria-pressed="false" data-detail="Blog stories and reflections add context, and give members a reason to return between events.">
+          <rect class="d-box" x="540" y="306" width="160" height="48" rx="6"/><text class="d-name" x="620" y="335" text-anchor="middle">Related stories</text>
+        </g>
+        <g class="node" data-node="next" tabindex="0" role="button" aria-pressed="false" data-detail="Upcoming programs on the same speaker or idea are always one click away, so the archive promotes what comes next.">
+          <rect class="d-box" x="300" y="22" width="160" height="48" rx="6"/><text class="d-name" x="380" y="51" text-anchor="middle">The next program</text>
+        </g>
+        <g class="node" data-node="membership" tabindex="0" role="button" aria-pressed="false" data-detail="Every entry quietly shows the value of belonging: members get reduced pricing and bring a guest free.">
+          <rect class="d-box" x="300" y="346" width="160" height="48" rx="6"/><text class="d-name" x="380" y="375" text-anchor="middle">Membership</text>
+        </g>
+      </svg>
+      </div>
+      <figcaption>How one program connects to the rest of the archive. Select a part.</figcaption>
+    </figure>
+    <div>
+      <p class="label" style="color:var(--bronze);margin-bottom:0.8rem">What this part does</p>
+      <p class="system-problem" data-node-detail data-default="Select any part of the diagram to see the role it plays. Each connection is a reason for a visitor to stay, return or join." aria-live="polite">Select any part of the diagram to see the role it plays. Each connection is a reason for a visitor to stay, return or join.</p>
+      <ul class="ruled" style="margin-top:2rem">
+        <li>Extend the marketing life of every program</li>
+        <li>Earn organic search through archived teaching</li>
+        <li>Give visitors reasons to return between events</li>
+        <li>Show the ongoing value of membership</li>
+        <li>Repurpose existing material across campaigns</li>
+        <li>Preserve decades of collective knowledge</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="square-title">
+  <div class="section-head">
+    <div>
+      <p class="chapter">The technical problem</p>
+      <h2 class="display section-title" id="square-title">Working <em>around</em> Square</h2>
+    </div>
+    <p class="section-lede">Square Online handles payments, member pricing and registration well, but offers limited design control. Rather than migrate and risk the commerce, I built a custom HTML, CSS and JavaScript layer, hosted on GitHub and loaded through Square's own header code. Square stays the backend; visitors see an entirely different site.</p>
+  </div>
+  <div class="layers" aria-label="How the site is layered">
+    <div class="layer layer-top"><span class="label">What visitors see</span><strong>An editorial site</strong><span>Archival imagery, classical type, the concept index, the archive</span></div>
+    <div class="layer layer-mid"><span class="label">The custom layer</span><strong>HTML, CSS and JavaScript</strong><span>Hosted on GitHub, loaded through Square's header code</span></div>
+    <div class="layer layer-base"><span class="label">Square Online</span><strong>The engine, untouched</strong><span>Payments, member pricing, event registration, page editing</span></div>
+  </div>
+</section>
+
+<section class="section tinted" aria-labelledby="outcome-title">
+  <div class="reflection">
+    <p class="chapter">The outcome</p>
+    <h2 class="display section-title" id="outcome-title" style="margin-bottom:2rem">The marketing <em>compounds</em></h2>
+    <p>The site became a digital extension of the organization's mission: a place to find upcoming programs, revisit past teachings, explore Jungian ideas, and join the community. The framework is live and the historical archive keeps growing, so every new event adds to the organization's digital presence instead of vanishing after the night ends.</p>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="events-title">
+  <div class="section-head">
+    <div>
+      <p class="chapter">Event marketing</p>
+      <h2 class="display section-title" id="events-title">The <em>programs</em></h2>
+    </div>
+    <p class="section-lede">Posters, campaign graphics and video thumbnails for KCFOJ programs.</p>
+  </div>
+  <div class="grid-3">
+    <figure><button class="gallery-button" type="button" data-full="{{ m }}poster-bargaining-with-the-daimon.jpg" data-gallery="events" data-caption="Bargaining with the Daimon in the Age of AI"><img class="shadow" src="{{ m }}poster-bargaining-with-the-daimon-sm.jpg" alt="Poster: Bargaining with the Daimon in the Age of AI, David Strabala, an open book and a phone lit on a dark desk" loading="lazy"></button><figcaption>Bargaining with the Daimon in the Age of AI · 2026</figcaption></figure>
+    <figure><button class="gallery-button" type="button" data-full="{{ m }}poster-art-of-self.jpg" data-gallery="events" data-caption="The Art of Self"><img class="shadow" src="{{ m }}poster-art-of-self-sm.jpg" alt="Poster: The Art of Self, presented by Dr. Lois Wilkins" loading="lazy"></button><figcaption>The Art of Self · October 2024</figcaption></figure>
+    <figure><button class="gallery-button" type="button" data-full="{{ m }}western-yoga-collage.jpg" data-gallery="events" data-caption="Program collage"><img class="shadow" src="{{ m }}western-yoga-collage-sm.jpg" alt="A collage of KCFOJ program imagery" loading="lazy"></button><figcaption>Program collage</figcaption></figure>
+  </div>
+  <div class="grid-2" style="margin-top:1.6rem">
+    <figure><button class="gallery-button" type="button" data-full="{{ m }}poster-animal-assisted-therapy.jpg" data-gallery="events" data-caption="Animal-Assisted Therapy and Depth Psychology"><img class="shadow" src="{{ m }}poster-animal-assisted-therapy-sm.jpg" alt="Banner: Animal-Assisted Therapy and Depth Psychology" loading="lazy"></button><figcaption>Animal-Assisted Therapy and Depth Psychology · February 2025</figcaption></figure>
+    <figure><button class="gallery-button" type="button" data-full="{{ m }}red-book-thumbnail.jpg" data-gallery="events" data-caption="Ancient Myth. Modern Mind."><img class="shadow" src="{{ m }}red-book-thumbnail-sm.jpg" alt="Video thumbnail: Ancient Myth. Modern Mind., with The Red Book" loading="lazy"></button><figcaption>Ancient Myth. Modern Mind. · Red Book video thumbnail</figcaption></figure>
+  </div>
+  <figure style="margin-top:1.6rem;max-width:46rem"><button class="gallery-button" type="button" data-full="{{ m }}campaign-graphic.jpg" data-gallery="events" data-caption="KCFOJ campaign graphic"><img class="shadow" src="{{ m }}campaign-graphic-sm.jpg" alt="Kansas City Friends of Jung campaign graphic" loading="lazy"></button><figcaption>Campaign graphic</figcaption></figure>
+</section>

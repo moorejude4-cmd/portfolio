@@ -1,0 +1,52 @@
+---
+title: Design Archive
+display_title: Design <em>Archive</em>
+slug: archive
+entry: "06"
+order: 6
+collection_id: creative-direction
+year: 2026
+themes: [print, events, campaigns]
+summary: Everyday design. Menus, flyers, posters and campaign graphics, the work that supports a brand between the big projects.
+short: Menus, flyers and posters.
+cover: /assets/media/archive/db-coffee-menu.jpg
+cover_sm: /assets/media/archive/db-coffee-menu-sm.jpg
+cover_alt: The D.B.'s Coffee spring seasonal menu
+related:
+  - slug: kcfoj
+    reason: Event posters for Kansas City Friends of Jung programs.
+  - slug: inkshopguard
+    reason: Social design with a grunge edge, for tattoo shops.
+---
+{% assign m = '/assets/media/archive/' | relative_url %}
+<header class="entry-header">
+  <div>
+    <p class="chapter">Everyday design work</p>
+    <h1 class="display entry-title">Design <em>Archive</em></h1>
+  </div>
+  <div class="entry-intro">
+    <p>Not every project is a full campaign. These pieces are the everyday design that supports a brand: a menu a coffee truck hands to every customer, a flyer for a local clinic, a poster for a night of live music.</p>
+    <p>Open any piece to see it full size.</p>
+  </div>
+</header>
+
+<section class="section bordered" aria-label="Design pieces">
+  <div class="grid-3">
+    <figure>
+      <button class="gallery-button" type="button" data-full="{{ m }}db-coffee-menu.jpg" data-gallery="archive" data-caption="D.B.'s Coffee menu"><img class="shadow" src="{{ m }}db-coffee-menu-sm.jpg" alt="D.B.'s Coffee spring seasonal menu on a chalkboard background" loading="lazy"></button>
+      <figcaption>D.B.'s Coffee · seasonal menu</figcaption>
+    </figure>
+    <figure>
+      <button class="gallery-button" type="button" data-full="{{ m }}db-coffee-menu-photo.jpg" data-gallery="archive" data-caption="D.B.'s Coffee menu, printed on the truck"><img class="shadow" src="{{ m }}db-coffee-menu-photo-sm.jpg" alt="The printed D.B.'s Coffee menu in the window of the coffee truck" loading="lazy"></button>
+      <figcaption>D.B.'s Coffee · the menu in use</figcaption>
+    </figure>
+    <figure>
+      <button class="gallery-button" type="button" data-full="{{ m }}riot-fest-flyer.jpg" data-gallery="archive" data-caption="Midwest Riot Fest '26"><img class="shadow" src="{{ m }}riot-fest-flyer-sm.jpg" alt="Grunge concert flyer for Midwest Riot Fest '26" loading="lazy"></button>
+      <figcaption>Midwest Riot Fest '26 · event poster</figcaption>
+    </figure>
+    <figure>
+      <button class="gallery-button" type="button" data-full="{{ m }}chiropractic-flyer.jpg" data-gallery="archive" data-caption="The Body Shop Chiropractic flyer"><img class="shadow" src="{{ m }}chiropractic-flyer-sm.jpg" alt="Blue, yellow and green flyer for The Body Shop Chiropractic" loading="lazy"></button>
+      <figcaption>Chiropractic clinic · service flyer</figcaption>
+    </figure>
+  </div>
+</section>

@@ -1,0 +1,232 @@
+---
+title: Marketing Operations
+display_title: Marketing <em>Operations</em>
+slug: operations
+entry: "05"
+order: 5
+collection_id: marketing-operations
+year: 2026
+featured: true
+themes: [automation, systems, information-architecture, ai]
+summary: Seven systems that run behind a multi-brand insurance marketing team, from a daily voicemail campaign to a social inbox that never misses a comment. Built with the tools the company already had.
+short: Seven automations and systems that give a marketing team its hours back.
+cover_text: true
+related:
+  - slug: kcfoj
+    reason: The intranet hub and the KCFOJ archive solve the same problem, scattered material that needs one clear home.
+  - slug: inkshopguard
+    reason: The social engagement system exists to keep up with the conversations these posts start.
+  - slug: sapphire-library
+    reason: Directing AI tools toward a clear brief, applied to a creative project instead of a process.
+---
+<header class="entry-header">
+  <div>
+    <p class="chapter">The machinery</p>
+    <h1 class="display entry-title">Marketing<br><em>Operations</em></h1>
+    <p class="entry-subtitle">The systems behind the creative, so the hours go back into the work people see</p>
+  </div>
+  <div class="entry-intro">
+    <p>Creative only lands when the machinery behind it runs. On a small team marketing several insurance brands, a surprising share of every week used to go to the same manual steps: cleaning a report, forwarding an email, filing a sent campaign, chasing a missing link.</p>
+    <p>I turn those procedures into systems. Each one below starts with a plain problem, shows how work now moves through it, and keeps a person in the loop wherever judgment matters. Everything was built inside the company's approved tools, without premium licenses or new subscriptions.</p>
+    <dl class="facts">
+      <div><dt>Systems</dt><dd>7 in use</dd></div>
+      <div><dt>Tools</dt><dd>Excel Office Scripts, Power Automate, Outlook, SharePoint, Monday.com, Copilot</dd></div>
+    </dl>
+  </div>
+</header>
+
+<section class="section bordered" aria-labelledby="ledger-title" style="padding-top:5vmin">
+  <h2 class="visually-hidden" id="ledger-title">The systems</h2>
+  <nav class="ops-toc" aria-label="Jump to a system">
+    <a href="#ringless-voicemail">01 Ringless voicemail</a>
+    <a href="#lead-source">02 Lead source review</a>
+    <a href="#social-engagement">03 Social engagement</a>
+    <a href="#inbox">04 Inbox automation</a>
+    <a href="#email-archive">05 Campaign email archive</a>
+    <a href="#commission-statements">06 Commission statements</a>
+    <a href="#intranet-hub">07 Intranet hub</a>
+  </nav>
+  <p class="flow-key" style="margin-top:2.4rem"><span>Automated step</span><span class="k-human">A person decides</span></p>
+
+  <article class="system" id="ringless-voicemail">
+    <div class="system-head"><span class="system-num">01</span><h3 class="system-name">Ringless voicemail pipeline</h3><span class="status status-live">In use</span></div>
+    <div class="system-body">
+      <div>
+        <p class="system-problem"><strong>The problem.</strong> A voicemail campaign goes out every day from a fresh lead report. Downloading, cleaning, segmenting and logging it by hand took about 30 minutes a day, by my own estimate, and failures were sorted manually afterward.</p>
+        <p class="label system-meta">Excel Office Scripts · Power Automate · Slybroadcast</p>
+      </div>
+      <div>
+        <ol class="flow">
+          <li>The daily lead report arrives by email each morning.</li>
+          <li>Power Automate picks it up and saves it to a SharePoint folder, which starts the flow.</li>
+          <li>An Office Script cleans the report and builds the campaign lists.</li>
+          <li>Dated copies are saved for Marketing and for Sales and Service.</li>
+          <li class="human">I review and approve the campaign before anything sends.</li>
+          <li>The campaign goes out through Slybroadcast.</li>
+          <li>A second script records the reason for every failed delivery in both teams' copies.</li>
+        </ol>
+        <details class="under-hood">
+          <summary>Under the hood</summary>
+          <ul>
+            <li>Two saved Office Scripts, one for cleanup and one for failures, so each can be maintained on its own.</li>
+            <li>Built on standard Power Automate, since the account has no Premium connectors.</li>
+            <li>The approval step stays on purpose. It is my sign-off on calls that reach real people.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </article>
+
+  <article class="system" id="lead-source">
+    <div class="system-head"><span class="system-num">02</span><h3 class="system-name">Lead source review</h3><span class="status status-live">In use</span></div>
+    <div class="system-body">
+      <div>
+        <p class="system-problem"><strong>The problem.</strong> Sales needs to know where new business came from, which meant matching records against lead source forms by hand. The obvious routes were closed: no integration access to the forms, no Salesforce export, and a sign-in Excel's connector couldn't use.</p>
+        <p class="label system-meta">Excel Office Scripts · Salesforce · Formstack</p>
+      </div>
+      <div>
+        <ol class="flow">
+          <li>New business records and lead source form entries are brought into one workbook.</li>
+          <li>An Office Script matches each record to the lead source it came from.</li>
+          <li class="human">I review anything the script can't match with confidence.</li>
+          <li>Sales gets clean attribution, on a twice-weekly rhythm instead of daily.</li>
+        </ol>
+        <details class="under-hood">
+          <summary>Under the hood</summary>
+          <ul>
+            <li>Built entirely in Excel because every direct connection was blocked by permissions or sign-in methods.</li>
+            <li>Moving from daily to twice weekly kept the data just as useful with less repeated work.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </article>
+
+  <article class="system" id="social-engagement">
+    <div class="system-head"><span class="system-num">03</span><h3 class="system-name">Social engagement system</h3><span class="status status-live">In use</span></div>
+    <div class="system-body">
+      <div>
+        <p class="system-problem"><strong>The problem.</strong> Comments and messages arrive across four accounts on three platforms for two brands. Checking each one by hand meant some went unanswered for too long.</p>
+        <p class="label system-meta">Monday.com · Microsoft Copilot · Email intake</p>
+      </div>
+      <div>
+        <ol class="flow">
+          <li>A comment or message arrives on REInsurePro's Facebook or LinkedIn, or InkShopGuard's Facebook or Instagram.</li>
+          <li>Its notification email creates an item on a Monday.com board, assigned to me.</li>
+          <li>The item carries the comment, a direct reply link and a draft reply in that brand's voice.</li>
+          <li class="human">I edit or approve the reply. Nothing posts without me.</li>
+          <li>I reply and mark the item done, so the board always shows what's open.</li>
+        </ol>
+        <details class="under-hood">
+          <summary>Under the hood</summary>
+          <ul>
+            <li>Drafts follow one hard rule: never invent coverage details or make guarantees.</li>
+            <li>Monday.com was chosen as the single place to work because the marketing team already lives there, with the fewest clicks per reply.</li>
+            <li>Built only with company-approved tools: no new subscriptions or admin permissions.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </article>
+
+  <article class="system" id="inbox">
+    <div class="system-head"><span class="system-num">04</span><h3 class="system-name">Inbox automation</h3><span class="status status-live">In use</span></div>
+    <div class="system-body">
+      <div>
+        <p class="system-problem"><strong>The problem.</strong> A notifications inbox receives thousands of system emails a week. A few need action by another team; most need none. Sorting them by hand cost hours every week.</p>
+        <p class="label system-meta">Outlook rules</p>
+      </div>
+      <div>
+        <ol class="flow">
+          <li>A notification arrives in the shared inbox.</li>
+          <li>Coverage verification denials are forwarded to the team that resolves them.</li>
+          <li>Unsuccessful verification notices go to the request inbox that handles them.</li>
+          <li>Thousands of automated system errors move to their own folder, kept in case IT needs them.</li>
+        </ol>
+        <details class="under-hood">
+          <summary>Under the hood</summary>
+          <ul>
+            <li>Plain Outlook rules, the simplest tool that solves the problem.</li>
+            <li>Routing denials straight to the right team saves hours a week.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </article>
+
+  <article class="system" id="email-archive">
+    <div class="system-head"><span class="system-num">05</span><h3 class="system-name">Campaign email archive</h3><span class="status status-live">In use</span></div>
+    <div class="system-body">
+      <div>
+        <p class="system-problem"><strong>The problem.</strong> Every live campaign email needs a permanent record, which meant saving each sent email to SharePoint by hand after it went out.</p>
+        <p class="label system-meta">Account Engagement (Pardot) · Power Automate · SharePoint</p>
+      </div>
+      <div>
+        <ol class="flow">
+          <li>A live campaign email is sent.</li>
+          <li>Test sends and routine mail are filtered out.</li>
+          <li>One email file is saved per send, named with the date and subject.</li>
+          <li>It lands in SharePoint, ready for anyone who needs the record.</li>
+        </ol>
+        <details class="under-hood">
+          <summary>Under the hood</summary>
+          <ul>
+            <li>Started with one brand's marketing inbox, then extends to the next.</li>
+            <li>Built without Premium connectors or direct Salesforce API access.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </article>
+
+  <article class="system" id="commission-statements">
+    <div class="system-head"><span class="system-num">06</span><h3 class="system-name">Commission statement delivery</h3><span class="status status-live">In use</span></div>
+    <div class="system-body">
+      <div>
+        <p class="system-problem"><strong>The problem.</strong> Each month, every agent needs a secure link to their own commission statement, matched to the right person and scheduled to send.</p>
+        <p class="label system-meta">Power Automate · SharePoint · Excel</p>
+      </div>
+      <div>
+        <ol class="flow">
+          <li>Monthly statements are saved to SharePoint.</li>
+          <li>A flow creates a secure sharing link for each statement.</li>
+          <li>Links are matched to each agent's email with lookup formulas.</li>
+          <li class="human">I check the list and schedule the statement emails.</li>
+        </ol>
+        <details class="under-hood">
+          <summary>Under the hood</summary>
+          <ul>
+            <li>One month, 82 rows came back without links. I traced it to a SharePoint limit on uniquely shared files and fixed the delivery.</li>
+            <li>XLOOKUP and VLOOKUP match agents across lists that don't share a clean key.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </article>
+
+  <article class="system" id="intranet-hub">
+    <div class="system-head"><span class="system-num">07</span><h3 class="system-name">Intranet marketing hub</h3><span class="status status-live">Complete</span></div>
+    <div class="system-body">
+      <div>
+        <p class="system-problem"><strong>The problem.</strong> The company intranet's Marketing page had grown tile by tile. Behind one grid sat resources spread across three SharePoint sites and five platforms.</p>
+        <p class="label system-meta">SharePoint · Content audit · Information architecture</p>
+      </div>
+      <div>
+        <ol class="flow">
+          <li>Every tile audited, one at a time, from the top down.</li>
+          <li>Each link traced to where it really lived: SharePoint, Formstack, YouTube, Monday.com or Salesforce.</li>
+          <li>An inventory of what was current, duplicated, mislabeled or missing.</li>
+          <li class="human">Recommendations agreed with my director: simplify, don't add.</li>
+          <li>The page redesigned into one clear home for marketing resources across every brand.</li>
+        </ol>
+        <details class="under-hood">
+          <summary>Under the hood</summary>
+          <ul>
+            <li>The audit found brand lists that didn't match across forms and folders, which became part of the cleanup.</li>
+            <li>The guiding direction was to cut and consolidate rather than add.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </article>
+</section>

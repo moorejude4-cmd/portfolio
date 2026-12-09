@@ -1,0 +1,30 @@
+---
+layout: default
+title: Writing
+summary: An ongoing inquiry into marketing, mythology and the psychology of meaning.
+---
+<header class="page-head">
+  <p class="chapter">Writing &amp; Psychology</p>
+  <h1 class="display">The <em>Publication</em></h1>
+  <p class="lede">An ongoing inquiry into marketing, mythology and the psychology of meaning. Essays arrive here as they are finished.</p>
+</header>
+<section class="toc" style="padding-top:2rem" aria-label="Essays">
+  <div class="essay-list">
+    {% for planned in site.data.essays_planned %}
+      {% assign done = site.essays | where: "slug", planned.slug | first %}
+      {% if done %}
+      <a class="essay-item" href="{{ done.url | relative_url }}">
+        <span class="label">{{ done.category }}</span>
+        <div><h2>{{ done.title }}{% if done.subtitle %}<em>{{ done.subtitle }}</em>{% endif %}</h2>{% if done.dek %}<p>{{ done.dek }}</p>{% endif %}</div>
+        <span class="soon" style="color:var(--bronze)">Read →</span>
+      </a>
+      {% else %}
+      <div class="essay-item">
+        <span class="label">{{ planned.category }}</span>
+        <div><h2>{{ planned.title }}{% if planned.subtitle %}<em>{{ planned.subtitle }}</em>{% endif %}</h2>{% if planned.dek %}<p>{{ planned.dek }}</p>{% endif %}</div>
+        <span class="soon">Coming soon</span>
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</section>

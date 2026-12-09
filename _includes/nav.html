@@ -1,0 +1,24 @@
+<header class="site-nav{% if page.nav_dark %} on-dark{% endif %}{% if page.dark %} dark-theme{% endif %}" id="nav">
+  <div class="nav-bar" id="navBar">
+    <a href="{{ '/' | relative_url }}" class="nav-logo">Jude Moore</a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="{{ '/work/' | relative_url }}"{% if page.url contains '/work/' %} aria-current="page"{% endif %}>Work</a>
+      {% if site.show_writing %}<a href="{{ '/writing/' | relative_url }}"{% if page.url contains '/writing/' %} aria-current="page"{% endif %}>Writing</a>{% endif %}
+      <a href="{{ '/about/' | relative_url }}"{% if page.url contains '/about/' %} aria-current="page"{% endif %}>About</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <button class="nav-hamburger" id="hamburger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
+      <span></span><span></span>
+    </button>
+  </div>
+</header>
+<div class="mobile-menu" id="mobileMenu" hidden>
+  <button class="mobile-close" id="mobileClose" type="button">Close</button>
+  <nav aria-label="Mobile">
+    <a href="{{ '/' | relative_url }}">Home</a>
+    <a href="{{ '/work/' | relative_url }}">Work</a>
+    {% if site.show_writing %}<a href="{{ '/writing/' | relative_url }}">Writing</a>{% endif %}
+    <a href="{{ '/about/' | relative_url }}">About</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</div>

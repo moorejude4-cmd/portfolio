@@ -1,0 +1,52 @@
+---
+layout: default
+---
+{% assign entries = site.work | sort: "order" %}
+{% assign col = site.data.collections | where: "id", page.collection_id | first %}
+<div class="running-head{% if page.dark %} is-dark{% endif %}">
+  <div class="running-head-inner">
+    <a href="{{ '/work/' | relative_url }}" class="rh-index">The Index</a>
+    <span class="rh-sep" aria-hidden="true">/</span>
+    <a href="{{ '/work/' | relative_url }}?collection={{ col.id }}" class="rh-col">{{ col.name }}</a>
+    <span class="rh-entry">Entry {{ page.entry }}</span>
+  </div>
+</div>
+<article class="entry{% if page.dark %} entry-dark{% endif %}" id="{{ page.slug }}">
+{{ content }}
+</article>
+{% if page.related %}
+<aside class="see-also{% if page.dark %} is-dark{% endif %}" aria-labelledby="see-also-title">
+  <div class="see-also-inner">
+    <p class="chapter" id="see-also-title">See also</p>
+    <ul class="see-also-list">
+    {% for rel in page.related %}
+      {% assign target = site.work | where: "slug", rel.slug | first %}
+      {% if target %}
+      <li>
+        <a href="{{ target.url | relative_url }}" class="see-also-link">
+          <span class="sa-num">{{ target.entry }}</span>
+          <span class="sa-title">{{ target.title }}</span>
+          <span class="sa-reason">{{ rel.reason }}</span>
+          <span class="sa-arrow" aria-hidden="true">→</span>
+        </a>
+      </li>
+      {% endif %}
+    {% endfor %}
+    </ul>
+  </div>
+</aside>
+{% endif %}
+<nav class="entry-pager{% if page.dark %} is-dark{% endif %}" aria-label="More entries">
+  {% for e in entries %}
+    {% if e.url == page.url %}
+      {% assign i = forloop.index0 %}
+      {% assign prev_i = i | minus: 1 %}
+      {% assign next_i = i | plus: 1 %}
+      {% if prev_i >= 0 %}{% assign prev = entries[prev_i] %}{% endif %}
+      {% assign next = entries[next_i] %}
+    {% endif %}
+  {% endfor %}
+  {% if prev %}<a class="pager-link pager-prev" href="{{ prev.url | relative_url }}"><span class="pager-label">Previous entry</span><span class="pager-title">{{ prev.title }}</span></a>{% else %}<span></span>{% endif %}
+  <a class="pager-index" href="{{ '/work/' | relative_url }}">All work</a>
+  {% if next %}<a class="pager-link pager-next" href="{{ next.url | relative_url }}"><span class="pager-label">Next entry</span><span class="pager-title">{{ next.title }}</span></a>{% else %}<span></span>{% endif %}
+</nav>

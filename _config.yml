@@ -1,0 +1,33 @@
+title: Jude Moore
+tagline: Marketing with Meaning
+description: >-
+  Jude Moore is a marketing strategist and creative director in Kansas City who
+  works on both sides of marketing: the meaning that makes people care, and the
+  systems that make the work run.
+url: https://moorejude4-cmd.github.io
+baseurl: /portfolio
+author: Jude Moore
+email: moorejude4@gmail.com
+linkedin: https://www.linkedin.com/in/jude-moore-766738160/
+markdown: kramdown
+permalink: pretty
+collections:
+  work:
+    output: true
+    permalink: /work/:name/
+  essays:
+    output: true
+    permalink: /writing/:name/
+defaults:
+  - scope: { path: "", type: work }
+    values: { layout: entry }
+  - scope: { path: "", type: essays }
+    values: { layout: essay }
+# Writing is in the navigation; essays without a page are marked Coming soon.
+show_writing: true
+exclude:
+  - README.md
+  - tools
+  - Gemfile
+  - Gemfile.lock
+  - vendor

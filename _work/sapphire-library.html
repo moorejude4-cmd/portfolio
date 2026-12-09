@@ -1,0 +1,180 @@
+---
+title: The Sapphire Library
+display_title: The <em>Sapphire</em> Library
+slug: sapphire-library
+entry: "01"
+order: 1
+collection_id: digital-experiences
+year: 2026
+featured: true
+themes: [dreams, three-d, ai, jung, archive, web]
+summary: For decades, Lois Wilkins carried a dream of a library inside a sapphire crystal. I turned it into a 3D room anyone can walk through, where every essay she writes shelves itself.
+short: A Jungian dream turned into an explorable 3D library.
+cover: /assets/media/sapphire-library/library-desktop.jpg
+cover_sm: /assets/media/sapphire-library/library-desktop-sm.jpg
+cover_alt: The Sapphire Library, a curved wall of bookcases under crystal walls, a spiral staircase and a jade horse
+related:
+  - slug: kcfoj
+    reason: Another Jungian body of work turned into a place to explore, for the community Lois belongs to.
+  - slug: operations
+    reason: The same habit of directing tools toward a clear brief, applied to a marketing team's daily work.
+---
+{% assign m = '/assets/media/sapphire-library/' | relative_url %}
+<header class="entry-header">
+  <div>
+    <p class="chapter">Featured project · Lois Wilkins</p>
+    <h1 class="display entry-title">The <em>Sapphire</em><br>Library</h1>
+    <p class="entry-subtitle">Translating a Jungian dream into an interactive 3D experience</p>
+  </div>
+  <div class="entry-intro">
+    <p>For decades, Lois Wilkins carried a dream. Inside a faceted sapphire crystal, washed in blue light, she climbed an endless spiral staircase to a library of books, carved jade figures, leaded-glass windows over a garden, and an elder sitting quietly at a desk.</p>
+    <p>She wanted Kevin the Mouse, the steward of the forest in one of her fairy tales, to become the steward of her library. On October 21, I started bringing it to life.</p>
+    <div class="entry-actions">
+      <a href="https://loiswilkins.com/interact/" class="btn btn-dark" target="_blank" rel="noopener">Explore the Library <span aria-hidden="true">→</span></a>
+    </div>
+    <dl class="facts">
+      <div><dt>Client</dt><dd>Lois Wilkins, author and depth psychologist</dd></div>
+      <div><dt>Live</dt><dd>December 1, 2026</dd></div>
+      <div><dt>Built with</dt><dd>Blender, Three.js, WordPress</dd></div>
+    </dl>
+  </div>
+</header>
+
+<p class="pull-quote">Something that existed only inside one person's psyche for decades, now a place <em>anyone in the world can walk into.</em></p>
+
+<section class="section bordered" aria-labelledby="dream-title">
+  <div class="section-head">
+    <div>
+      <p class="chapter">Chapter one</p>
+      <h2 class="display section-title" id="dream-title">The dream, <em>mapped</em></h2>
+    </div>
+    <p class="section-lede">Every element of the room comes from Lois's description. Choose a line of the dream to see where it lives in the finished library.</p>
+  </div>
+  <div class="dream-map">
+    <div class="dream-lines" role="group" aria-label="Lines from the dream">
+      <button class="dream-line" type="button" data-spot="crystal" aria-pressed="false"><span class="label">01</span>A faceted sapphire crystal, surrounded by blue light</button>
+      <button class="dream-line" type="button" data-spot="stair" aria-pressed="false"><span class="label">02</span>A spiral staircase that seems to climb forever</button>
+      <button class="dream-line" type="button" data-spot="books" aria-pressed="false"><span class="label">03</span>A library filled with books</button>
+      <button class="dream-line" type="button" data-spot="jade" aria-pressed="false"><span class="label">04</span>Carved jade figures</button>
+      <button class="dream-line" type="button" data-spot="windows" aria-pressed="false"><span class="label">05</span>Leaded-glass windows overlooking a garden</button>
+      <button class="dream-line" type="button" data-spot="elder" aria-pressed="false"><span class="label">06</span>An elder sitting quietly at a desk</button>
+    </div>
+    <figure>
+      <div class="dream-stage">
+        <img src="{{ m }}library-desktop.jpg" alt="The finished Sapphire Library: crystal walls, a spiral staircase, a jade horse on a round table, curved bookcases, leaded-glass windows onto a garden, and an elder at a desk" width="1536" height="864" loading="lazy">
+        <span class="hotspot" data-spot="crystal" style="left:0%;top:0%;width:100%;height:7.5%"></span>
+        <span class="hotspot" data-spot="stair" style="left:14%;top:12%;width:16%;height:43%"></span>
+        <span class="hotspot" data-spot="books" style="left:23%;top:14%;width:51%;height:39%"></span>
+        <span class="hotspot" data-spot="jade" style="left:1%;top:31%;width:19%;height:24%"></span>
+        <span class="hotspot" data-spot="windows" style="left:75%;top:3%;width:25%;height:51%"></span>
+        <span class="hotspot" data-spot="elder" style="left:83%;top:44%;width:12%;height:22%"></span>
+      </div>
+      <figcaption>The finished room, desktop view</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section tinted" aria-label="The project in brief">
+  <div class="band">
+    <div class="band-item reveal">
+      <span class="label">The challenge</span>
+      <p>Turn a lifetime of writings, essays and teachings into an immersive digital archive, while staying faithful to the symbolism of the original dream. It became the centerpiece of a wider repositioning of loiswilkins.com, from clinical practice to author and teacher.</p>
+    </div>
+    <div class="band-item reveal">
+      <span class="label">My role</span>
+      <ul class="ruled">
+        <li>Creative direction and concept development</li>
+        <li>AI-assisted 3D development</li>
+        <li>Environment and interaction design</li>
+        <li>Website integration</li>
+        <li>Performance optimization and QA</li>
+      </ul>
+    </div>
+    <div class="band-item reveal">
+      <span class="label">The experience</span>
+      <p>Visitors walk the library freely on desktop or phone. Kevin guides them to the shelves, where every one of Lois's essays sits as a book they can pull down and open. New essays shelve themselves the moment she publishes.</p>
+    </div>
+    <div class="band-item reveal">
+      <span class="label">Technical execution</span>
+      <ul class="ruled">
+        <li>Blender, Three.js, WebGL, JavaScript, WordPress</li>
+        <li>Baked lighting and reflections</li>
+        <li>Animated characters and environmental interactions</li>
+        <li>Separate desktop and mobile builds</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="evolve-title">
+  <div class="section-head">
+    <div>
+      <p class="chapter">Chapter two</p>
+      <h2 class="display section-title" id="evolve-title">From geometry to <em>atmosphere</em></h2>
+    </div>
+    <p class="section-lede">The first version was generated entirely in code. It proved the room and the navigation worked, but it couldn't carry the feeling of the dream. So the room was rebuilt from real 3D assets in Blender, with lighting baked in ahead of time. Drag to compare the same view.</p>
+  </div>
+  <figure>
+    <div class="compare">
+      <img src="{{ m }}library-desktop.jpg" alt="After: the room rebuilt with Blender assets and baked lighting" loading="lazy">
+      <img class="compare-before" src="{{ m }}early-version.jpg" alt="Before: the first version, built in code only, with flat faceted walls and simple shelves" loading="lazy">
+      <span class="compare-tag before">Before · code only</span>
+      <span class="compare-tag after">After · Blender, baked light</span>
+      <input type="range" min="0" max="100" value="50" aria-label="Compare the first version with the finished room">
+      <span class="compare-divider" aria-hidden="true"></span>
+    </div>
+    <figcaption>Same camera angle, first version and finished room</figcaption>
+  </figure>
+
+  <ol class="milestones" style="margin-top:5rem" aria-label="Milestones">
+    <li class="milestone key"><span class="label">October 21</span><h3>The build begins</h3><p>Lois's description and painting become a written brief, room by room.</p></li>
+    <li class="milestone"><span class="label">First version</span><h3>A room made of code</h3><p>Generated geometry proves the layout, navigation and clickable shelves.</p></li>
+    <li class="milestone"><span class="label">The rebuild</span><h3>Real 3D assets</h3><p>The room is rebuilt in Blender: the crystal, the staircase, the bookcases, the light.</p></li>
+    <li class="milestone"><span class="label">Late November</span><h3>Art freeze</h3><p>New artwork pauses until the room runs smoothly on a phone.</p></li>
+    <li class="milestone key"><span class="label">December 1</span><h3>The doors open</h3><p>The library goes live on loiswilkins.com, and essays shelve themselves.</p></li>
+  </ol>
+</section>
+
+<section class="section tinted" aria-labelledby="site-title">
+  <div class="section-head">
+    <div>
+      <p class="chapter">Chapter three</p>
+      <h2 class="display section-title" id="site-title">The site <em>around it</em></h2>
+    </div>
+    <p class="section-lede">The library sits inside a redesigned loiswilkins.com: new navigation, rewritten copy, a Books section for all three volumes of <em>The Alchemy of Fairy Tales,</em> and a Writings page where every essay is shelved as a book.</p>
+  </div>
+  <div class="grid-wide">
+    <figure><button class="gallery-button" type="button" data-full="{{ m }}site-home.jpg" data-caption="loiswilkins.com homepage"><img class="shadow" src="{{ m }}site-home-sm.jpg" alt="loiswilkins.com homepage: Author, Depth Psychologist, Teacher, with an invitation to the Virtual Library Open House" loading="lazy"></button><figcaption>Homepage, repositioned around author, depth psychologist and teacher</figcaption></figure>
+    <figure><button class="gallery-button" type="button" data-full="{{ m }}site-writings-shelf.jpg" data-caption="Writings page"><img class="shadow" src="{{ m }}site-writings-shelf-sm.jpg" alt="The Writings page, with essays styled as books on Shelf I: Elderhood and Life Reflections" loading="lazy"></button><figcaption>Writings, every essay shelved as a book</figcaption></figure>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="phone-title">
+  <div class="section-head">
+    <div>
+      <p class="chapter">Chapter four</p>
+      <h2 class="display section-title" id="phone-title">In your <em>hand</em></h2>
+    </div>
+    <p class="section-lede">On a phone, a thumb joystick walks the room and a shelf menu jumps between collections. Kevin finds a book; a tap opens it.</p>
+  </div>
+  <div class="phones">
+    <figure><video src="{{ m }}library-walkthrough.mp4" poster="{{ m }}walkthrough-poster.jpg" controls playsinline preload="none" aria-label="Screen recording walking through the Sapphire Library on a phone"></video><figcaption>Walkthrough</figcaption></figure>
+    <figure><button class="gallery-button" type="button" data-full="{{ m }}library-mobile-1.jpg" data-gallery="phone" data-caption="The elder's desk"><img src="{{ m }}library-mobile-1-sm.jpg" alt="The reading desk by the Gothic windows, with the seated elder" loading="lazy"></button><figcaption>The elder's desk</figcaption></figure>
+    <figure><button class="gallery-button" type="button" data-full="{{ m }}library-mobile-2.jpg" data-gallery="phone" data-caption="The staircase"><img src="{{ m }}library-mobile-2-sm.jpg" alt="The spiral staircase and the jade horse" loading="lazy"></button><figcaption>The staircase</figcaption></figure>
+    <figure><button class="gallery-button" type="button" data-full="{{ m }}library-mobile-3.jpg" data-gallery="phone" data-caption="Kevin, the steward"><img src="{{ m }}library-mobile-3-sm.jpg" alt="Kevin the mouse standing on a bookshelf beside Lois's essays" loading="lazy"></button><figcaption>Kevin, the steward</figcaption></figure>
+    <figure><button class="gallery-button" type="button" data-full="{{ m }}library-mobile-4.jpg" data-gallery="phone" data-caption="Every essay, shelved"><img src="{{ m }}library-mobile-4-sm.jpg" alt="An essay glowing on the Fairy Tales shelf with an Open book prompt" loading="lazy"></button><figcaption>Every essay, shelved</figcaption></figure>
+  </div>
+</section>
+
+<section class="section tinted" aria-labelledby="ai-title">
+  <div class="reflection">
+    <p class="chapter">Chapter five</p>
+    <h2 class="display section-title" id="ai-title" style="margin-bottom:2rem">On working <em>with AI</em></h2>
+    <p>AI was my production team. It handled the hands-on modeling in Blender and much of the code, working from briefs I wrote.</p>
+    <p>I was the creative director. I translated Lois's dream into a brief, set the quality bar, and approved or sent back every pass, from the crystal to the lighting to the elder's face. I designed the performance strategy, baking the lighting in Blender so the browser only has to reproduce it, and held new artwork until the room ran smoothly on a phone. The vision, the judgment and the finished experience are mine.</p>
+  </div>
+</section>
+
+<div class="cta-row">
+  <a href="https://loiswilkins.com/interact/" class="btn btn-dark" target="_blank" rel="noopener">Explore the Library <span aria-hidden="true">→</span></a>
+</div>

@@ -1,0 +1,31 @@
+# Essays in progress. They show on /writing/ as "Coming soon" until a finished
+# essay with the same slug exists in _essays/. Then the listing links to it.
+- slug: the-shadow-in-your-brand
+  category: Jungian Psychology
+  title: "The Shadow in Your Brand"
+  subtitle: "What organizations refuse to see"
+  dek: >-
+    Every brand has an unconscious: the unacknowledged qualities that shape how audiences
+    actually experience an organization, versus how it wants to be seen. The gap between the
+    two is where trust erodes, and where the most interesting work begins.
+- slug: archetype-as-strategy
+  category: Archetype & Strategy
+  title: "Archetype as Strategy"
+  subtitle: "Why the oldest stories still sell"
+  dek: From the Hero to the Sage, the invisible architecture beneath the world's most enduring brands.
+- slug: against-optimization
+  category: Culture
+  title: "Against Optimization"
+  dek: When everything is A/B tested, what gets lost? A meditation on meaning that can't be measured.
+- slug: the-heros-journey-as-campaign-structure
+  category: Mythology
+  title: "The Hero's Journey as Campaign Structure"
+  subtitle: "A working framework"
+- slug: what-silence-communicates
+  category: Brand Voice
+  title: "What Silence Communicates"
+  subtitle: "The underused tool in brand identity"
+- slug: why-people-buy-symbols
+  category: Depth Psychology
+  title: "Why People Buy Symbols, Not Products"
+  subtitle: "And what that means for marketers"
