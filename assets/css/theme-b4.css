@@ -70,3 +70,5 @@ body { font-size: 1.02rem; }
 .flow li.human::before, .flow-key .k-human::before { background: var(--ox); border-color: var(--ox-lit); color: var(--fg); }
 .conviction blockquote::after, .conviction p::after { content: none; }
 :focus-visible { outline-color: var(--ox-lit); }
+.hero-headline { font-size: clamp(4.2rem, 9.6vw, 11.5rem); }
+@media (max-width: 860px) { .hero-headline { font-size: clamp(3.6rem, 16vw, 6rem); } }
