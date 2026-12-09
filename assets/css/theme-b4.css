@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Inter:wght@400;500;600&family=UnifrakturCook:wght@700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400;1,6..96,500;1,6..96,600&family=Inter:wght@400;500;600&family=UnifrakturCook:wght@700&display=swap');
 /* B4 · SMOKING / STERLING. B1's black, bone and condensed caps as the foundation.
    From Sterling: blackletter hallmarks, leather grain, brushed-silver hairlines.
    Oxblood appears only on hover and in small marks. No metallic gradients on type or buttons. */
@@ -72,3 +72,11 @@ body { font-size: 1.02rem; }
 :focus-visible { outline-color: var(--ox-lit); }
 .hero-headline { font-size: clamp(4.2rem, 9.6vw, 11.5rem); }
 @media (max-width: 860px) { .hero-headline { font-size: clamp(3.6rem, 16vw, 6rem); } }
+
+/* ---------- Secondary italics: a touch more weight for readability ---------- */
+.hero-sub, .entry-subtitle, .dream-line, .register-links small, .theme-name, .discipline-where,
+.sa-reason, .essay-dek, .essay-body blockquote, .lb-caption, .feature-summary em, .prose em {
+  font-weight: 500; letter-spacing: 0.005em;
+}
+.hero-sub, .entry-subtitle { color: rgba(237, 232, 223, 0.9); }
+.conviction blockquote { font-weight: 400; }
