@@ -1,0 +1,231 @@
+/* ==========================================================================
+   Direction B base: a dark editorial skin over site.css.
+   Structure and content are untouched. Every variation sets the tokens below
+   in its own theme file, then adds its signature details.
+   ========================================================================== */
+
+:root {
+  /* Theme tokens (overridden per variation) */
+  --bg: #0B0B0B; --bg2: #121212; --bg3: #1A1A1A;
+  --surface: #E8E2D8; --surface2: #DED7CB;
+  --fg: #ECE7DE; --fg-muted: rgba(236, 231, 222, 0.72); --fg-dim: rgba(236, 231, 222, 0.56);
+  --on-light: #0E0E0E; --on-light-muted: #4F4A44; --on-light-dim: #67615A;
+  --line: rgba(236, 231, 222, 0.16); --line-light: rgba(14, 14, 14, 0.16);
+  --accent: #A7A7A2; --accent-on-light: #4B111B;
+  --metal: #A7A7A2;
+  --f-display: 'Archivo', 'Arial Narrow', sans-serif; --display-stretch: 62%; --display-weight: 800;
+  --display-case: uppercase; --display-track: -0.005em; --display-lh: 0.88;
+  --f-serif: 'Bodoni Moda', 'Didot', Georgia, serif;
+  --f-ui: 'Inter', system-ui, sans-serif;
+  --f-body: 'Inter', system-ui, sans-serif; --body-size: 0.9rem;
+  --photo-filter: grayscale(1) contrast(1.18) brightness(0.92);
+
+  /* Map site.css tokens onto the dark theme */
+  --cream: var(--bg); --cream-warm: var(--bg2); --paper: var(--bg3);
+  --ink: var(--fg); --ink-soft: var(--bg2); --ink-raised: var(--bg3);
+  --text: var(--fg); --muted: var(--fg-muted); --label: var(--fg-dim);
+  --stone: var(--fg-dim); --bronze: var(--accent); --bronze-pale: var(--accent);
+  --on-dark: var(--fg); --on-dark-muted: var(--fg-muted);
+  --rule: var(--line); --rule-dark: var(--line);
+  --display: var(--f-serif); --ui: var(--f-ui);
+}
+
+/* Light editorial surfaces: the same components, re-inked for bone paper */
+.light-surface, .register:first-child, .about-teaser, .layer-top, .feature-type {
+  --ink: var(--on-light); --text: var(--on-light); --muted: var(--on-light-muted); --label: var(--on-light-dim);
+  --stone: var(--on-light-dim); --rule: var(--line-light); --bronze: var(--accent-on-light); --bronze-pale: var(--accent-on-light);
+  --paper: var(--surface2);
+  background: var(--surface); color: var(--on-light);
+}
+
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 1rem; }
+::selection { background: var(--accent); color: var(--bg); }
+
+/* ---------- Display type: condensed caps, with serif italics for emphasis ---------- */
+.display, .hero-headline, .featured-title, .feature-name, .entry-title, .section-title,
+.contact-headline, .page-head h1, .register-name, .system-name, .essay-title, .campaign h3 {
+  font-family: var(--f-display); font-stretch: var(--display-stretch); font-weight: var(--display-weight);
+  text-transform: var(--display-case); letter-spacing: var(--display-track); line-height: var(--display-lh);
+}
+.display em, .hero-headline em, .featured-title em, .feature-name em, .entry-title em, .section-title em,
+.contact-headline em, .page-head h1 em, .register-name em, .toc-title em, .essay-title em {
+  font-family: var(--f-serif); font-style: italic; font-weight: 400; font-stretch: 100%;
+  text-transform: none; letter-spacing: -0.01em;
+}
+.hero-headline { font-size: clamp(4.6rem, 11vw, 13rem); color: var(--fg); }
+.entry-title { font-size: clamp(3.4rem, 8.5vw, 8.4rem); }
+.page-head h1 { font-size: clamp(3.6rem, 10vw, 9rem); }
+.section-title { font-size: clamp(2.4rem, 5vw, 4.6rem); }
+.featured-title { font-size: clamp(3rem, 7vw, 6.4rem); }
+.feature-name { font-size: clamp(2.6rem, 5vw, 4.6rem); }
+.contact-headline { font-size: clamp(3.4rem, 9vw, 8.6rem); }
+.register-name { font-size: clamp(2.6rem, 4.6vw, 4.2rem); margin: 1.2rem 0 1rem; }
+.system-name { font-size: clamp(2rem, 3.6vw, 3.2rem); }
+.campaign h3 { font-size: clamp(1.9rem, 2.8vw, 2.6rem); line-height: 0.95; }
+
+/* Serif for quieter headings and statements */
+.toc-title, .sa-title, .pager-title, .essay-item h2, .milestone h3, .layer strong, .cv-head, .theme-name,
+.registers-lead, .pull-quote, .about-statement, .conviction blockquote, .dream-line, .press-name, .mobile-menu nav a {
+  font-family: var(--f-serif);
+}
+.registers-lead, .pull-quote, .about-statement { font-weight: 400; letter-spacing: -0.015em; }
+
+/* Body copy: confident, not delicate */
+.prose p, .prose li, .entry-intro p, .register p, .feature-summary, .toc-summary, .section-lede, .band-item p, .ruled li,
+.system-problem, .flow li, .under-hood li, .notes dd, .reflection p:not(.chapter), .contact-body, .page-head .lede,
+.about-teaser p, .essay-item p, .milestone p, .compare-voices > *, .layer > span:last-child, .press p, .sa-reason, .hero-sub {
+  font-family: var(--f-body); font-size: var(--body-size); line-height: 1.75; font-style: normal;
+}
+.sa-reason { font-style: normal; }
+.hero-sub { font-family: var(--f-serif); font-style: italic; font-size: clamp(1.05rem, 1.4vw, 1.25rem); color: var(--fg-muted); }
+
+/* Labels: tight, metallic, precise */
+.chapter, .label, .toc-col, .feature-num, .feature-more, .text-link, .btn, .nav-links a, .running-head-inner,
+.filter, .pager-label, .pager-index, .contact-link, .footer-base, figcaption, .caption, .status, .ops-toc a,
+.carousel-count, .soon, .discipline-name, .facts dt, .flow-key, .notes dt, .cv-label, .system-num, .toc-num, .sa-num {
+  font-family: var(--f-ui); letter-spacing: 0.14em;
+}
+.chapter::before { background: var(--metal); }
+
+/* ---------- Navigation ---------- */
+.nav-bar { background: rgba(11, 11, 11, 0.86); border-bottom-color: var(--line); }
+.nav-logo { color: var(--fg); font-family: var(--f-display); font-stretch: var(--display-stretch); font-weight: 700; letter-spacing: 0.22em; }
+.nav-links a { color: var(--fg-muted); }
+.nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--fg); border-bottom-color: var(--metal); }
+.nav-hamburger span { background: var(--fg); }
+.site-nav.on-dark:not(.scrolled) .nav-logo, .site-nav.dark-theme .nav-logo { color: var(--fg); }
+.mobile-menu { background: var(--bg); }
+.mobile-menu nav a { color: var(--fg); font-size: 3rem; }
+.running-head-inner { border-color: var(--line); }
+
+/* ---------- Buttons ---------- */
+.btn-dark, .btn-bronze { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.btn-dark:hover, .btn-bronze:hover { background: transparent; color: var(--fg); border-color: var(--fg); }
+.btn-ghost { color: var(--fg); border-color: var(--line); }
+.btn-ghost:hover { border-color: var(--fg); }
+.filter { border-color: var(--line); color: var(--fg-muted); }
+.filter[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.skip-link { background: var(--fg); color: var(--bg); }
+
+/* ---------- Photography: cinematic black and white with grain ---------- */
+.hero-photo img, .about-teaser > img, .about-hero > img { filter: var(--photo-filter); }
+.hero-photo::before, .about-teaser::before {
+  content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0.11; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 300 300' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.about-teaser { position: relative; }
+.hero { background: var(--bg); }
+.hero-photo::after { background: linear-gradient(to right, transparent 50%, var(--bg)), linear-gradient(to bottom, rgba(0, 0, 0, 0.6), transparent 24%); }
+@media (max-width: 860px) { .hero-photo::after { background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), transparent 24%, transparent 55%, var(--bg)); } }
+.hero-headline em { color: var(--fg); }
+.hero-headline .line span { animation-duration: 1.3s; }
+/* Project imagery stays in colour, but enters in monochrome on the front page */
+.feature-media img { filter: grayscale(1) contrast(1.1); transition: filter 0.8s var(--ease), transform 1s var(--ease); }
+.feature:hover .feature-media img, .feature:focus-visible .feature-media img { filter: none; }
+.feature-media { background: var(--bg3); }
+
+/* ---------- Home sections ---------- */
+.registers { background: var(--bg); padding-bottom: 0; }
+.registers-lead { color: var(--fg); font-size: clamp(1.9rem, 3.8vw, 3.6rem); line-height: 1.18; max-width: 62rem; }
+.registers-lead em { color: var(--accent); }
+.registers-grid { margin: 5rem calc(-1 * var(--gutter)) 0; border-top: 0; }
+.register, .register + .register { padding: 5rem var(--gutter) 5rem; border-left: 0; }
+.register + .register { background: var(--bg2); }
+.register-links a { color: inherit; font-family: var(--f-ui); }
+.register-links small { font-family: var(--f-serif); color: var(--muted); }
+.featured { background: var(--bg2); color: var(--fg); }
+.featured-title em, .featured .text-link { color: var(--accent); }
+.feature { border-top-color: var(--line); }
+.feature-summary { color: var(--fg-muted); }
+.feature-num, .feature-more { color: var(--accent); }
+.feature:hover .feature-more { color: var(--fg); }
+.toc-list { border-top-color: var(--fg); }
+.toc-row:hover { background: var(--bg2); }
+.toc-arrow, .sa-arrow { color: var(--accent); }
+.conviction { background: var(--bg3); color: var(--fg); }
+.conviction blockquote { font-style: italic; }
+.conviction cite { color: var(--fg-dim); }
+
+/* ---------- Entries ---------- */
+.section.tinted { background: var(--bg2); }
+.entry-subtitle { color: var(--accent); font-family: var(--f-serif); }
+.pull-quote { color: var(--fg); }
+.pull-quote em { color: var(--accent); }
+.band-item .label, .notes dt, .milestone .label { color: var(--accent); }
+.milestone::before { background: var(--bg); border-color: var(--fg); }
+.milestone.key::before { background: var(--accent); border-color: var(--accent); }
+.milestones { border-top-color: var(--fg); }
+.dream-line:hover { background: var(--bg3); }
+.dream-line[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.dream-line[aria-pressed="true"] .label { color: var(--bg); }
+.hotspot { border-color: var(--fg); }
+.compare { background: var(--bg3); }
+.compare-divider { background: var(--fg); }
+.compare-divider::after { background: var(--fg); color: var(--bg); }
+.compare-tag { color: var(--fg); background: rgba(11, 11, 11, 0.7); }
+.carousel-btn { color: var(--fg); border-color: var(--line); }
+.carousel-btn:hover { border-color: var(--fg); }
+.layer { border-color: var(--line); }
+.layer-mid { background: var(--bg3); border-color: var(--accent); }
+.layer-base { background: var(--bg2); }
+.compare-voices { border-top-color: var(--fg); }
+
+/* Diagrams */
+.diagram .d-box { fill: var(--bg3); stroke: var(--fg-dim); }
+.diagram .d-name { fill: var(--fg); }
+.diagram .d-small { fill: var(--fg-muted); }
+.diagram .d-accent { fill: rgba(167, 167, 162, 0.16); stroke: var(--accent); }
+.diagram .d-line { stroke: var(--fg-dim); }
+.node-map .d-line.linked { stroke: var(--accent); }
+.node-map .node.active .d-box { fill: rgba(167, 167, 162, 0.2); stroke: var(--accent); }
+.node-map .node:focus .d-box, .node-map .node:hover .d-box { stroke: var(--accent); }
+
+/* Operations ledger */
+.system { border-top-color: var(--fg); }
+.system-problem strong { color: var(--fg); }
+.status { border-color: var(--line); }
+.status-live { color: var(--fg); background: transparent; border-color: var(--metal); }
+.flow li::before { background: var(--bg); border-color: var(--fg-dim); color: var(--fg); }
+.flow li.human::before { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.flow-key span::before { border-color: var(--fg-dim); }
+.flow-key .k-human::before { background: var(--accent); border-color: var(--accent); }
+.under-hood summary { color: var(--accent); }
+.ops-toc a { border-color: var(--line); color: var(--fg-muted); }
+.ops-toc a:hover { border-color: var(--fg); color: var(--fg); }
+
+/* Dark entry (InkShopGuard) goes a shade deeper than the rest */
+.entry-dark { background: #050505; color: var(--fg); }
+.running-head.is-dark, .see-also.is-dark, .entry-pager.is-dark { background: #050505; }
+.entry-dark .section.tinted { background: var(--bg2); }
+.video-card { background: var(--bg2); }
+
+/* See also, pager, writing, about */
+.see-also { border-top-color: var(--line); }
+.see-also-link:hover .sa-title, .pager-link:hover .pager-title { color: var(--accent); }
+.pager-index { border-color: var(--line); color: var(--fg); }
+.discipline-where { font-family: var(--f-serif); }
+.essay-title em { color: var(--accent); }
+
+/* Footer */
+.site-footer { background: #050505; color: var(--fg); }
+.contact-headline em { color: var(--accent); }
+.contact-body { color: var(--fg-muted); }
+.contact-link { color: var(--fg); border-bottom-color: var(--metal); }
+.contact-link:hover { color: var(--accent); }
+.footer-base { border-top-color: var(--line); color: var(--fg-dim); }
+.footer-base a { color: var(--fg-dim); }
+
+/* Floating player */
+.soundtrack { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.soundtrack:hover { color: var(--bg); background: var(--surface); }
+
+@media (max-width: 860px) {
+  .register, .register + .register { padding: 3.2rem var(--gutter); border-top: 0; }
+  .hero-headline { font-size: clamp(3.8rem, 17vw, 6rem); }
+}
+.feature-media.feature-type { background: var(--surface); }
+.entry-dark .display, .entry-dark .entry-title, .entry-dark .section-title, .entry-dark h3, .entry-dark .pull-quote, .entry-dark .campaign h3, .entry-dark .carousel-btn { color: var(--fg); }
+.entry-dark .entry-subtitle, .entry-dark .pull-quote em, .entry-dark .notes dt, .entry-dark .band-item .label { color: var(--accent); }
+.btn-ghost:hover, .mobile-menu nav a, .featured .text-link:hover, .feature:hover .feature-more, .see-also.is-dark .sa-title, .entry-pager.is-dark .pager-title, .footer-base a:hover { color: var(--fg); }
+.video-card button { color: #fff; }
+#inkshopguard .entry-title { font-size: clamp(3rem, 5.6vw, 5.6rem); }
