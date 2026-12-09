@@ -119,9 +119,7 @@ body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font
 @media (max-width: 860px) { .hero-photo::after { background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), transparent 24%, transparent 55%, var(--bg)); } }
 .hero-headline em { color: var(--fg); }
 .hero-headline .line span { animation-duration: 1.3s; }
-/* Project imagery stays in colour, but enters in monochrome on the front page */
-.feature-media img { filter: grayscale(1) contrast(1.1); transition: filter 0.8s var(--ease), transform 1s var(--ease); }
-.feature:hover .feature-media img, .feature:focus-visible .feature-media img { filter: none; }
+/* Project imagery always stays in full colour */
 .feature-media { background: var(--bg3); }
 
 /* ---------- Home sections ---------- */
