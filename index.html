@@ -327,6 +327,137 @@
      letter-spacing: 0.14em; text-transform: uppercase;
      color: var(--stone);
    }
+   /* multi-paragraph project descriptions + links */
+   div.project-desc p + p { margin-top: 1.1rem; }
+   .project-links { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+   .press-note {
+     display: block; margin-top: 1.2rem;
+     font-family: var(--ui); font-size: 0.55rem;
+     letter-spacing: 0.14em; text-transform: uppercase;
+     color: var(--bronze-pale);
+   }
+   .press-note em { font-family: var(--display); font-size: 0.95rem; letter-spacing: 0; text-transform: none; }
+   /* Lois Wilkins / Sapphire Library gallery */
+   .lw-quote {
+     margin: 0 auto; padding: 2vmin 5vw 6vmin; max-width: 980px;
+     font-family: var(--display); font-weight: 300; font-style: normal;
+     font-size: clamp(1.5rem, 2.8vw, 2.6rem); line-height: 1.3;
+     text-align: center; color: var(--ink); letter-spacing: -0.01em;
+   }
+   .lw-quote em { font-style: italic; color: var(--bronze); }
+   .lw-gallery { padding: 0 5vw 7vmin; }
+   .lw-gallery figure { margin: 0; }
+   .lw-hero img {
+     width: 100%; display: block;
+     box-shadow: 0 24px 64px rgba(14,13,11,0.14);
+   }
+   .lw-phones {
+     display: grid; grid-template-columns: repeat(5, 1fr);
+     gap: 1.5rem; margin-top: 2.5rem; align-items: start;
+   }
+   .lw-phone img, .lw-phone video {
+     width: 100%; aspect-ratio: 700 / 1226; object-fit: cover;
+     display: block; background: #0d1422;
+     box-shadow: 0 18px 44px rgba(14,13,11,0.16);
+   }
+   @media (max-width: 900px) { .lw-phones { grid-template-columns: repeat(3, 1fr); } }
+   @media (max-width: 600px) {
+     .lw-gallery { padding-left: 1.5rem; padding-right: 1.5rem; }
+     .lw-phones { grid-template-columns: 1fr 1fr; gap: 1rem; }
+     .lw-video { grid-column: 1 / -1; }
+   }
+   .sl-subtitle {
+     margin-top: 1.4rem; font-family: var(--display); font-style: italic;
+     font-size: clamp(1.05rem, 1.6vw, 1.4rem); color: var(--bronze); line-height: 1.4; max-width: 460px;
+   }
+   .sl-label {
+     display: block; margin-bottom: 1.1rem;
+     font-family: var(--ui); font-size: 0.55rem; letter-spacing: 0.18em;
+     text-transform: uppercase; color: var(--bronze);
+   }
+   .sl-label-center { text-align: center; margin-bottom: 1.8rem; }
+   .sl-block .lw-gallery { padding-top: 7vmin; }
+   .sl-block ul { list-style: none; padding: 0; margin: 0; }
+   .sl-block li {
+     padding: 0.55rem 0; border-bottom: 1px solid var(--rule-light);
+     font-size: 0.95rem; line-height: 1.5; color: var(--ink);
+   }
+   .sl-dream {
+     display: grid; grid-template-columns: 1fr 2.4fr; gap: 3rem;
+     padding: 0 5vw 7vmin; align-items: center;
+   }
+   .sl-dream li { font-family: var(--display); font-style: italic; font-size: 1.05rem; }
+   .sl-case {
+     display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.5rem;
+     padding: 6vmin 5vw 7vmin; border-top: 1px solid var(--rule-light);
+     background: var(--cream-warm);
+   }
+   .sl-case-item p { font-size: 0.95rem; line-height: 1.8; color: var(--ink); opacity: 0.8; }
+   .sl-reflection {
+     max-width: 760px; margin: 0 auto; padding: 4vmin 5vw 3vmin;
+   }
+   .sl-reflection p { font-size: 1.05rem; line-height: 1.9; color: var(--ink); opacity: 0.85; }
+   .sl-reflection p + p { margin-top: 1.2rem; }
+   .sl-cta { text-align: center; padding: 2vmin 5vw 9vmin; }
+   .sl-button {
+     display: inline-block; padding: 1rem 2.2rem;
+     font-family: var(--ui); font-size: 0.6rem; letter-spacing: 0.18em; text-transform: uppercase;
+     color: var(--cream); background: var(--ink); text-decoration: none;
+     transition: background 0.3s;
+   }
+   .sl-button:hover { background: var(--bronze); }
+   @media (max-width: 1000px) { .sl-case { grid-template-columns: 1fr 1fr; } .sl-dream { grid-template-columns: 1fr; gap: 2rem; } }
+   @media (max-width: 600px) {
+     .sl-case { grid-template-columns: 1fr; padding-left: 1.5rem; padding-right: 1.5rem; }
+     .sl-dream, .sl-reflection, .sl-cta { padding-left: 1.5rem; padding-right: 1.5rem; }
+   }
+   .sl-evolve { padding: 7vmin 5vw 0; }
+   .sl-evolve-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+   .sl-evolve figure { margin: 0; }
+   .sl-site-grid { grid-template-columns: 1.6fr 1fr; align-items: start; }
+   .sl-evolve .sl-site-grid img { aspect-ratio: auto; height: auto; }
+   .sl-evolve img {
+     width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block;
+     box-shadow: 0 18px 44px rgba(14,13,11,0.14);
+   }
+   @media (max-width: 600px) { .sl-evolve { padding-left: 1.5rem; padding-right: 1.5rem; } .sl-evolve-grid { grid-template-columns: 1fr; } }
+   .sl-meta { margin-top: 2rem !important; font-family: var(--ui); font-size: 0.55rem !important; letter-spacing: 0.12em; text-transform: uppercase; line-height: 2 !important; color: var(--stone); opacity: 1 !important; }
+   .sl-label-gap { padding-top: 6vmin; }
+   .kc-site { padding-top: 0; padding-bottom: 7vmin; }
+   .kc-site img { aspect-ratio: auto !important; height: auto; }
+   .kc-site-pair { margin-top: 1.5rem; align-items: start; }
+   /* Marketing operations case list */
+   .ops-grid {
+     display: grid;
+     grid-template-columns: repeat(3, 1fr);
+     gap: 0;
+     padding: 0 5vw 7vmin;
+   }
+   .ops-item {
+     padding: 2.4rem 2rem 2.4rem 0;
+     border-top: 1px solid var(--rule-dark);
+   }
+   .ops-item-wide { grid-column: 1 / -1; max-width: 760px; }
+   .ops-num {
+     font-family: var(--ui); font-size: 0.55rem;
+     letter-spacing: 0.18em; color: var(--bronze-pale);
+   }
+   .ops-title {
+     font-family: var(--display); font-size: 1.45rem; font-weight: 400;
+     line-height: 1.2; color: var(--cream); margin: 0.8rem 0 0.8rem;
+   }
+   .ops-desc {
+     font-size: 0.95rem; line-height: 1.8;
+     color: rgba(245,241,232,0.55);
+   }
+   .ops-tools {
+     margin-top: 1rem;
+     font-family: var(--ui); font-size: 0.5rem;
+     letter-spacing: 0.16em; text-transform: uppercase;
+     color: rgba(245,241,232,0.3);
+   }
+   @media (max-width: 900px) { .ops-grid { grid-template-columns: 1fr 1fr; } }
+   @media (max-width: 600px) { .ops-grid { grid-template-columns: 1fr; padding-left: 1.5rem; padding-right: 1.5rem; } .ops-item { padding-right: 0; } }
    /* ISG — dark background, two videos */
    .project-block.dark-block { background: var(--ink-soft); }
    .project-block.dark-block .project-title { color: var(--cream); }
@@ -1054,21 +1185,289 @@
 </div>
 <!-- ════ WORK ════ -->
 <div id="work">
-<!-- KC FRIENDS OF JUNG -->
-<article class="project-block">
+<!-- SAPPHIRE LIBRARY (centerpiece) -->
+<article class="project-block sl-block" id="sapphire-library">
 <div class="project-header">
 <div class="project-header-left">
-<p class="chapter reveal">Nonprofit Marketing</p>
-<h2 class="project-title reveal">Kansas City<br>Friends of <em>Jung</em></h2>
+<p class="chapter reveal">Featured Project · Lois Wilkins</p>
+<h2 class="project-title reveal">The <em>Sapphire</em><br>Library</h2>
+<p class="sl-subtitle reveal">Translating a Jungian dream into an interactive 3D experience</p>
+</div>
+<div class="project-desc reveal">
+<p>
+       For decades, Lois Wilkins carried a dream. Inside a faceted sapphire crystal, washed in blue
+       light, she climbed an endless spiral staircase to a library of books, carved jade figures,
+       leaded-glass windows over a garden, and an elder sitting quietly at a desk.
+</p>
+<p>
+       She wanted Kevin the Mouse, the steward of the forest in one of her fairy tales, to become the steward of her library. On October 21, I started bringing it to life.
+</p>
+<p class="project-links">
+<a href="https://loiswilkins.com/interact/" class="sl-button" target="_blank" rel="noopener">Explore the Library &nbsp;→</a>
+</p>
+</div>
+</div>
+<blockquote class="lw-quote reveal">
+     Something that existed only inside one person's psyche for decades,
+     now a place <em>anyone in the world can walk into.</em>
+</blockquote>
+
+<!-- dream beside the finished room -->
+<div class="sl-dream reveal">
+<div class="sl-dream-text">
+<span class="sl-label">The dream</span>
+<ul>
+<li>A faceted sapphire crystal, surrounded by blue light</li>
+<li>A spiral staircase that seems to climb forever</li>
+<li>A library of books and carved jade figures</li>
+<li>Leaded-glass windows overlooking a garden</li>
+<li>An elder sitting quietly at a desk</li>
+</ul>
+</div>
+<figure class="lw-hero">
+<img src="Sapphire%20Library/library-desktop.jpg" alt="The finished Sapphire Library: crystal walls, a spiral staircase, a jade horse on a round table, curved bookcases, Gothic leaded-glass windows onto a garden, and an elder at a desk" loading="lazy" />
+<figcaption class="gallery-caption">The finished room · Desktop</figcaption>
+</figure>
+</div>
+
+<!-- case study -->
+<div class="sl-case">
+<section class="sl-case-item reveal">
+<span class="sl-label">The Challenge</span>
+<p>Transform a lifetime of writings, essays and teachings into an immersive digital archive, while staying faithful to the symbolism of the original dream. It became the centerpiece of a wider repositioning of loiswilkins.com, from clinical practice to author and teacher.</p>
+</section>
+<section class="sl-case-item reveal">
+<span class="sl-label">My Role</span>
+<ul>
+<li>Creative direction and concept development</li>
+<li>AI-assisted 3D development</li>
+<li>Environment and interaction design</li>
+<li>Website integration</li>
+<li>Performance optimization and QA</li>
+</ul>
+</section>
+<section class="sl-case-item reveal">
+<span class="sl-label">The Experience</span>
+<p>Visitors walk the library freely on desktop or phone. Kevin guides them to the shelves, where every one of Lois's essays sits as a book they can pull down and open. New essays shelve themselves the moment she publishes.</p>
+</section>
+<section class="sl-case-item reveal">
+<span class="sl-label">Technical Execution</span>
+<ul>
+<li>Blender, Three.js, WebGL, JavaScript, WordPress</li>
+<li>Baked lighting and reflections</li>
+<li>Animated characters and environmental interactions</li>
+<li>Separate desktop and mobile builds</li>
+</ul>
+</section>
+</div>
+
+<!-- the redesigned site -->
+<div class="sl-evolve reveal">
+<span class="sl-label sl-label-center">The redesigned site</span>
+<div class="sl-evolve-grid sl-site-grid">
+<figure>
+<img src="Sapphire%20Library/site-home.jpg" alt="loiswilkins.com homepage: Author, Depth Psychologist, Teacher, with an invitation to the Virtual Library Open House" loading="lazy" />
+<figcaption class="gallery-caption">Homepage · Repositioned as author, depth psychologist and teacher</figcaption>
+</figure>
+<figure>
+<img src="Sapphire%20Library/site-writings-shelf.jpg" alt="The Writings page shelf of essays styled as books, Shelf I: Elderhood and Life Reflections" loading="lazy" />
+<figcaption class="gallery-caption">Writings · Every essay shelved as a book</figcaption>
+</figure>
+</div>
+</div>
+
+<!-- before and after -->
+<div class="sl-evolve reveal">
+<span class="sl-label sl-label-center">How it evolved</span>
+<div class="sl-evolve-grid">
+<figure>
+<img src="Sapphire%20Library/early-version.jpg" alt="The early version of the Sapphire Library, built in code only: flat faceted crystal walls, a simple balcony and shelves" loading="lazy" />
+<figcaption class="gallery-caption">Before · The first version, built in code only</figcaption>
+</figure>
+<figure>
+<img src="Sapphire%20Library/library-desktop.jpg" alt="The finished Sapphire Library, rebuilt with Blender assets and baked lighting" loading="lazy" />
+<figcaption class="gallery-caption">After · Rebuilt with real 3D assets and baked lighting</figcaption>
+</figure>
+</div>
+</div>
+
+<!-- mobile demo -->
+<div class="lw-gallery reveal">
+<span class="sl-label sl-label-center">On a phone</span>
+<div class="lw-phones">
+<figure class="lw-phone lw-video">
+<video src="Sapphire%20Library/library-walkthrough.mp4" poster="Sapphire%20Library/walkthrough-poster.jpg" controls playsinline preload="none" aria-label="Screen recording walking through the Sapphire Library on a phone"></video>
+<figcaption class="gallery-caption">Walkthrough</figcaption>
+</figure>
+<figure class="lw-phone">
+<img src="Sapphire%20Library/library-mobile-1.jpg" alt="The reading desk by the Gothic windows, with the seated elder" loading="lazy" />
+<figcaption class="gallery-caption">The elder's desk</figcaption>
+</figure>
+<figure class="lw-phone">
+<img src="Sapphire%20Library/library-mobile-2.jpg" alt="The spiral staircase and the jade horse" loading="lazy" />
+<figcaption class="gallery-caption">The staircase</figcaption>
+</figure>
+<figure class="lw-phone">
+<img src="Sapphire%20Library/library-mobile-3.jpg" alt="Kevin the mouse standing on a bookshelf beside Lois's essays" loading="lazy" />
+<figcaption class="gallery-caption">Kevin, the steward</figcaption>
+</figure>
+<figure class="lw-phone">
+<img src="Sapphire%20Library/library-mobile-4.jpg" alt="An essay glowing on the Fairy Tales shelf with an Open book prompt" loading="lazy" />
+<figcaption class="gallery-caption">Every essay, shelved</figcaption>
+</figure>
+</div>
+</div>
+
+<!-- reflection on AI -->
+<div class="sl-reflection reveal">
+<span class="sl-label">On working with AI</span>
+<p>
+     AI was my production team. It handled the hands-on modeling in Blender and much of the code,
+     working from briefs I wrote.
+</p>
+<p>
+     I was the creative director. I translated Lois's dream into a brief, set the quality bar, and approved
+     or sent back every pass, from the crystal to the lighting to the elder's face. I designed the
+     performance strategy, baking the lighting in Blender so the browser only has to reproduce it, and held
+     new artwork until the room ran smoothly on a phone. The vision, the judgment and the finished
+     experience are mine.
+</p>
+</div>
+<p class="sl-cta reveal"><a href="https://loiswilkins.com/interact/" class="sl-button" target="_blank" rel="noopener">Explore the Library &nbsp;→</a></p>
+</article>
+<!-- INKSHOPGUARD -->
+<article class="project-block dark-block">
+<div class="project-header">
+<div class="project-header-left">
+<p class="chapter reveal">Creative Brand</p>
+<h2 class="project-title reveal">InkShopGuard</h2>
 </div>
 <p class="project-desc reveal">
-       Building community around depth psychology requires a rare kind of marketing —
-       one that respects the intelligence of its audience and the weight of its subject.
-       Campaigns, newsletters, and event promotions crafted to draw people not just to events,
-       but to a way of seeing.
+       I lead social for InkShopGuard, creating the carousels, Reels and captions that speak
+       to tattoo artists in their own language. I developed the brand's signature voice,
+       sharp, dry and straight off the shop floor, and build every post around a creative
+       concept so it earns attention as art first.
+       <span class="press-note">Four videos from this campaign were featured by <em>Inked Magazine.</em></span>
 </p>
 </div>
 <div class="jung-gallery reveal">
+<div class="jung-gallery-item">
+<img src="InkShopGuard/1.png" alt="InkShopGuard Campaign">
+<p class="gallery-caption">InkShopGuard Campaign</p>
+</div>
+<div class="jung-gallery-item">
+<img src="InkShopGuard/2.png" alt="Creative Brand Work">
+<p class="gallery-caption">Creative Brand Work</p>
+</div>
+<div class="jung-gallery-item">
+<img src="InkShopGuard/3.png" alt="Creative Brand Work">
+<p class="gallery-caption">Creative Brand Work</p>
+</div>
+<div class="jung-gallery-item">
+<img src="InkShopGuard/4.png" alt="Creative Brand Work">
+<p class="gallery-caption">Creative Brand Work</p>
+</div>
+</div>
+</article>
+<!-- KC FRIENDS OF JUNG -->
+<article class="project-block sl-block" id="kcfoj">
+<div class="project-header">
+<div class="project-header-left">
+<p class="chapter reveal">Nonprofit · Website Redesign &amp; Digital Brand</p>
+<h2 class="project-title reveal">Kansas City<br>Friends of <em>Jung</em></h2>
+<p class="sl-subtitle reveal">Turning decades of programming into a living, evergreen book</p>
+</div>
+<div class="project-desc reveal">
+<p>
+       As Director of Marketing for Kansas City Friends of Jung, I wanted a digital experience that
+       reflected the intellectual depth, symbolism and curiosity at the heart of Jungian psychology.
+</p>
+<p>
+       Drawing on Carl Jung's <em>The Red Book,</em> I rebuilt the site around an editorial aesthetic:
+       archival imagery, classical typography, symbolic illustration, and a palette of cream, oxblood,
+       black and muted gold. The challenge was balancing that vision with the practical needs of a
+       nonprofit that runs on event registrations, annual memberships and community.
+</p>
+<p class="project-links">
+<a href="https://kcjung.org/" class="sl-button" target="_blank" rel="noopener">Visit the Website &nbsp;→</a>
+</p>
+</div>
+</div>
+
+<blockquote class="lw-quote reveal">
+     Every program becomes another entry in <em>a larger, interconnected body of work.</em>
+</blockquote>
+
+<div class="sl-evolve kc-site reveal">
+<figure class="kc-site-main">
+<img src="KCFOJ%20Site/kcfoj-home.jpg" alt="kcjung.org homepage: oxblood and cream masthead, Kansas City Friends of Jung title over archival imagery, and a scrolling index of Jungian concepts" loading="lazy" />
+<figcaption class="gallery-caption">Homepage · A scrolling index of Jungian ideas invites exploration</figcaption>
+</figure>
+<div class="sl-evolve-grid kc-site-pair">
+<figure>
+<img src="KCFOJ%20Site/kcfoj-quote.jpg" alt="A dark editorial panel with the Jung quote: Who looks outside, dreams; who looks inside, awakes." loading="lazy" />
+<figcaption class="gallery-caption">Editorial moments drawn from Jung's own words</figcaption>
+</figure>
+<figure>
+<img src="KCFOJ%20Site/kcfoj-membership.jpg" alt="The membership page restyled, with Square's membership tiers and donation checkout still in place" loading="lazy" />
+<figcaption class="gallery-caption">Membership · Square's checkout, kept intact under the new design</figcaption>
+</figure>
+</div>
+</div>
+
+<div class="sl-case">
+<section class="sl-case-item reveal">
+<span class="sl-label">The Strategy</span>
+<p>Event marketing usually runs on a cycle: promote, host, move on. KCFOJ has decades of programming behind it, and I wanted every program to keep working long after the night ended. I turned that history into an evergreen content ecosystem, modeled on a commonplace book, where each program links to related speakers, videos, stories and Jungian concepts.</p>
+</section>
+<section class="sl-case-item reveal">
+<span class="sl-label">Objectives</span>
+<ul>
+<li>Extend the marketing life of every program</li>
+<li>Earn organic search through archived teaching</li>
+<li>Give visitors reasons to return between events</li>
+<li>Show the ongoing value of membership</li>
+<li>Repurpose existing material across campaigns</li>
+<li>Preserve decades of collective knowledge</li>
+</ul>
+</section>
+<section class="sl-case-item reveal">
+<span class="sl-label">Working around Square</span>
+<p>Square Online handles payments, member pricing and registration well, but offers limited design control. Rather than migrate and risk the commerce, I built a custom HTML, CSS and JavaScript layer, hosted on GitHub and loaded through Square's own header code. Square stays the backend; visitors see an entirely different site.</p>
+</section>
+<section class="sl-case-item reveal">
+<span class="sl-label">Project Scope</span>
+<ul>
+<li>Creative direction and visual identity</li>
+<li>Custom web development on Square Online</li>
+<li>Navigation and content restructuring</li>
+<li>Event promotion and ticketing flow</li>
+<li>Interactive archive of past programs</li>
+<li>Typography, readability and mobile</li>
+</ul>
+</section>
+</div>
+
+<div class="sl-reflection reveal">
+<span class="sl-label">The Outcome</span>
+<p>
+     The site became a digital extension of the organization's mission: a place to find upcoming programs,
+     revisit past teachings, explore Jungian ideas, and join the community. The framework is live, and the
+     historical archive keeps growing, so every new event adds to the organization's digital presence
+     instead of vanishing after the night ends. The marketing compounds.
+</p>
+<p class="sl-meta">Role: Director of Marketing, Creative Director &amp; Web Designer · Tools: Square Online, HTML, CSS, JavaScript, AI-assisted development · Completed September 2026</p>
+</div>
+
+<span class="sl-label sl-label-center sl-label-gap">Event marketing</span>
+<div class="jung-gallery reveal">
+<div class="jung-gallery-item">
+<img
+         src="KCFOJ%20Site/daimon-flyer.jpg"
+         alt="KC Friends of Jung event poster: Bargaining with the Daimon in the Age of AI, David Strabala, an open book and a phone lit on a dark desk"
+       />
+<p class="gallery-caption">Bargaining with the Daimon in the Age of AI · Sept 2026</p>
+</div>
 <div class="jung-gallery-item">
 <img
          src="Image%20(6).jpg"
@@ -1102,40 +1501,65 @@
          src="White%20Black%20Before%20After%20Professional%20Upcycling%20YouTube%20Thumbnail%20(2).png"
          alt="KC Friends of Jung project thumbnail"
        />
-<p class="gallery-caption">KC Friends of Jung — Project Thumbnail</p>
+<p class="gallery-caption">Ancient Myth. Modern Mind. · Red Book video thumbnail</p>
 </div>
 </div>
 </article>
-<!-- INKSHOPGUARD -->
-<article class="project-block dark-block">
+<!-- MARKETING OPERATIONS -->
+<article class="project-block dark-block" id="operations">
 <div class="project-header">
 <div class="project-header-left">
-<p class="chapter reveal">Creative Brand</p>
-<h2 class="project-title reveal">InkShopGuard</h2>
+<p class="chapter reveal">Marketing Operations</p>
+<h2 class="project-title reveal">The work<br>behind <em>the work.</em></h2>
 </div>
 <p class="project-desc reveal">
-       Tattoo culture sits at the intersection of art, identity, and ownership.
-       These campaigns celebrated the artistry of the craft while building awareness
-       around intellectual property rights for artists who rarely have legal protection
-       for their most personal work.
+       Creative only lands when the machinery behind it runs. Across a multi-brand insurance
+       marketing team, I turn repetitive daily procedures into systems, so the hours go back
+       into the work people actually see.
 </p>
 </div>
-<div class="jung-gallery reveal">
-<div class="jung-gallery-item">
-<img src="InkShopGuard/1.png" alt="InkShopGuard Campaign">
-<p class="gallery-caption">InkShopGuard Campaign</p>
+<div class="ops-grid">
+<div class="ops-item reveal">
+<span class="ops-num">01</span>
+<h3 class="ops-title">Ringless Voicemail Pipeline</h3>
+<p class="ops-desc">Automated a daily campaign procedure end to end, from the source report to the send, with failure reasons tracked automatically instead of sorted by hand.</p>
+<p class="ops-tools">Excel Office Scripts · Power Automate · Slybroadcast</p>
 </div>
-<div class="jung-gallery-item">
-<img src="InkShopGuard/2.png" alt="Creative Brand Work">
-<p class="gallery-caption">Creative Brand Work</p>
+<div class="ops-item reveal">
+<span class="ops-num">02</span>
+<h3 class="ops-title">Lead Source Review</h3>
+<p class="ops-desc">Scripted the review that matches new business back to where each lead came from, giving the sales team cleaner attribution with far less manual work.</p>
+<p class="ops-tools">Excel Office Scripts · Salesforce · Formstack</p>
 </div>
-<div class="jung-gallery-item">
-<img src="InkShopGuard/3.png" alt="Creative Brand Work">
-<p class="gallery-caption">Creative Brand Work</p>
+<div class="ops-item reveal">
+<span class="ops-num">03</span>
+<h3 class="ops-title">Social Engagement System</h3>
+<p class="ops-desc">An alert and reply workflow for two brands' social channels: comments come in, get tracked, and arrive with a drafted reply ready for review.</p>
+<p class="ops-tools">Monday.com · Microsoft Copilot · Email intake</p>
 </div>
-<div class="jung-gallery-item">
-<img src="InkShopGuard/4.png" alt="Creative Brand Work">
-<p class="gallery-caption">Creative Brand Work</p>
+<div class="ops-item reveal">
+<span class="ops-num">04</span>
+<h3 class="ops-title">Inbox Automation</h3>
+<p class="ops-desc">Rules that route a high-volume notifications inbox, sending each kind of message to the team that acts on it.</p>
+<p class="ops-tools">Outlook Rules</p>
+</div>
+<div class="ops-item reveal">
+<span class="ops-num">05</span>
+<h3 class="ops-title">Campaign Email Archive</h3>
+<p class="ops-desc">An automatic record of every campaign email sent, filed to SharePoint as it goes out. Piloting on one brand before rolling out to the next.</p>
+<p class="ops-tools">Account Engagement (Pardot) · SharePoint</p>
+</div>
+<div class="ops-item reveal">
+<span class="ops-num">06</span>
+<h3 class="ops-title">Commission Statement Delivery</h3>
+<p class="ops-desc">Flows that generate secure sharing links for monthly agent commission statements. I also diagnosed and solved a SharePoint permissions limit that was holding up delivery.</p>
+<p class="ops-tools">Power Automate · SharePoint · Excel</p>
+</div>
+<div class="ops-item ops-item-wide reveal">
+<span class="ops-num">07</span>
+<h3 class="ops-title">Intranet Marketing Hub Redesign</h3>
+<p class="ops-desc">Audited the company intranet's Marketing hub tile by tile, mapping resources across three SharePoint sites and five platforms. Then I led the redesign, simplifying it into one clear, easy-to-use home for marketing resources across every brand.</p>
+<p class="ops-tools">SharePoint · Content audit · Information architecture</p>
 </div>
 </div>
 </article>
@@ -1154,6 +1578,50 @@
 </p>
 </div>
 <div class="cs-grid">
+<div class="cs-card reveal"
+     data-lb-gallery='["Social%20Posts/haunted-1.jpg","Social%20Posts/haunted-2.jpg","Social%20Posts/haunted-3.jpg","Social%20Posts/haunted-4.jpg","Social%20Posts/haunted-5.jpg"]'
+     data-lb-caption="A Tattoo Artist's Haunted House · InkShopGuard">
+<div class="cs-card-image">
+<img src="Social%20Posts/haunted-1.jpg" style="object-position: top" alt="InkShopGuard Halloween carousel: A Tattoo Artist's Haunted House">
+</div>
+<div class="cs-card-body">
+<span class="cs-card-tag">Instagram Carousel</span>
+<p class="cs-card-title">A Tattoo Artist's Haunted House</p>
+</div>
+</div>
+<div class="cs-card reveal"
+     data-lb-src="Social%20Posts/deductibles.jpg"
+     data-lb-caption="Death Before Deductibles · InkShopGuard">
+<div class="cs-card-image">
+<img src="Social%20Posts/deductibles.jpg" style="object-position: top" alt="InkShopGuard Halloween post: Death Before Deductibles">
+</div>
+<div class="cs-card-body">
+<span class="cs-card-tag">Instagram Post</span>
+<p class="cs-card-title">Death Before Deductibles</p>
+</div>
+</div>
+<div class="cs-card reveal"
+     data-lb-gallery='["Social%20Posts/vacancy-1.jpg","Social%20Posts/vacancy-2.jpg","Social%20Posts/vacancy-3.jpg","Social%20Posts/vacancy-4.jpg"]'
+     data-lb-caption="Winter Vacancy Field Note · REInsurePro">
+<div class="cs-card-image">
+<img src="Social%20Posts/vacancy-1.jpg" style="object-position: bottom" alt="REInsurePro carousel: Two words can decide a frozen pipe claim">
+</div>
+<div class="cs-card-body">
+<span class="cs-card-tag">LinkedIn Carousel</span>
+<p class="cs-card-title">Winter Vacancy Field Note</p>
+</div>
+</div>
+<div class="cs-card reveal"
+     data-lb-src="Social%20Posts/schedule.jpg"
+     data-lb-caption="One Schedule. Every Entity. · REInsurePro">
+<div class="cs-card-image">
+<img src="Social%20Posts/schedule.jpg" alt="REInsurePro post: One schedule. Every entity.">
+</div>
+<div class="cs-card-body">
+<span class="cs-card-tag">Social Post</span>
+<p class="cs-card-title">One Schedule. Every Entity.</p>
+</div>
+</div>
 <div class="cs-card reveal"
 
      data-lb-src="Image%20(9).jpg"
