@@ -1042,6 +1042,11 @@
      text-transform: uppercase;
      color: var(--stone);
    }
+   a.person-discipline { text-decoration: none; transition: color 0.3s, padding-left 0.3s; }
+   .pd-arrow { margin-left: auto; color: var(--bronze); opacity: 0.5; transition: transform 0.3s, opacity 0.3s; }
+   a.person-discipline:hover { color: var(--ink); }
+   a.person-discipline:hover .pd-arrow { opacity: 1; transform: translateX(4px); }
+   #sapphire-library, #inkshopguard, #kcfoj, #kcfoj-strategy, #operations, #writing { scroll-margin-top: 80px; }
    .person-discipline::before {
      content: '';
      display: inline-block;
@@ -1160,12 +1165,12 @@
        I'm interested in the same question: what moves people — and why?
 </p>
 <div class="person-disciplines reveal">
-<div class="person-discipline">Marketing Strategy</div>
-<div class="person-discipline">Brand Storytelling</div>
-<div class="person-discipline">Content Writing</div>
-<div class="person-discipline">Creative Direction</div>
-<div class="person-discipline">Jungian Psychology</div>
-<div class="person-discipline">Operations &amp; Systems</div>
+<a class="person-discipline" href="#kcfoj-strategy">Marketing Strategy<span class="pd-arrow" aria-hidden="true">→</span></a>
+<a class="person-discipline" href="#inkshopguard">Brand Storytelling<span class="pd-arrow" aria-hidden="true">→</span></a>
+<a class="person-discipline" href="#writing">Content Writing<span class="pd-arrow" aria-hidden="true">→</span></a>
+<a class="person-discipline" href="#sapphire-library">Creative Direction<span class="pd-arrow" aria-hidden="true">→</span></a>
+<a class="person-discipline" href="#kcfoj">Jungian Psychology<span class="pd-arrow" aria-hidden="true">→</span></a>
+<a class="person-discipline" href="#operations">Operations &amp; Systems<span class="pd-arrow" aria-hidden="true">→</span></a>
 </div>
 </div>
 </div>
@@ -1336,7 +1341,7 @@
 <p class="sl-cta reveal"><a href="https://loiswilkins.com/interact/" class="sl-button" target="_blank" rel="noopener">Explore the Library &nbsp;→</a></p>
 </article>
 <!-- INKSHOPGUARD -->
-<article class="project-block dark-block">
+<article class="project-block dark-block" id="inkshopguard">
 <div class="project-header">
 <div class="project-header-left">
 <p class="chapter reveal">Creative Brand</p>
@@ -1415,7 +1420,7 @@
 </div>
 </div>
 
-<div class="sl-case">
+<div class="sl-case" id="kcfoj-strategy">
 <section class="sl-case-item reveal">
 <span class="sl-label">The Strategy</span>
 <p>Event marketing usually runs on a cycle: promote, host, move on. KCFOJ has decades of programming behind it, and I wanted every program to keep working long after the night ended. I turned that history into an evergreen content ecosystem, modeled on a commonplace book, where each program links to related speakers, videos, stories and Jungian concepts.</p>
