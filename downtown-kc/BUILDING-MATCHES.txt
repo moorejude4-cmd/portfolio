@@ -1,0 +1,180 @@
+DOWNTOWN KC · MODEL MATERIAL ASSIGNMENTS
+
+Named landmark treatments
+Three Light
+Two Light
+One Light
+Hilton President Kansas City
+Kansas City Power and Light Building
+H&R Block World Headquarters
+Kansas City Repertory Theatre Copaken Stage
+T-Mobile Center
+1300-1358 Main Street
+1360-1380 Main Street
+Jenkins Music Company Building
+Bonfils Building
+EBT Lofts
+Atlas
+
+Numbered street-front matches
+1501 Grand Boulevard
+1501 Main Street
+1508 Grand Boulevard
+1510 Walnut Street
+1512 Grand Boulevard
+1513 Grand Boulevard
+1515 Grand Boulevard
+1515 Walnut
+1516 Grand Boulevard
+1517 Grand Boulevard
+1518 Walnut Street
+1519 Grand Boulevard
+1521 Grand Boulevard
+1522 Walnut Street
+1523 Grand Boulevard
+1524 Grand Boulevard
+1524 Walnut Street
+1526 Grand Boulevard
+1527 Grand Boulevard
+1529 Grand Boulevard
+1531 Grand Boulevard
+1532 Grand Boulevard
+1535 Grand Boulevard
+1600 Grand Boulevard
+1610 Main Street
+1612 Grand Boulevard
+
+All GLB building and component names, including OSM fallbacks
+A retained component uses its existing finish. For mixed meshes the original roof and detail materials are retained.
+
+1201 Walnut Building  |  glass, retained
+1201 Walnut Parking Garage  |  retained
+1300-1358 Main Street  |  district, retained
+1360-1380 Main Street  |  district, retained
+1400 Main Street  |  limestone, retained, terra
+1400KC  |  glass, retained
+1501 Grand Boulevard  |  historic, retained
+1501 Main Street  |  historic, retained
+1508 Grand Boulevard  |  historic, retained
+1510 Walnut Street  |  historic, retained
+1511 Baltimore Avenue  |  glass, retained
+1512 Grand Boulevard  |  historic, retained
+1513 Grand Boulevard  |  historic, retained
+1515 Grand Boulevard  |  historic, retained
+1515 Walnut  |  historic, retained
+1516 Grand Boulevard  |  historic, retained
+1516 McGee Street  |  historic, retained
+1517 Grand Boulevard  |  historic, retained
+1518 Walnut Street  |  historic, retained
+1519 Grand Boulevard  |  historic, retained
+1521 Grand Boulevard  |  historic, retained
+1522 Walnut Street  |  historic, retained
+1523 Grand Boulevard  |  historic, retained
+1524 Grand Boulevard  |  historic, retained
+1524 Walnut Street  |  historic, retained
+1526 Grand Boulevard  |  historic, retained
+1527 Grand Boulevard  |  historic, retained
+1529 Grand Boulevard  |  historic, retained
+1531 Grand Boulevard  |  historic, retained
+1532 Grand Boulevard  |  historic, retained
+1535 Grand Boulevard  |  historic, retained
+1535 Walnut Street  |  retained
+1600 Grand Boulevard  |  historic, retained
+1610 Main Street  |  historic, retained
+1612 Grand Boulevard  |  historic, retained
+1615 Baltimore Avenue  |  historic, retained
+181 East 14th Street  |  historic, retained
+Atlas  |  historic, retained
+Board of Education Garage  |  concrete
+Bonfils Building  |  historic, retained
+Building 1084359204  |  retained
+Building 1084359204 - supports  |  retained
+Building 1084359211  |  retained
+Building 1084359211 - supports  |  retained
+Building 1084359213  |  historic, retained
+Building 118650974  |  historic, retained
+Building 118650980  |  retained
+Building 118650980 - supports  |  retained
+Building 1189226232  |  retained
+Building 1189226232 - supports  |  retained
+Building 1189226233  |  retained
+Building 1189226233 - supports  |  retained
+Building 14367343  |  historic, retained
+Building 162067761  |  historic, retained
+Building 186583315  |  historic, retained
+Building 186583444  |  historic, retained
+Building 193222145  |  historic, retained
+Building 195846019  |  historic, retained
+Building 374216264  |  historic, retained
+Building 439241349  |  glass, retained
+Building 439241350  |  retained
+Building 986567796  |  historic, retained
+Building part 1025000083  |  retained
+Building part 1343622170 - 10.0  |  glass, retained  |  Loews Kansas City Hotel
+Building part 1346027623 - 26.0  |  glass, retained  |  1535 Walnut Street
+Building part 1346027624 - 26.0  |  glass, retained  |  1535 Walnut Street
+Building part 1346430618  |  green, retained  |  H&R Block World Headquarters
+Building part 1346430619  |  retained  |  H&R Block World Headquarters
+Building part 1346430620  |  retained, wing  |  Kansas City Repertory Theatre Copaken Stage
+Building part 1346431612  |  cream, historic, retained  |  Hilton President Kansas City
+Building part 1346431613  |  historic, retained  |  Hilton President Kansas City
+Building part 1346431614  |  historic, retained  |  Hilton President Kansas City
+Building part 1346431615  |  historic, retained  |  Hilton President Kansas City
+Building part 1346431616  |  retained  |  Hilton President Kansas City
+Canon Image Filing Systems  |  historic, retained
+Church of the Resurrection  |  historic, retained
+Court - concrete entrance arch  |  retained
+Court - recessed doors  |  clear
+EBT Lofts  |  historic, retained
+From The Earth Dispensary - 1222 McGee  |  retained
+Grand at 12th  |  retained
+H&R BLOCK - east illuminated sign  |  retained
+H&R BLOCK - west illuminated sign  |  retained
+H&R Block - glass atrium  |  clear
+H&R Block World Headquarters  |  green, limestone, retained
+Hampton Inn & Suites  |  cast, retained
+Hilton President Kansas City  |  cream
+In Good Company KC - Membership Cocktail Lounge  |  historic, retained
+Jenkins Music Company Building  |  historic, retained
+Kansas City Power and Light Building  |  deco, lantern, limestone, retained
+Kansas City Repertory Theatre Copaken Stage  |  retained, wing
+Loews Kansas City Hotel  |  glass, retained
+Louis Berger  |  historic, retained
+Missouri Court of Appeals  |  historic, retained
+National Collegiate Basketball Hall of Fame  |  historic, retained
+One Light  |  glass, limestone, retained
+Power & Light Apartments  |  historic, retained
+Resurrection Downtown  |  historic, retained
+Rooftop Park  |  concrete
+T-Mobile Center  |  arena, retained
+Three Light  |  glass, retained
+Three Light - cantilevered terrace  |  retained
+Three Light - garage screen 1  |  screen
+Three Light - garage screen 2  |  screen
+Three Light - garage screen 3  |  screen
+Three Light - garage screen 4  |  screen
+Three Light - garage screen 5  |  screen
+Three Light - garage screen 6  |  screen
+Three Light - garage screen 7  |  screen
+Three Light - garage screen 8  |  screen
+Three Light - garage screen 9  |  screen
+Three Light - infinity pool edge  |  clear
+Three Light - level 8 terrace  |  retained
+Three Light - masonry base  |  dark
+Three Light - pool water  |  retained
+Three Light - seven-level parking podium  |  concrete
+Two Light  |  glass, retained
+Two Light - level 8 terrace  |  retained
+Two Light - mural panel 1  |  retained
+Two Light - mural panel 2  |  retained
+Two Light - pool coping  |  retained
+Two Light - pool water  |  retained
+Two Light - seven-level parking podium  |  terra
+Two Light - terra cotta pier 1  |  terra
+Two Light - terra cotta pier 2  |  terra
+Two Light - terra cotta pier 3  |  terra
+Two Light - terra cotta pier 4  |  terra
+Walnut skybridge - glazing  |  glass
+Walnut skybridge - roof  |  retained
+Walnut skybridge - walking deck  |  retained
+recordBar  |  historic, retained

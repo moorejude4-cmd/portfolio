@@ -38,7 +38,7 @@ async function main(){
   Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:220});
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.02;sun.shadow.bias=-.0005;scene.add(sun,sun.target);
   const localCity=new T.Group();scene.add(localCity);
-  const [city]=await Promise.all([loadWorld(localCity),gl?installEnvironment(renderer,scene):null]);
+  const [city]=await Promise.all([loadWorld(localCity,{hybrid:!!gl}),gl?installEnvironment(renderer,scene):null]);
   const {triangles,meshes}=city;
   const spawn=alignCity(localCity,triangles);
   const world=new CollisionWorld(triangles),player=new Player(world,spawn.x,spawn.z);
@@ -151,6 +151,7 @@ async function main(){
     camera.position.copy(chest).addScaledVector(boom,length);camera.lookAt(aim);
     avatar.update(player,player.x-oldX,player.z-oldZ,dt,simTime,length>.55,sprinting);sky.position.copy(camera.position);
     sun.target.position.copy(chest);sun.position.copy(chest).addScaledVector(sunDirection,160);
+    if(localCity.userData.arenaGlass)localCity.userData.arenaGlass.emissiveIntensity=.22*(1-T.MathUtils.smoothstep(sun.intensity,0,.65));
     renderer.shadowMap.needsUpdate=true;
     updateTiles?.(now,elapsed,player);drawMap();if(pipeline)pipeline.render(elapsed);else renderer.render(scene,camera);
     requestAnimationFrame(frame);

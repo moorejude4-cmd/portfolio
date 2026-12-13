@@ -1,3 +1,4 @@
+import {radial,updateHybrid} from './hybrid.js';
 import * as T from './vendor/three.module.js';
 import {TilesRenderer, ReorientationPlugin, CesiumIonAuthPlugin, GLTFLoader, DRACOLoader, KTX2Loader, MeshoptDecoder} from './vendor/tiles.js';
 import {apiToken, assetId} from './ion-config.js';
@@ -117,6 +118,7 @@ export function streamCity(scene, renderer, camera, localCity, world, mobile) {
     model.traverse(obj => {
       if (!obj.isMesh) return;
       errorByMesh.set(obj, tile.geometricError);
+      obj.layers.set(2);
       obj.receiveShadow = true;
       obj.castShadow = false;
       // Photogrammetry may be supplied as unlit glTF. Retain the image and vertex colors.
@@ -128,6 +130,7 @@ export function streamCity(scene, renderer, camera, localCity, world, mobile) {
         return result;
       };
       obj.material = Array.isArray(obj.material) ? obj.material.map(light) : light(obj.material);
+      for(const material of [].concat(obj.material)) radial(material,'tiles');
     });
   });
   // A temporary downward-facing camera requests detail at the calibration sites
@@ -137,6 +140,7 @@ export function streamCity(scene, renderer, camera, localCity, world, mobile) {
   surveyCamera.up.set(0,0,-1);
   surveyCamera.lookAt(0,0,0);
   surveyCamera.updateMatrixWorld();
+  camera.layers.enable(2);
   tiles.setCamera(surveyCamera);
   tiles.setResolution(surveyCamera,8192,8192);
 
@@ -145,6 +149,7 @@ export function streamCity(scene, renderer, camera, localCity, world, mobile) {
   let began = null, nextProbe = 0, cursor = 0;
   const measured = new Map();
   const ray = new T.Raycaster(), down = new T.Vector3(0,-1,0);
+  ray.layers.enable(2);
   ray.firstHitOnly = true;
   const settingsKey = 'kc-photo-road-alignment-v1';
   let saved = {};
@@ -220,7 +225,7 @@ export function streamCity(scene, renderer, camera, localCity, world, mobile) {
     }
     note.textContent=fixedHeight?'Manual height':measured.size>=15?'Road samples: '+measured.size+'/24':'Too few fine road hits. Adjust height manually.';
     terrain.updateMatrixWorld(true);display();showRoads();
-    ready=true;localCity.visible=false;tiles.group.visible=true;
+    ready=true;localCity.visible=true;tiles.group.visible=true;
     document.querySelector('#google-credits').hidden=false;
     status.textContent='Live imagery loaded';status.hidden=false;
     window.setTimeout(()=>{status.hidden=true;},5000);
@@ -266,6 +271,7 @@ export function streamCity(scene, renderer, camera, localCity, world, mobile) {
       terrain.updateMatrixWorld(true);
       if(now>=nextProbe){calibrate(now);nextProbe=now+50;}
     }
+    updateHybrid(localCity,player,ready);
     if (ready && dirtyCredits) updateCredits();
     if (isIPhone && ready && dt>0 && dt<1 && !document.hidden) {
       elapsed+=dt;frames++;
