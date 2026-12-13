@@ -65,7 +65,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
   }
   const groups=new Map();
   const triangles=[];
-  const lampSpots=new Map();
+  const lampSpots=new Map(),crosswalkPoints=new Map();
   // Photo-based podium rebuilds (assets/podiums_hd.glb) replace these original pieces in the live renderer.
   const HD_REPLACED=new Set(['Three Light - seven-level parking podium','Two Light - seven-level parking podium',
     ...Array.from({length:9},(_,i)=>'Three Light - garage screen '+(i+1))]);
@@ -74,6 +74,11 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
     if(hybrid && HD_REPLACED.has(node.name))continue;
     const caster=buildings.has(node.name);
     const lampNode=hybrid && /^Streetlight \d/.test(node.name);
+    if(hybrid && /^Crosswalk \d/.test(node.name)){
+      const pts=crosswalkPoints.get(node.name)||[];
+      for(const part of gltf.meshes[node.mesh].primitives){const pos=accessor(part.attributes.POSITION);for(let i=0;i<pos.length;i+=3)pts.push([pos[i],pos[i+2]]);}
+      crosswalkPoints.set(node.name,pts);
+    }
     for (const part of gltf.meshes[node.mesh].primitives) {
       const pos=accessor(part.attributes.POSITION), norm=accessor(part.attributes.NORMAL), idx=accessor(part.indices);
       if(lampNode){
@@ -123,6 +128,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
       mat.color.set(source.name==='KC / yellow'?0xc9a640:0xd8d8d2);
       mat.map=null;mat.emissive.set(0);mat.emissiveMap=null;mat.metalness=0;mat.roughness=.8;
     }
+    if(source.name==='KC / Surface Crosswalks material'){mat.polygonOffset=true;mat.polygonOffsetFactor=-8;mat.polygonOffsetUnits=-8;}
     if(source.name==='KC / Surface Streetlights material'){
       // District photos: black ornamental poles and mast arms.
       mat.color.set(0x1c1e20);mat.map=null;mat.metalness=.6;mat.roughness=.45;
@@ -223,6 +229,41 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
         }
       }
     }catch(error){console.warn('Detailed podiums unavailable:',error);}
+  }
+  if(hybrid&&crosswalkPoints.size){
+    // District street photos: intersections are paved edge to edge in red-brown brick.
+    const inDistrict=([x,z])=>x>-300&&x<5&&z>-110&&z<262;
+    const walks=[...crosswalkPoints.values()].map(pts=>({pts,c:pts.reduce((a,p)=>[a[0]+p[0]/pts.length,a[1]+p[1]/pts.length],[0,0])}));
+    const clusters=[];
+    for(const w of walks){
+      if(!inDistrict(w.c))continue;
+      const near=clusters.find(cl=>cl.some(o=>Math.hypot(o.c[0]-w.c[0],o.c[1]-w.c[1])<30));
+      near?near.push(w):clusters.push([w]);
+    }
+    const hull=pts=>{pts=[...pts].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+      const lo=[],up=[];for(const p of pts){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p);}
+      for(const p of pts.reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p);}
+      return lo.slice(0,-1).concat(up.slice(0,-1));};
+    const c=document.createElement('canvas');c.width=c.height=256;const g2=c.getContext('2d');
+    g2.fillStyle='#6f4a40';g2.fillRect(0,0,256,256);
+    for(let r=0;r<16;r++)for(let k=-1;k<9;k++){const x=k*32+(r%2)*16,y=r*16;const t=Math.random();
+      g2.fillStyle=`rgb(${104+t*30|0},${62+t*16|0},${54+t*12|0})`;g2.fillRect(x+1,y+1,30,14);}
+    const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4;
+    const brick=new T.MeshStandardMaterial({map:tex,roughness:.92,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+    radial(brick,'surface');
+    const pos=[],uv=[],idx=[];
+    for(const cl of clusters){
+      if(cl.length<2)continue;
+      const h=hull(cl.flatMap(w=>w.pts));const o=pos.length/3;
+      for(const [x,z] of h){pos.push(x,.0641,z);uv.push(x/1.6,z/1.6);}
+      for(let i=1;i<h.length-1;i++)idx.push(o,o+i+1,o+i);
+    }
+    if(idx.length){
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+      g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+      if(g.attributes.normal.getY(0)<0){for(let i=0;i<idx.length;i+=3)[idx[i+1],idx[i+2]]=[idx[i+2],idx[i+1]];g.setIndex(idx);g.computeVertexNormals();}
+      const mesh=new T.Mesh(g,brick);mesh.name='District brick intersections';mesh.receiveShadow=true;scene.add(mesh);meshes.push(mesh);
+    }
   }
   if(hybrid&&lampSpots.size){
     try{
