@@ -70,7 +70,8 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
   const HD_REPLACED=new Set(['Three Light - seven-level parking podium','Two Light - seven-level parking podium',
     ...Array.from({length:9},(_,i)=>'Three Light - garage screen '+(i+1)),
     // Hilton President HD rebuild (assets/president_hd.glb) replaces the base and all five tower parts.
-    'Hilton President Kansas City',...[2,3,4,5,6].map(i=>'Building part 134643161'+i)]);
+    'Hilton President Kansas City',...[2,3,4,5,6].map(i=>'Building part 134643161'+i),
+    'Kansas City Power and Light Building']);
   for (const node of gltf.nodes) {
     if(node.name.startsWith('Street and rooftop trees -'))continue;
     if(hybrid && HD_REPLACED.has(node.name))continue;
@@ -212,7 +213,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
     try{
       const {GLTFLoader}=await import('./vendor/addons/loaders/GLTFLoader.js');
       const parts=[];
-      for(const file of ['podiums_hd.glb','streets14_hd.glb','kclive_hd.glb','main_hd.glb','mainstreet_hd.glb','president_hd.glb']){
+      for(const file of ['podiums_hd.glb','streets14_hd.glb','kclive_hd.glb','main_hd.glb','mainstreet_hd.glb','president_hd.glb','powerlight_hd.glb']){
         try{const hd=await new GLTFLoader().loadAsync('./assets/'+file);hd.scene.updateMatrixWorld(true);hd.scene.traverse(o=>{if(o.isMesh)parts.push(o);});}
         catch(error){console.warn('Detail model unavailable:',file,error);}
       }
