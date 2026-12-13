@@ -254,6 +254,34 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
           triangles.push({name:label,points:tri.map(i=>pts[i]),material:'Building gray',building:true,collision:true});
         }
       }
+      // Parked cars: generic models (no makes), one instanced mesh per body part, paint colour per car.
+      try{
+        const [cars,spots]=await Promise.all([new GLTFLoader().loadAsync('./assets/cars_hd.glb'),fetch('./assets/parked-cars.json').then(r=>r.json())]);
+        cars.scene.updateMatrixWorld(true);
+        const byKind=new Map();cars.scene.traverse(o=>{if(!o.isMesh)return;const [kind,part]=o.name.replace(/_/g,' ').replace(/^car /,'').split(' - ');
+          if(!byKind.has(kind))byKind.set(kind,[]);byKind.get(kind).push({o,part});});
+        const M4=new T.Matrix4(),Q4=new T.Quaternion(),Y4=new T.Vector3(0,1,0),S4=new T.Vector3(1,1,1),P4=new T.Vector3(),C4=new T.Color();
+        for(const [kind,list] of byKind){
+          const mine=spots.filter(s=>s[3]===kind);if(!mine.length)continue;
+          for(const {o,part} of list){
+            const g=o.geometry.clone().applyMatrix4(o.matrixWorld),m=o.material;
+            const inst=new T.InstancedMesh(g,m,mine.length);inst.name='Parked cars '+kind+' '+part;inst.castShadow=true;inst.receiveShadow=true;
+            mine.forEach(([x,z,yaw,k,col],i)=>{M4.compose(P4.set(x,.06,z),Q4.setFromAxisAngle(Y4,yaw),S4);inst.setMatrixAt(i,M4);
+              if(part==='paint')inst.setColorAt(i,C4.setRGB(col[0],col[1],col[2],T.SRGBColorSpace));});
+            radial(m,'fixture');scene.add(inst);meshes.push(inst);
+          }
+          for(const [x,z,yaw] of mine){                                   // simple collision box per car
+            const c=Math.cos(yaw),s=Math.sin(yaw),hl=kind==='hatchback'?2.12:2.4,hw=.93,h=kind==='suv'?1.75:1.45;
+            const corner=(u,v,y)=>new T.Vector3(x+c*u+s*v,y,z-s*u+c*v);
+            const b=[corner(-hl,-hw,.1),corner(hl,-hw,.1),corner(hl,hw,.1),corner(-hl,hw,.1)],t=b.map(p=>p.clone().setY(h));
+            for(let i=0;i<4;i++){const j=(i+1)%4;
+              triangles.push({name:'Parked car',points:[b[i],b[j],t[j]],material:'Building gray',building:false,collision:true});
+              triangles.push({name:'Parked car',points:[b[i],t[j],t[i]],material:'Building gray',building:false,collision:true});}
+            triangles.push({name:'Parked car',points:[t[0],t[1],t[2]],material:'Building gray',building:false,collision:true});
+            triangles.push({name:'Parked car',points:[t[0],t[2],t[3]],material:'Building gray',building:false,collision:true});
+          }
+        }
+      }catch(error){console.warn('Parked cars unavailable:',error);}
     }catch(error){console.warn('Detailed podiums unavailable:',error);}
   }
   if(hybrid&&crosswalkPoints.size){
