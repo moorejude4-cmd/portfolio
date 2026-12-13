@@ -101,7 +101,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
     }
   }
   // Buildings rebuilt in HD with their own ground floors (assets/*_hd.glb) keep their real base, not generic glazing.
-  const HD_GROUND=[[-285,-247.5,106,151.5]]; // Hilton President: stone ground floor
+  const HD_GROUND=[[-285,-247.5,106,151.5],[-283,-199,12,104],[-342,-293,10,104]]; // Hilton President stone ground floor; 1300 Main block and P&L Apartments (block1300_hd.glb, plapts_hd.glb)
   for(const [x,z,a,w,nx,nz,door] of data.fronts){
     if(HD_GROUND.some(([x0,x1,z0,z1])=>x>x0&&x<x1&&z>z0&&z<z1))continue;
     const base=.224,h=3.32,px=x+.06*nx,pz=z+.06*nz;
