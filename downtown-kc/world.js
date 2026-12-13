@@ -65,8 +65,12 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
   }
   const groups=new Map();
   const triangles=[];
+  // Photo-based podium rebuilds (assets/podiums_hd.glb) replace these original pieces in the live renderer.
+  const HD_REPLACED=new Set(['Three Light - seven-level parking podium','Two Light - seven-level parking podium',
+    ...Array.from({length:9},(_,i)=>'Three Light - garage screen '+(i+1))]);
   for (const node of gltf.nodes) {
     if(node.name.startsWith('Street and rooftop trees -'))continue;
+    if(hybrid && HD_REPLACED.has(node.name))continue;
     const caster=buildings.has(node.name);
     for (const part of gltf.meshes[node.mesh].primitives) {
       const pos=accessor(part.attributes.POSITION), norm=accessor(part.attributes.NORMAL), idx=accessor(part.indices);
@@ -179,6 +183,30 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
     if(hybrid && !group.caster)radial(m,'surface');
     draw(geom,m);
   });
+  if(hybrid){
+    try{
+      const {GLTFLoader}=await import('./vendor/addons/loaders/GLTFLoader.js');
+      const hd=await new GLTFLoader().loadAsync('./assets/podiums_hd.glb');
+      hd.scene.updateMatrixWorld(true);
+      const parts=[];hd.scene.traverse(o=>{if(o.isMesh)parts.push(o);});
+      for(const o of parts){
+        const label=o.name.replace(/_/g,' '),building=/Three Light/.test(label)?'Three Light':'Two Light';
+        const g=o.geometry.clone().applyMatrix4(o.matrixWorld);
+        const m=o.material;m.side=T.DoubleSide;
+        const mesh=new T.Mesh(g,m);mesh.name=label;mesh.receiveShadow=true;
+        mesh.castShadow=!/interior|soffit|sign|blade|garage/.test(label);
+        parent(building).add(mesh);meshes.push(mesh);
+        if(/canopy|soffit|interior|sign|blade|garage/.test(label))continue;
+        const pos=g.attributes.position,idx=g.index;const pts=[];
+        for(let i=0;i<pos.count;i++)pts.push(new T.Vector3().fromBufferAttribute(pos,i));
+        const n=idx?idx.count:pos.count;
+        for(let j=0;j<n;j+=3){
+          const tri=idx?[idx.getX(j),idx.getX(j+1),idx.getX(j+2)]:[j,j+1,j+2];
+          triangles.push({name:label,points:tri.map(i=>pts[i]),material:'Building gray',building:true,collision:true});
+        }
+      }
+    }catch(error){console.warn('Detailed podiums unavailable:',error);}
+  }
   const streets=installDistrict(scene,district,triangles,decodeImages);
   if(hybrid)for(const o of streets){
     if(o.name==='District concrete'||o.name==='District asphalt'){
