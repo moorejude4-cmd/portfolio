@@ -210,7 +210,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
     try{
       const {GLTFLoader}=await import('./vendor/addons/loaders/GLTFLoader.js');
       const parts=[];
-      for(const file of ['podiums_hd.glb','streets14_hd.glb','kclive_hd.glb']){
+      for(const file of ['podiums_hd.glb','streets14_hd.glb','kclive_hd.glb','main_hd.glb']){
         try{const hd=await new GLTFLoader().loadAsync('./assets/'+file);hd.scene.updateMatrixWorld(true);hd.scene.traverse(o=>{if(o.isMesh)parts.push(o);});}
         catch(error){console.warn('Detail model unavailable:',file,error);}
       }
@@ -221,7 +221,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
         const mesh=new T.Mesh(g,m);mesh.name=label;mesh.receiveShadow=true;
         mesh.castShadow=!/interior|soffit|sign|blade|garage/.test(label);
         (plan[building]?parent(building):scene).add(mesh);meshes.push(mesh);
-        if(/canopy|soffit|interior|sign|blade|garage|rod/.test(label))continue;
+        if(/canopy|soffit|interior|sign|blade|garage|rod|pylon/.test(label))continue;
         const pos=g.attributes.position,idx=g.index;const pts=[];
         for(let i=0;i<pos.count;i++)pts.push(new T.Vector3().fromBufferAttribute(pos,i));
         const n=idx?idx.count:pos.count;
