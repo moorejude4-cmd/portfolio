@@ -71,7 +71,8 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
     ...Array.from({length:9},(_,i)=>'Three Light - garage screen '+(i+1)),
     // Hilton President HD rebuild (assets/president_hd.glb) replaces the base and all five tower parts.
     'Hilton President Kansas City',...[2,3,4,5,6].map(i=>'Building part 134643161'+i),
-    'Kansas City Power and Light Building','Three Light']);
+    'Kansas City Power and Light Building','Three Light',
+    'Two-way center lines']); // redrawn as double yellow in assets/double_yellow_hd.glb
   // Crosswalk pre-pass. Street photos: intersections are reddish pavement bounded by two thin lines; mid-block
   // crosswalks keep their zebra bars. An intersection is a tight group with crosswalks running in crossing directions.
   const xwalk=new Map();
@@ -234,7 +235,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
     try{
       const {GLTFLoader}=await import('./vendor/addons/loaders/GLTFLoader.js');
       const parts=[];
-      for(const file of ['podiums_hd.glb','streets14_hd.glb','kclive_hd.glb','main_hd.glb','mainstreet_hd.glb','president_hd.glb','powerlight_hd.glb','hrblock_hd.glb','onelight_hd.glb','threelight_hd.glb','twolight_hd.glb','rows_hd.glb','kclive_court_hd.glb','midland_hd.glb','streetcar_ocs_hd.glb','mainstreet_marquee_hd.glb','street_details_hd.glb','tmobile_hd.glb']){
+      for(const file of ['podiums_hd.glb','streets14_hd.glb','kclive_hd.glb','main_hd.glb','mainstreet_hd.glb','president_hd.glb','powerlight_hd.glb','hrblock_hd.glb','onelight_hd.glb','threelight_hd.glb','twolight_hd.glb','rows_hd.glb','kclive_court_hd.glb','midland_hd.glb','streetcar_ocs_hd.glb','mainstreet_marquee_hd.glb','street_details_hd.glb','tmobile_hd.glb','double_yellow_hd.glb']){
         try{const hd=await new GLTFLoader().loadAsync('./assets/'+file);hd.scene.updateMatrixWorld(true);hd.scene.traverse(o=>{if(o.isMesh)parts.push(o);});}
         catch(error){console.warn('Detail model unavailable:',file,error);}
       }
