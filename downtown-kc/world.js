@@ -81,6 +81,8 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
       const pts=crosswalkPoints.get(node.name)||[];
       for(const part of gltf.meshes[node.mesh].primitives){const pos=accessor(part.attributes.POSITION);for(let i=0;i<pos.length;i+=3)pts.push([pos[i],pos[i+2]]);}
       crosswalkPoints.set(node.name,pts);
+      const cx=pts.reduce((a,p)=>a+p[0],0)/pts.length,cz=pts.reduce((a,p)=>a+p[1],0)/pts.length;
+      if(cx>-300&&cx<25&&cz>-110&&cz<262)continue; // district crosswalks are redrawn below as double lines
     }
     for (const part of gltf.meshes[node.mesh].primitives) {
       const pos=accessor(part.attributes.POSITION), norm=accessor(part.attributes.NORMAL), idx=accessor(part.indices);
@@ -263,6 +265,27 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
       for(const [x,z] of h){pos.push(x,.0641,z);uv.push(x/1.6,z/1.6);}
       for(let i=1;i<h.length-1;i++)idx.push(o,o+i+1,o+i);
     }
+    // District crosswalks in street photos are two thin parallel white lines, not zebra bars.
+    const lp=[],li=[];
+    for(const w of walks){
+      if(!(w.c[0]>-300&&w.c[0]<25&&w.c[1]>-110&&w.c[1]<262))continue;
+      let sxx=0,szz=0,sxz=0;for(const [x,z] of w.pts){const dx=x-w.c[0],dz=z-w.c[1];sxx+=dx*dx;szz+=dz*dz;sxz+=dx*dz;}
+      const ang=.5*Math.atan2(2*sxz,sxx-szz),ux=Math.cos(ang),uz=Math.sin(ang),vx=-uz,vz=ux;
+      let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;
+      for(const [x,z] of w.pts){const dx=x-w.c[0],dz=z-w.c[1],a=dx*ux+dz*uz,b=dx*vx+dz*vz;a0=Math.min(a0,a);a1=Math.max(a1,a);b0=Math.min(b0,b);b1=Math.max(b1,b);}
+      if(a1-a0<b1-b0){continue;}
+      for(const bb of [b0+.05,b1-.35]){
+        const o=lp.length/3;
+        for(const [a,b] of [[a0,bb],[a1,bb],[a1,bb+.3],[a0,bb+.3]])lp.push(w.c[0]+a*ux+b*vx,.0655,w.c[1]+a*uz+b*vz);
+        li.push(o,o+1,o+2,o,o+2,o+3);
+      }
+    }
+    if(li.length){
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(lp,3));g.setIndex(li);g.computeVertexNormals();
+      if(g.attributes.normal.getY(0)<0){for(let i=0;i<li.length;i+=3)[li[i+1],li[i+2]]=[li[i+2],li[i+1]];g.setIndex(li);g.computeVertexNormals();}
+      const m=new T.MeshStandardMaterial({color:0xf1f1ec,roughness:.6,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-8});radial(m,'surface');
+      const mesh=new T.Mesh(g,m);mesh.name='District double-line crosswalks';mesh.receiveShadow=true;scene.add(mesh);meshes.push(mesh);
+    }
     if(idx.length){
       const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
       g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
@@ -280,13 +303,19 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
       const yawGrid=-.055,M=new T.Matrix4(),Q=new T.Quaternion(),S=new T.Vector3(1,1,1),P=new T.Vector3(),Y=new T.Vector3(0,1,0);
       lamp.scene.traverse(o=>{
         if(!o.isMesh)return;
-        const banner=/banner/.test(o.name),list=banner?spots.filter(inDistrict):spots;
-        const g=o.geometry.clone().applyMatrix4(o.matrixWorld),m=o.material;
-        const inst=new T.InstancedMesh(g,m,list.length);inst.name='Ornamental streetlights '+o.name;
-        list.forEach((p,i)=>{const turn=((Math.round(p.x*7+p.z*3)%2)+2)%2?Math.PI/2:0;Q.setFromAxisAngle(Y,yawGrid+turn);
-          M.compose(P.set(p.x,p.y,p.z),Q,S);inst.setMatrixAt(i,M);});
-        inst.castShadow=!/glow/.test(o.name);inst.receiveShadow=true;radial(m,'fixture');
-        scene.add(inst);meshes.push(inst);
+        const banner=/banner/.test(o.name);
+        // Grand Boulevard lamps (arena side and district side) fly navy banners in street photos; the rest of the district flies red.
+        const onGrand=p=>p.x>-25&&p.x<25&&p.z>-110&&p.z<262;
+        const groups=banner?[[spots.filter(p=>inDistrict(p)&&!onGrand(p)),o.material],[spots.filter(onGrand),(()=>{const n=o.material.clone();n.color.set(0x1d2f5c);if(n.map)n.map=null;return n;})()]]:[[spots,o.material]];
+        const g=o.geometry.clone().applyMatrix4(o.matrixWorld);
+        for(const [list,m] of groups){
+          if(!list.length)continue;
+          const inst=new T.InstancedMesh(g,m,list.length);inst.name='Ornamental streetlights '+o.name;
+          list.forEach((p,i)=>{const turn=((Math.round(p.x*7+p.z*3)%2)+2)%2?Math.PI/2:0;Q.setFromAxisAngle(Y,yawGrid+turn);
+            M.compose(P.set(p.x,p.y,p.z),Q,S);inst.setMatrixAt(i,M);});
+          inst.castShadow=!/glow/.test(o.name);inst.receiveShadow=true;radial(m,'fixture');
+          scene.add(inst);meshes.push(inst);
+        }
       });
     }catch(error){console.warn('Ornamental streetlights unavailable:',error);}
   }
