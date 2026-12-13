@@ -209,17 +209,19 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
   if(hybrid){
     try{
       const {GLTFLoader}=await import('./vendor/addons/loaders/GLTFLoader.js');
-      const hd=await new GLTFLoader().loadAsync('./assets/podiums_hd.glb');
-      hd.scene.updateMatrixWorld(true);
-      const parts=[];hd.scene.traverse(o=>{if(o.isMesh)parts.push(o);});
+      const parts=[];
+      for(const file of ['podiums_hd.glb','streets14_hd.glb']){
+        try{const hd=await new GLTFLoader().loadAsync('./assets/'+file);hd.scene.updateMatrixWorld(true);hd.scene.traverse(o=>{if(o.isMesh)parts.push(o);});}
+        catch(error){console.warn('Detail model unavailable:',file,error);}
+      }
       for(const o of parts){
-        const label=o.name.replace(/_/g,' '),building=/Three Light/.test(label)?'Three Light':'Two Light';
+        const label=o.name.replace(/_/g,' '),building=label.replace(/^HD /,'').split(' - ')[0];
         const g=o.geometry.clone().applyMatrix4(o.matrixWorld);
         const m=o.material;m.side=T.DoubleSide;
         const mesh=new T.Mesh(g,m);mesh.name=label;mesh.receiveShadow=true;
         mesh.castShadow=!/interior|soffit|sign|blade|garage/.test(label);
-        parent(building).add(mesh);meshes.push(mesh);
-        if(/canopy|soffit|interior|sign|blade|garage/.test(label))continue;
+        (plan[building]?parent(building):scene).add(mesh);meshes.push(mesh);
+        if(/canopy|soffit|interior|sign|blade|garage|rod/.test(label))continue;
         const pos=g.attributes.position,idx=g.index;const pts=[];
         for(let i=0;i<pos.count;i++)pts.push(new T.Vector3().fromBufferAttribute(pos,i));
         const n=idx?idx.count:pos.count;
