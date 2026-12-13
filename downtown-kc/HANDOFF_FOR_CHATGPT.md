@@ -11,93 +11,59 @@ Be honest about the target. GTA 6 is a AAA game made by a large studio over many
 
 ## 0. The path to looking like real life (top priority)
 
-**The honest limit.** Hand-built meshes with textures, even good ones, will never look like a photo in a browser. Today only two things look photographic in a browser:
+Treat this as building the final product, with what exists today: no new scanning or photo shoots. The realism has to come from three things: **real photos of these exact buildings on the facades**, **physically correct light**, and **dense, believable street detail**.
 
-1. **Google Photorealistic 3D Tiles.** These are already used beyond 150 m. Up close at street level they look melted and blurry, which is why the district is hand-built inside 150 m.
-2. **3D Gaussian splats captured from the real street.** These are scans made from phone video and photos that render as millions of tiny coloured blobs. They look like the real place, including signs, grime, trees, reflections and thin poles. This is the only realistic route to "looks real" at street level.
+### 0.1 Photo-textured facades from real street photos (the biggest jump)
 
-**So the plan is splats for what you see, meshes for what you touch.**
+The hand-made facade textures are the main thing that reads as "video game". Replace them with real photos of the actual buildings.
 
-### 0.1 Capture (Jude does this on his phone, free)
+- **Allowed sources:**
+  - **Mapillary.** Mapillary says "all images on Mapillary are shared under a CC-BY-SA license" (CC BY-SA 4.0), so you can crop, correct and use them if you credit the photographer and release those textures under the same licence.
+  - **Wikimedia Commons** photos with a CC0, CC BY or CC BY-SA licence.
+  - Credit every image in `CREDITS.md`: photo link, username, "CC BY-SA 4.0".
+  - Never use Google Street View or Google tile imagery.
+- **Jude's Mapillary token:** ask Jude for it. Keep it in a local file outside the repo, as in section 1.
+- **Pipeline, for each building face:**
+  1. **Pick photos.** Use 2–4 photos that see the face as straight-on as possible: different positions, same lighting if you can. The Mapillary photo IDs already used for each building are in the build-script comments and in section 5.
+  2. **Rectify.** Mark the 4 corners of the facade (or of one storey band) and warp it flat with an OpenCV homography (`cv2.getPerspectiveTransform` and `cv2.warpPerspective`) at a set scale, e.g. 50 px per metre. Use the real width and height from the existing HD mesh.
+  3. **Merge and clean.**
+     - Blend the rectified photos to remove cars, people, poles and trees in front. Use a per-pixel median of the aligned photos, then `cv2.inpaint` for what's left.
+     - Blur any face or licence plate that's still visible.
+     - Paint over logos and replace business signs with plain-text names (section 1, rule 6).
+  4. **Remove baked light.** Even out sun and shadow (divide by a large-blur luminance) so the engine's lighting does the shading.
+  5. **Make material maps.** Derive a normal map and a roughness map, glass vs. masonry, from the cleaned photo. Use a window mask for glass so windows can reflect (0.3) and show fake interiors (B5).
+  6. **Apply.** Put the result on the existing HD mesh. UVs are already 1:1 metres on most `tools/blender/build_*.py` faces. Export KTX2 to keep downloads small.
+  7. **Verify.** Screenshot from the original photo's position with `tools/review/adhoc.py`, side by side with the photo.
+- **Order:**
+  1. Main between 13th and 14th (Midland, Mainstreet, Yard House block);
+  2. 14th between Main and Walnut;
+  3. the KC Live block;
+  4. Grand;
+  5. the towers (One KC Place, Power & Light Building, H&R Block, Hilton President, the Light towers).
+- **Upper floors of towers:** street photos rarely see them well. Keep the procedural texture above about 30 m, but tint and pattern it to match the photographed lower floors so the seam disappears.
 
-- **App:** **Scaniverse** (Niantic Spatial). The free tier does unlimited splat capture and processing on the phone, and exports **SPZ** or **PLY** splat files. SPZ is about 90% smaller than PLY.
-- **When to shoot:** an overcast day or the same time of day every time, so lighting matches between scans. Early morning means fewer cars and people.
-- **How to walk it:** scan one storefront or half-block at a time, roughly 30–60 m. Walk the sidewalk slowly in two passes (facing the buildings, then angled). Overlap each scan with the last one. Do both sides of the street, plus one pass from the curb facing back toward the sidewalk.
-- **Privacy:** don't publish recognisable faces or licence plates. Delete people and parked cars from the splat while cleaning it (0.2).
-- **Order:** start with the most-seen spots: the KC Live courtyard, 14th St between Main and Walnut, the Midland marquee, and the Mainstreet corner.
+### 0.2 Physically correct light (WebGPU)
 
-### 0.2 Clean and line up each scan
+Port rendering to three.js's **WebGPURenderer**, keeping WebGL as a fallback, and upgrade three.js r186 → r187. Then add:
 
-- Open the SPZ or PLY in **SuperSplat** (PlayCanvas's free web splat editor; check its current licence before relying on it):
-  - crop away the floaters and the sky;
-  - delete people and cars;
-  - level the ground.
-- Line the scan up with the game. Pick 3–4 matching points (curb corners, building corners, lamp-post bases) in the scan and in the game's local coordinates (section 2). Solve scale, rotation and translation, and save the transform in a `splats.json` manifest: file, position, rotation, scale and bounding box.
-- Export as SPZ.
+- **SSGINode:** screen-space bounce light, so sunlit brick warms the sidewalk and shaded streets aren't flat. Try **VXGINode** too; it's steadier but WebGPU only.
+- **TRAA:** temporal anti-aliasing for stable, film-like edges on poles, wires and railings.
+- **SSR:** reflections on glass towers, wet streets and car paint.
+- **Cascaded shadows** sharp near the player, plus contact shadows under cars, planters and furniture.
+- **A grade matched to the photos.** Compare in-game screenshots with the Mapillary photos from the same spot and tune exposure, white balance and contrast until the histograms match.
 
-### 0.3 Render the splats in the game
+### 0.3 Dense street detail and life
 
-> **Decision (Dec 13, 2026): use one splat renderer, Gaussian Splat Lite.**
-> - `gaussian-splat-lite` is Apache-2.0, v1.11, on npm, and runs on WebGL2 and WebGPU.
-> - It loads the PLY and SPZ files from Scaniverse.
-> - It is also the renderer behind `3d-tiles-rendererjs-3dgs-plugin`, which draws Cesium's splat tiles.
-> - Using it for both means only one library to ship. It needs three.js **r187** or newer, so upgrade from r186 first.
-> - Spark (below) is the fallback only if Gaussian Splat Lite fails a test.
+Real streets are busy with small things. These are in section 5 (A, C):
 
-- Use **Spark** by World Labs: an MIT-licensed Gaussian splat renderer for three.js. It draws splats and normal meshes in the same scene, sorted correctly, reads PLY, SPZ, SPLAT, KSPLAT and SOG, and runs on WebGL2 including phones. It needs three.js r179 or newer; this game is on **r186**. **Spark 2.0** adds level-of-detail streaming for very large splat worlds, which is what a whole district needs.
-- Load each scanned block as a `SplatMesh` from `splats.json`, and only when the player is near it, as `hybrid.js` already does with landmarks.
-- Where a scan exists, hide that block's visible HD meshes, but **keep them as invisible collision**, so the player still walks on curbs and bumps into walls.
-- Where no scan exists yet, the current HD meshes stay. The game should look complete at every stage.
+- signals, signs, hydrants, trash cans, bollards, newspaper boxes, utility boxes, manholes, cracks and patches, worn paint, gum and stains;
+- traffic, the streetcar, pedestrians and sound.
 
-### 0.4 What splats can't do, and how to cover it
+They're what make a photo-textured street read as real rather than empty.
 
-- **Lighting is baked in.** A scan keeps the light it was shot in, so a real night mode needs night scans, or Spark's relighting (World Labs says Spark supports relighting; check how well it works before promising night mode). That is why the time-of-day work (B4) is lower priority than scanning.
-- **Moving things** (traffic, streetcar, pedestrians, the player) stay as meshes. They need realistic models, PBR materials and good shadows, or they'll look pasted on top of a photo. Lighting on the meshes should match the scan (sun direction and colour, overcast or sunny).
-- **File size and speed.** Stream per block, use SPZ, cap how many splat blocks load at once, and add a quality setting.
-- **Big-area alternative: Cesium ion turns photos into splats, free (checked Dec 13, 2026).**
-  - **What's free:** the Community plan (free, personal and non-commercial use, which fits this game) includes Reality Modeling, labelled a Technology Preview, with **20 gigapixels a month**. That's about 1,600 photos from a 12 MP phone camera, or about 400 at 48 MP.
-  - **Quotas:** the pricing page lists 10 GB storage and 15 GB a month of streaming. Another Cesium page says 5 GB, so assume 5 GB to be safe.
-  - **Steps:**
-    1. My Assets → Add Data.
-    2. Upload the photos or a ZIP of them.
-    3. Choose "Photos (for 3D reconstruction)".
-    4. Tick Gaussian splats as an output (alongside the default mesh).
-    5. Upload.
-    The sample dataset takes about an hour to process.
-  - **Capture rules from Cesium:**
-    - one camera at a fixed focal length, no zooming or lens switching;
-    - move through the space rather than turning in place;
-    - several passes at different heights and distances;
-    - strong overlap between photos;
-    - no motion blur;
-    - as few people, cars and wind-blown leaves as possible.
-  - **Getting the splats into the game (checked Dec 13, 2026):**
-    - **The current tiles code can't draw splats.** `vendor/tiles.js` has no Gaussian splat code at all; I searched the bundle.
-    - **The fix is the open-source `3d-tiles-rendererjs-3dgs-plugin`** (Apache-2.0, v0.3.1, github.com/WilliamLiu-1997/3D-Tiles-RendererJS-3DGS-Plugin). It adds splat tiles to the same 3DTilesRendererJS library this game uses.
-    - **It reads the same format Cesium writes.** It handles the glTF extensions `KHR_gaussian_splatting` and `KHR_gaussian_splatting_compression_spz_2`. CesiumJS 26.7 reads exactly those two names, so tiles from Cesium ion are in the right format.
-    - **It works with the game's current WebGL renderer** (WebGL2), as well as WebGPU.
-    - **Required upgrades:**
-      - three.js r186 → **r187**, the plugin's minimum;
-      - 3DTilesRendererJS → **0.5.x** (latest 0.5.4);
-      - add **gaussian-splat-lite ≥ 1.6** (Apache-2.0), which does the splat drawing.
-      After the upgrade, re-test everything (tiles, the hybrid 150 m switch, the post-processing).
-    - **Downloading:** ion's **Archives** feature (free and paid accounts) gives a ZIP download of any asset you uploaded. Turn on "Make available for download" in the asset panel. For a splat asset the ZIP is a 3D Tiles tileset of `.glb` files, not a PLY. That's fine, because the plugin reads it.
-    - **Two ways to use it:**
-      1. Host the unzipped tileset in this repo. No ion streaming quota is used and no token change is needed, but keep each file under GitHub's 100 MB limit and the site under 1 GB.
-      2. Stream it from ion. That uses the 15 GB/month quota, and Jude must add the new asset ID to the token's scope.
-      Archives count toward ion storage, and Cesium requires attribution when showing downloaded content: add "Reconstruction: Cesium ion" to `CREDITS.md`.
-    - **Known ion issue:** forum reports show *uploaded PLY* splats rendering broken or jagged in ion. Photo reconstructions don't go through that upload path. If a result looks wrong, retile the asset in ion first.
-  - **The token:** a new ion asset streamed from ion means Jude must add that asset ID to the token's scope himself in Cesium ion. Keep the Allowed URL restriction exactly as it is.
-  - Never upgrade to a paid plan.
+### 0.4 Google 3D tiles (keep as is)
 
-### 0.5 Make the meshes as real as possible too
-
-- Port rendering to three.js's **WebGPURenderer** (keep WebGL as a fallback). In r186 it includes:
-  - **SSGINode**: screen-space bounce light;
-  - **VXGINode**: steadier bounce light than SSGI, WebGPU only;
-  - **TRAA**: temporal anti-aliasing for stable, film-like edges;
-  - **SSR**: screen-space reflections.
-- Do this after the first splat blocks are in, and match the grade to the scans.
+Beyond 150 m the game already shows Google Photorealistic 3D Tiles, streamed only. Tune the fog and grade so the local district and the tiles match where they meet. Never copy, trace or bake tile imagery.
 
 ---
 
@@ -328,12 +294,12 @@ Each task lists the goal, how to do it, and how to know it's done. Do them one a
 
 Before every session: **upload the latest ZIP first**, then paste one prompt.
 
-**Splat track (the top priority, section 0):**
+**Realism track (top priority, section 0):**
 
-- S1. "Read HANDOFF_FOR_CHATGPT.md section 0. Upgrade three.js to r187 and add the Gaussian Splat Lite renderer (see the Decision box in 0.3) to the game, with a `splats.json` manifest, loading by distance, and the hide-meshes-but-keep-collision switch. Test it with one free sample SPZ, not committed. Give me the ZIP."
-- S2. (Upload a Scaniverse SPZ with the ZIP.) "Read HANDOFF_FOR_CHATGPT.md section 0. Clean this scan (remove people, cars and floaters), line it up with the game using 3–4 matching points, add it to `splats.json`, and show me screenshots of the scan in game from street level. Give me the ZIP."
-- S3. Repeat S2 for each new scanned block.
-- S4. "Read HANDOFF_FOR_CHATGPT.md section 0.4–0.5. Make the meshes (cars, streetcar, people, player) match the lighting of the scans, then start the WebGPURenderer port with SSGI and TRAA, keeping WebGL as a fallback. Screenshots and the ZIP."
+- R1. "Read HANDOFF_FOR_CHATGPT.md section 0.1. Build the photo-facade pipeline (rectify, clean, de-light, normal and roughness maps, KTX2) as a script in tools/. Use it on the Midland and Mainstreet facades on Main from the Mapillary photos listed in the build scripts. Credit every photo in CREDITS.md. Side-by-side screenshots with the real photos, and the ZIP." (Have the Mapillary token ready.)
+- R2. "Read HANDOFF_FOR_CHATGPT.md section 0.1. Run the photo-facade pipeline on the next block in the order list. Side-by-side screenshots and the ZIP." Repeat for each block.
+- R3. "Read HANDOFF_FOR_CHATGPT.md section 0.2. Upgrade three.js to r187, port to WebGPURenderer with WebGL fallback, and add SSGI, TRAA, SSR and cascaded shadows. Report fps before and after, show screenshots, and give me the ZIP."
+- R4. "Read HANDOFF_FOR_CHATGPT.md section 0.2. Match the in-game colour grade to the real Mapillary photos from the same spots. Side-by-side screenshots and the ZIP."
 
 **Mesh track:**
 
@@ -348,7 +314,7 @@ Before every session: **upload the latest ZIP first**, then paste one prompt.
 9. "Read HANDOFF_FOR_CHATGPT.md. Do backlog A6, A7 and A8: streetcar stops, One KC Place crown lights, and fill the empty areas west of Baltimore and north of 12th. Before/after and the ZIP."
 10. "Read HANDOFF_FOR_CHATGPT.md. Do backlog B7–B9 and D: atmosphere, grading, quality toggle, performance pass and player animation. Report fps before and after, and give me the ZIP."
 
-If a task is too big for one session, finish a clean part of it, say exactly what is left, and update section 5 of this file before giving back the ZIP.
+Do the R prompts first, then the mesh track. If a task is too big for one session, finish a clean part of it, say exactly what is left, and update section 5 of this file before giving back the ZIP.
 
 ---
 
