@@ -9,6 +9,57 @@ Be honest about the target. GTA 6 is a AAA game made by a large studio over many
 
 ---
 
+## 0. The path to looking like real life (top priority)
+
+**The honest limit.** Hand-built meshes with textures, even good ones, will never look like a photo in a browser. Today only two things look photographic in a browser:
+
+1. **Google Photorealistic 3D Tiles.** These are already used beyond 150 m. Up close at street level they look melted and blurry, which is why the district is hand-built inside 150 m.
+2. **3D Gaussian splats captured from the real street.** These are scans made from phone video and photos that render as millions of tiny coloured blobs. They look like the real place, including signs, grime, trees, reflections and thin poles. This is the only realistic route to "looks real" at street level.
+
+**So the plan is splats for what you see, meshes for what you touch.**
+
+### 0.1 Capture (Jude does this on his phone, free)
+
+- **App:** **Scaniverse** (Niantic Spatial). The free tier does unlimited splat capture and processing on the phone, and exports **SPZ** or **PLY** splat files. SPZ is about 90% smaller than PLY.
+- **When to shoot:** an overcast day or the same time of day every time, so lighting matches between scans. Early morning means fewer cars and people.
+- **How to walk it:** scan one storefront or half-block at a time, roughly 30–60 m. Walk the sidewalk slowly in two passes (facing the buildings, then angled). Overlap each scan with the last one. Do both sides of the street, plus one pass from the curb facing back toward the sidewalk.
+- **Privacy:** don't publish recognisable faces or licence plates. Delete people and parked cars from the splat while cleaning it (0.2).
+- **Order:** start with the most-seen spots: the KC Live courtyard, 14th St between Main and Walnut, the Midland marquee, and the Mainstreet corner.
+
+### 0.2 Clean and line up each scan
+
+- Open the SPZ or PLY in **SuperSplat** (PlayCanvas's free web splat editor; check its current licence before relying on it):
+  - crop away the floaters and the sky;
+  - delete people and cars;
+  - level the ground.
+- Line the scan up with the game. Pick 3–4 matching points (curb corners, building corners, lamp-post bases) in the scan and in the game's local coordinates (section 2). Solve scale, rotation and translation, and save the transform in a `splats.json` manifest: file, position, rotation, scale and bounding box.
+- Export as SPZ.
+
+### 0.3 Render the splats in the game
+
+- Use **Spark** by World Labs: an MIT-licensed Gaussian splat renderer for three.js. It draws splats and normal meshes in the same scene, sorted correctly, reads PLY, SPZ, SPLAT, KSPLAT and SOG, and runs on WebGL2 including phones. It needs three.js r179 or newer; this game is on **r186**. **Spark 2.0** adds level-of-detail streaming for very large splat worlds, which is what a whole district needs.
+- Load each scanned block as a `SplatMesh` from `splats.json`, and only when the player is near it, as `hybrid.js` already does with landmarks.
+- Where a scan exists, hide that block's visible HD meshes, but **keep them as invisible collision**, so the player still walks on curbs and bumps into walls.
+- Where no scan exists yet, the current HD meshes stay. The game should look complete at every stage.
+
+### 0.4 What splats can't do, and how to cover it
+
+- **Lighting is baked in.** A scan keeps the light it was shot in, so a real night mode needs night scans, or Spark's relighting (World Labs says Spark supports relighting; check how well it works before promising night mode). That is why the time-of-day work (B4) is lower priority than scanning.
+- **Moving things** (traffic, streetcar, pedestrians, the player) stay as meshes. They need realistic models, PBR materials and good shadows, or they'll look pasted on top of a photo. Lighting on the meshes should match the scan (sun direction and colour, overcast or sunny).
+- **File size and speed.** Stream per block, use SPZ, cap how many splat blocks load at once, and add a quality setting.
+- **Big-area alternative:** Cesium now supports Gaussian splat tilesets with level of detail in 3D Tiles (CesiumJS, Cesium for Unreal, Cesium ion), built from uploaded photos. Before using it, **check whether the free Cesium plan allows splat processing.** Don't pay for it. Keep the existing ion token restrictions.
+
+### 0.5 Make the meshes as real as possible too
+
+- Port rendering to three.js's **WebGPURenderer** (keep WebGL as a fallback). In r186 it includes:
+  - **SSGINode**: screen-space bounce light;
+  - **VXGINode**: steadier bounce light than SSGI, WebGPU only;
+  - **TRAA**: temporal anti-aliasing for stable, film-like edges;
+  - **SSR**: screen-space reflections.
+- Do this after the first splat blocks are in, and match the grade to the scans.
+
+---
+
 ## 1. Rules that always apply
 
 1. **Never undo existing work.** Every change in section 4 was checked against street photos. If something looks wrong to you, check it against real photos first and explain why before you replace it.
@@ -226,6 +277,15 @@ Each task lists the goal, how to do it, and how to know it's done. Do them one a
 ## 6. Prompts Jude can paste, one per session
 
 Before every session: **upload the latest ZIP first**, then paste one prompt.
+
+**Splat track (the top priority, section 0):**
+
+- S1. "Read HANDOFF_FOR_CHATGPT.md section 0. Add the Spark Gaussian splat renderer (MIT, matching our three.js r186) to the game, with a `splats.json` manifest, loading by distance, and the hide-meshes-but-keep-collision switch. Test it with one free sample SPZ, not committed. Give me the ZIP."
+- S2. (Upload a Scaniverse SPZ with the ZIP.) "Read HANDOFF_FOR_CHATGPT.md section 0. Clean this scan (remove people, cars and floaters), line it up with the game using 3–4 matching points, add it to `splats.json`, and show me screenshots of the scan in game from street level. Give me the ZIP."
+- S3. Repeat S2 for each new scanned block.
+- S4. "Read HANDOFF_FOR_CHATGPT.md section 0.4–0.5. Make the meshes (cars, streetcar, people, player) match the lighting of the scans, then start the WebGPURenderer port with SSGI and TRAA, keeping WebGL as a fallback. Screenshots and the ZIP."
+
+**Mesh track:**
 
 1. "Read HANDOFF_FOR_CHATGPT.md in this ZIP. Do backlog A1 and A2 (yellow lane posts on Main, move the 14th & Main kiosk) using real photos. Follow section 1 rules. Show me before/after screenshots and give me the updated ZIP."
 2. "Read HANDOFF_FOR_CHATGPT.md. Do backlog A4 and A5 (traffic signals, street signs, street furniture) placed from real photos. Before/after screenshots and the updated ZIP."
