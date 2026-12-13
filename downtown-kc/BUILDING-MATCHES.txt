@@ -136,7 +136,7 @@ Hampton Inn & Suites  |  cast, retained
 Hilton President Kansas City  |  cream
 In Good Company KC - Membership Cocktail Lounge  |  historic, retained
 Jenkins Music Company Building  |  historic, retained
-Kansas City Power and Light Building  |  deco, lantern, limestone, retained
+Kansas City Power and Light Building  |  smooth cream ashlar, vertical piers, warm lantern, retained granite and metal
 Kansas City Repertory Theatre Copaken Stage  |  retained, wing
 Loews Kansas City Hotel  |  glass, retained
 Louis Berger  |  historic, retained
@@ -162,7 +162,7 @@ Three Light - infinity pool edge  |  clear
 Three Light - level 8 terrace  |  retained
 Three Light - masonry base  |  dark
 Three Light - pool water  |  retained
-Three Light - seven-level parking podium  |  concrete
+Three Light - seven-level parking podium  |  light-gray architectural concrete, concrete pavement at ground level
 Two Light  |  glass, retained
 Two Light - level 8 terrace  |  retained
 Two Light - mural panel 1  |  retained
@@ -178,3 +178,5 @@ Walnut skybridge - glazing  |  glass
 Walnut skybridge - roof  |  retained
 Walnut skybridge - walking deck  |  retained
 recordBar  |  historic, retained
+
+Review updates: historic named facades use red-brown brick, recessed glass, stone sills and lintels. The Three Light garage screen pieces alone carry the 200 mm bars. East and west screens follow the mapped podium edges.

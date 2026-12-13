@@ -13,11 +13,11 @@ export const sunDirection=new T.Vector3(-.425,.80,.425).normalize();
 export async function installEnvironment(renderer,scene){
   const generator=new T.PMREMGenerator(renderer);
   generator.compileEquirectangularShader();
-  const hdri=await new RGBELoader().loadAsync('./assets/wide_street_01_2k.hdr');
+  const hdri=await new RGBELoader().loadAsync('./assets/kloofendal_48d_partly_cloudy_puresky_2k.hdr');
   hdri.mapping=T.EquirectangularReflectionMapping;
   const environment=generator.fromEquirectangular(hdri);
   // Rotate the panorama's original solar azimuth onto the southwest key light.
-  scene.environmentRotation.y=Math.atan2(sunDirection.x,sunDirection.z)-Math.atan2(.48614,.354799);
+  scene.environmentRotation.y=Math.atan2(sunDirection.x,sunDirection.z)-0.972544;
   scene.environment=environment.texture;scene.environmentIntensity=1;
   hdri.dispose();generator.dispose();
   return environment;

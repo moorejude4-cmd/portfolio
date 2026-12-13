@@ -9,3 +9,8 @@ terra: Terracotta Floor Tiles — https://polyhaven.com/a/terracotta_floor_tiles
 dark: Dark Brick Wall — https://polyhaven.com/a/dark_brick_wall — Dario Barresi, Dimitrios Savva
 
 Distribution: 1024 px JPEG, OpenGL tangent normals. ORM packs ambient occlusion in red and roughness in green.
+
+Environment: Kloofendal 48d Partly Cloudy (Pure Sky), 2K HDR, CC0.
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+Heritage brick and pavement color maps are graded variants of Brick Wall 001 and Concrete Floor 02.
+Landmark limestone and architectural trim use procedural smooth ashlar.

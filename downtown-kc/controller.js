@@ -1,3 +1,4 @@
+import {insideBuilding} from './street-spawn.js';
 // Static triangle grid. Clip obstacle triangles to the player's vertical interval,
 // then resolve the circular body against their horizontal cross-section.
 const HEIGHT=1.8, R=.3, STEP=.22, EPS=1e-5, CELL=5;
@@ -18,7 +19,8 @@ function contains(tri,x,z){
   return (d>=-EPS&&e>=-EPS&&f>=-EPS)||(d<=EPS&&e<=EPS&&f<=EPS);
 }
 export class CollisionWorld {
-  constructor(triangles){
+  constructor(triangles,footprints=[]){
+    this.footprints=footprints;
     this.cells=new Map();
     for(const tri of triangles){
       if(tri.collision===false)continue;
@@ -38,6 +40,14 @@ export class CollisionWorld {
       for(let j=Math.floor((z-r)/CELL);j<=Math.floor((z+r)/CELL);j++)
         for(const t of this.cells.get(key(i,j))||[])found.add(t);
     return found;
+  }
+  validSpawn(x,z){
+    if(insideBuilding(this.footprints,x,z))return false;
+    const near=[...this.nearby(x,z,0)], y=this.floor(x,z,1);
+    if(near.some(t=>t.building && t.top && contains(t,x,z)))return false;
+    if(!near.some(t=>t.material==='Sidewalks material'&&t.top&&Math.abs(t.high-y)<.002&&contains(t,x,z)))return false;
+    const clear=this.push(x,z,y,.22);
+    return Math.hypot(clear.x-x,clear.z-z)<.001;
   }
   floor(x,z,limit){
     let best=-Infinity;
@@ -68,7 +78,8 @@ export class CollisionWorld {
   }
 }
 export class Player {
-  constructor(world,x=-191.5,z=246.06){
+  constructor(world,x,z){
+    if(!world.validSpawn(x,z))throw Error("Spawn must be on a clear sidewalk outside building footprints.");
     this.world=world;this.x=x;this.z=z;this.y=world.floor(x,z,1);this.vy=0;this.grounded=true;
   }
   move(dt,vx,vz,jump=false){

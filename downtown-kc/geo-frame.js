@@ -15,5 +15,5 @@ export function alignCity(group, triangles) {
     point.applyMatrix4(gridToLocal);
     seen.add(point);
   }
-  return new Vector3(-191.5, 0, 246.06).applyMatrix4(gridToLocal);
+
 }

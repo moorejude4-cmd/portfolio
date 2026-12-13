@@ -1,3 +1,4 @@
+import {streetSpawn} from './street-spawn.js';
 import * as T from './vendor/three.module.js';
 import {alignCity} from './geo-frame.js';
 import {loadWorld} from './world.js';
@@ -39,11 +40,11 @@ async function main(){
   Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:220});
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.02;sun.shadow.bias=-.0005;scene.add(sun,sun.target);
   const localCity=new T.Group();scene.add(localCity);
-  const [city]=await Promise.all([loadWorld(localCity,{hybrid:!!gl}),gl?installEnvironment(renderer,scene):null]);
+  const [city,footprints]=await Promise.all([loadWorld(localCity,{hybrid:!!gl}),fetch('./assets/spawn-footprints.json').then(r=>r.json()),gl?installEnvironment(renderer,scene):null]);
   const {triangles,meshes}=city;
-  const spawn=alignCity(localCity,triangles);
-  const world=new CollisionWorld(triangles),player=new Player(world,spawn.x,spawn.z);
-  const avatar=await createCharacter(scene);
+  alignCity(localCity,triangles);
+  const world=new CollisionWorld(triangles,footprints),spawn=streetSpawn(world),player=new Player(world,spawn.x,spawn.z);
+  const avatar=await createCharacter(scene);avatar.root.rotation.y=Math.PI/2;
   const camera=new T.PerspectiveCamera(52,1,.07,2000),ray=new T.Raycaster();
   let updateTiles=null;
   if(gl){
@@ -52,7 +53,7 @@ async function main(){
   }else get("stream-status").textContent="Live imagery requires WebGL 2. Local city active.";
   const pipeline=gl?createPipeline(renderer,scene,camera,sun):null;
   const contact=new T.Vector3(),pivot=new T.Vector3(),boom=new T.Vector3(),aim=new T.Vector3(),chest=new T.Vector3();
-  const desired=new T.Vector3(),smoothed=new T.Vector3();let first=true,yaw=.55,pitch=.03;
+  const desired=new T.Vector3(),smoothed=new T.Vector3();let first=true,yaw=Math.PI/2,pitch=.03;
   const resize=()=>{renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();pipeline?.resize(innerWidth,innerHeight);};
   resize();addEventListener('resize',resize);
   // North-up map from the same mesh triangles as the playable scene.

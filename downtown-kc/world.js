@@ -2,6 +2,7 @@
 // Grouping by material saves draw calls while preserving source names in collision data.
 import * as T from './vendor/three.module.js';
 
+import {screenPieces} from './garage-screens.js';
 import {finishes,mapMeters} from './finishes.js';
 import {radial} from './hybrid.js';
 import {gridToLocal} from './geo-frame.js';
@@ -66,7 +67,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
     const caster=buildings.has(node.name);
     for (const part of gltf.meshes[node.mesh].primitives) {
       const pos=accessor(part.attributes.POSITION), norm=accessor(part.attributes.NORMAL), idx=accessor(part.indices);
-      const key=hybrid && caster ? node.name+"|"+part.material : 2*part.material+Number(caster);
+      const key=hybrid && (caster || node.name.startsWith('Plaza ') || node.name==='Concrete sidewalks' || node.name==='Ground') ? node.name+"|"+part.material : 2*part.material+Number(caster);
       if(!groups.has(key))groups.set(key,{name:node.name,material:part.material,caster,p:[],n:[],uv:[],i:[]});
       const group=groups.get(key),offset=group.p.length/3;
       for(const value of pos) group.p.push(value);
@@ -78,7 +79,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
         const label=gltf.materials[part.material].name;
         const mapClass=node.name.startsWith('Road_')?'Asphalt':node.name==='Concrete sidewalks'?'Sidewalks material':
           label.endsWith('/ grass')?'Park green':node.extras?.height_m?'Building gray':label;
-        triangles.push({name:node.name,points,material:mapClass,collision:node.extras?.collision!==false});
+        triangles.push({name:node.name,points,material:mapClass,building:caster,collision:node.extras?.collision!==false});
       }
     }
   }
@@ -108,24 +109,52 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
       const mesh=new T.Mesh(g,m);mesh.name=group.name;mesh.receiveShadow=true;mesh.castShadow=group.caster;
       owner.add(mesh);meshes.push(mesh);
     }
+    const isBlockWing=group.name==='Kansas City Repertory Theatre Copaken Stage'||group.name==='Building part 1346430620';
+    const isPowerLight=group.name==='Kansas City Power and Light Building';
+    if(hybrid&&kind==='screen'){
+      for(const screen of screenPieces(group.name,geom)){owner.add(screen);meshes.push(screen);}
+      geom.dispose();mat.dispose();return;
+    }
+    if(hybrid&&group.name==='Three Light - seven-level parking podium'){
+      const floor=[],structure=[];
+      for(let i=0;i<group.i.length;i+=3){
+        const tri=group.i.slice(i,i+3);
+        const walkable=tri.every(v=>Math.abs(group.p[3*v+1]-.14)<.003 && group.n[3*v+1]>.7);
+        (walkable?floor:structure).push(...tri);
+      }
+      for(const [index,finishName] of [[floor,'pavement'],[structure,'podium']]){
+        const g=geom.clone();g.setIndex(index);const m=finish(finishName);mapMeters(g,m.userData.meters);draw(g,m);
+      }
+      geom.dispose();mat.dispose();return;
+    }
     const pieces=entry?.windows.filter(w=>w[0]===group.material);
     if(pieces?.length){
       for(const [,role,offset,count,origin] of pieces){
         const packed=new Uint16Array(windows,offset,count*3),pos=new Float32Array(packed.length);
         for(let i=0;i<pos.length;i++)pos[i]=packed[i]*.01+origin[i%3];
         const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.computeVertexNormals();
-        const m=finish(role==='pane'?'pane':role==='reveal'?'cream':kind,group.name,role==='body'?entry.tint:'',entry.top);
+        let surface=kind;
+        if(role==='pane')surface=kind==='heritage'?'heritagePane':'pane';
+        else if(role==='warm')surface='warmPane';
+        else if(role==='reveal')surface=kind==='heritage'||isPowerLight||isBlockWing?'ashlar':'cream';
+        else if(isPowerLight)surface=kind==='deco'?'decoStone':'ashlar';
+        else if(isBlockWing)surface='ashlar';
+        const m=finish(surface,group.name,role==='body'?entry.tint:'',entry.top);
         mapMeters(g,m.userData.meters);draw(g,m);
       }
       geom.dispose();mat.dispose();return;
     }
     let selected=kind;
-    if(hybrid && group.name==='Three Light - seven-level parking podium')selected='podium';
+    if(isPowerLight && (kind==='deco'||kind==='limestone'))selected=kind==='deco'?'decoStone':'ashlar';
+    if(hybrid && (source.name==='KC / terracotta'||kind==='cream'||isBlockWing&&kind==='wing'))selected='ashlar';
     if(hybrid && !group.caster){
       if(source.name==='KC / Surface Asphalt')selected='asphalt';
-      if(source.name==='KC / Surface Sidewalks material')selected='concrete';
+      if(source.name==='KC / Surface Sidewalks material'||group.name.startsWith('Plaza ')||group.name==='Ground'||group.name==='Concrete sidewalks')selected='pavement';
     }
     const m=selected?finish(selected,group.name,entry?.tint||'',entry?.height):mat;
+    if(group.name.startsWith('H&R Block')&&(kind==='green'||kind==='clear') || group.name==='Building part 1346430618'&&kind==='green'){
+      m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-2;
+    }
     if(selected==='arena')scene.userData.arenaGlass=m;
     if(selected){mapMeters(geom,m.userData.meters);mat.dispose();}
     if(hybrid && !group.caster)radial(m,'surface');
@@ -134,7 +163,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
   const streets=installDistrict(scene,district,triangles,decodeImages);
   if(hybrid)for(const o of streets){
     if(o.name==='District concrete'||o.name==='District asphalt'){
-      o.material=finish(o.name.split(' ')[1]);mapMeters(o.geometry,o.material.userData.meters);
+      o.material=finish(o.name==='District concrete'?'pavement':'asphalt');mapMeters(o.geometry,o.material.userData.meters);
     }
     radial(o.material,o.isInstancedMesh?'fixture':'surface');
   }
