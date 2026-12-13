@@ -64,10 +64,23 @@ Be honest about the target. GTA 6 is a AAA game made by a large studio over many
     - strong overlap between photos;
     - no motion blur;
     - as few people, cars and wind-blown leaves as possible.
-  - **Two things are not verified yet; check both before relying on this:**
-    1. whether this game's 3D Tiles renderer (`vendor/tiles.js`) can draw `KHR_gaussian_splatting` tiles;
-    2. whether ion lets you download the splats as PLY or SPZ for Spark.
-  - **The token:** a new ion asset means Jude must add that asset ID to the token's scope himself in Cesium ion. Keep the Allowed URL restriction exactly as it is.
+  - **Getting the splats into the game (checked Dec 13, 2026):**
+    - **The current tiles code can't draw splats.** `vendor/tiles.js` has no Gaussian splat code at all; I searched the bundle.
+    - **The fix is the open-source `3d-tiles-rendererjs-3dgs-plugin`** (Apache-2.0, v0.3.1, github.com/WilliamLiu-1997/3D-Tiles-RendererJS-3DGS-Plugin). It adds splat tiles to the same 3DTilesRendererJS library this game uses.
+    - **It reads the same format Cesium writes.** It handles the glTF extensions `KHR_gaussian_splatting` and `KHR_gaussian_splatting_compression_spz_2`. CesiumJS 26.7 reads exactly those two names, so tiles from Cesium ion are in the right format.
+    - **It works with the game's current WebGL renderer** (WebGL2), as well as WebGPU.
+    - **Required upgrades:**
+      - three.js r186 → **r187**, the plugin's minimum;
+      - 3DTilesRendererJS → **0.5.x** (latest 0.5.4);
+      - add **gaussian-splat-lite ≥ 1.6** (Apache-2.0), which does the splat drawing.
+      After the upgrade, re-test everything (tiles, the hybrid 150 m switch, the post-processing).
+    - **Downloading:** ion's **Archives** feature (free and paid accounts) gives a ZIP download of any asset you uploaded. Turn on "Make available for download" in the asset panel. For a splat asset the ZIP is a 3D Tiles tileset of `.glb` files, not a PLY. That's fine, because the plugin reads it.
+    - **Two ways to use it:**
+      1. Host the unzipped tileset in this repo. No ion streaming quota is used and no token change is needed, but keep each file under GitHub's 100 MB limit and the site under 1 GB.
+      2. Stream it from ion. That uses the 15 GB/month quota, and Jude must add the new asset ID to the token's scope.
+      Archives count toward ion storage, and Cesium requires attribution when showing downloaded content: add "Reconstruction: Cesium ion" to `CREDITS.md`.
+    - **Known ion issue:** forum reports show *uploaded PLY* splats rendering broken or jagged in ion. Photo reconstructions don't go through that upload path. If a result looks wrong, retile the asset in ion first.
+  - **The token:** a new ion asset streamed from ion means Jude must add that asset ID to the token's scope himself in Cesium ion. Keep the Allowed URL restriction exactly as it is.
   - Never upgrade to a paid plan.
 
 ### 0.5 Make the meshes as real as possible too
