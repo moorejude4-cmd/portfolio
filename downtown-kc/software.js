@@ -4,7 +4,7 @@ const pack=(r,g,b)=>(255<<24)|(b<<16)|(g<<8)|r;
 export class SoftwareView {
   constructor(canvas){
     this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false});
-    this.shadowMap={};this.cache=new Map();this.instances=new WeakMap();
+    this.shadowMap={};this.cache=new Map();this.images=new WeakMap();this.instances=new WeakMap();
   }
   setPixelRatio(){}
   setSize(w,h){
@@ -14,8 +14,12 @@ export class SoftwareView {
     this.image=this.ctx.createImageData(this.w,this.h);
     this.rgba=new Uint32Array(this.image.data.buffer);this.depth=new Float32Array(this.w*this.h);
   }
+  indices(geometry){
+    if(!geometry.index)geometry.setIndex(Array.from({length:geometry.attributes.position.count},(_,i)=>i));
+    return geometry.index.array;
+  }
   prepare(mesh){
-    const geom=mesh.geometry,pos=geom.attributes.position,idx=geom.index.array;
+    const geom=mesh.geometry,pos=geom.attributes.position,idx=this.indices(geom);
     const faces=[],points=new Float32Array(pos.count*3);
     const v=i=>new T.Vector3().fromBufferAttribute(pos,i);
     const sun=new T.Vector3(-.425,.80,.425).normalize(),base=mesh.material.color;
@@ -27,11 +31,11 @@ export class SoftwareView {
       const rgb=[color.r,color.g,color.b].map(x=>Math.min(255,Math.round(255*x)));
       faces.push([idx[k]*3,idx[k+1]*3,idx[k+2]*3,pack(...rgb),pack(...rgb.map(x=>Math.round(x*.74))),Math.max(a.y,b.y,c.y)<.23]);
     }
-    let map=null;
-    if(mesh.material.map){
+    let map=mesh.material.map && this.images.get(mesh.material.map.image);
+    if(!map && mesh.material.map){
       const img=mesh.material.map.image,c=document.createElement('canvas');c.width=img.width;c.height=img.height;
       const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
-      map={w:c.width,h:c.height,bytes:ctx.getImageData(0,0,c.width,c.height).data};
+      map={w:c.width,h:c.height,bytes:ctx.getImageData(0,0,c.width,c.height).data};this.images.set(img,map);
     }
     const batch={pos,faces,points,uv:geom.attributes.uv,map};this.cache.set(mesh.userData.batchSource||mesh,batch);return batch;
   }
@@ -40,7 +44,7 @@ export class SoftwareView {
     const ctx=mask.getContext('2d');ctx.fillStyle='#fff';
     for(const mesh of meshes){
       if(!mesh.castShadow||mesh.isSkinnedMesh||mesh.isInstancedMesh)continue;
-      const geo=mesh.geometry,p=geo.attributes.position,idx=geo.index.array;
+      const geo=mesh.geometry,p=geo.attributes.position,idx=this.indices(geo);
       ctx.beginPath();
       for(let k=0;k<idx.length;k+=3){
         for(let j=0;j<3;j++){const i=idx[k+j],h=p.getY(i),x=(p.getX(i)+.425/.80*h+420)*2,z=(p.getZ(i)-.425/.80*h+754)*2;

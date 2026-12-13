@@ -4,7 +4,6 @@ https://polyhaven.com/license
 asphalt: Clean Asphalt — https://polyhaven.com/a/clean_asphalt — Dimitrios Savva
 concrete: Concrete Floor 02 — https://polyhaven.com/a/concrete_floor_02 — Rob Tuytel
 brick: Brick Wall 001 — https://polyhaven.com/a/brick_wall_001 — Rob Tuytel, Dimitrios Savva
-limestone: Medieval Blocks 05 — https://polyhaven.com/a/medieval_blocks_05 — Rob Tuytel
 terra: Terracotta Floor Tiles — https://polyhaven.com/a/terracotta_floor_tiles — Dimitrios Savva
 dark: Dark Brick Wall — https://polyhaven.com/a/dark_brick_wall — Dario Barresi, Dimitrios Savva
 

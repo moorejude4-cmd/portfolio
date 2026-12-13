@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-const meters={asphalt:2.1,concrete:2,brick:3,limestone:2,terra:2.08,dark:1.05};
+const meters={asphalt:2.1,concrete:2,brick:3,terra:2.08,dark:1.05};
 export function mapMeters(geom,size){
   const p=geom.attributes.position,n=geom.attributes.normal,uv=new Float32Array(p.count*2);
   for(let i=0;i<p.count;i++){
@@ -33,9 +33,12 @@ export async function finishes(){
     map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;
     sets[kind]={...sets[source],map,aoMapIntensity:.30,normalScale:new T.Vector2(.32,.32)};
   }
-  meters.heritage=3;meters.pavement=2;
+  
   function get(kind,name='',tag='',top=0){
-    const image=({historic:'brick',district:'brick',deco:'limestone',cream:'limestone',cast:'concrete',wing:'limestone',podium:'none'})[kind]||kind;
+    if(['limestone','wing','cream'].includes(kind))kind='ashlar';
+    if(kind==='deco')kind='decoStone';
+    const storefront=name==='1300-1358 Main Street'&&kind==='heritage';
+    const image=({historic:'brick',district:'brick',cast:'concrete',podium:'none'})[kind]||kind;
     const hashed=Array.from(name).reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,0);
     const brick=['#fff4e8','#d7b6a5','#c8a79c','#e7cbb7'][hashed%4];
     const color=kind==='historic'||kind==='district'?brick:kind==='cream'?'#fff3d4':kind==='terra'?'#ffcd9f':'#ffffff';
@@ -47,7 +50,7 @@ export async function finishes(){
     if(kind==='podium')tone.set(0xc5c5c1);
     if(kind==='ashlar'||kind==='decoStone')tone.set(0xd9cfb8);
     const hotel=kind==='heritage'&&name.startsWith('Building part 134643161');
-    const key=[kind,tone.getHex(),hotel?top:0].join(':');
+    const key=[kind,tone.getHex(),hotel?top:0,storefront].join(':');
     if(cache.has(key))return cache.get(key);
     const colors={glass:0x91adc1,arena:0xa2c1c7,green:0x3d6b63,clear:0xb1d3ce,pane:0x485c67,heritagePane:0x465862,warmPane:0x4e585b};
     let mat;
@@ -81,9 +84,11 @@ export async function finishes(){
         diffuseColor.rgb=mix(vec3(.14,.084,.06),diffuseColor.rgb,smoothstep(.003,.014+min(fwidth(q.x),.05),min(q.x,q.y)));`);
       if(kind==='deco')detail(mat,'float p=abs(fract(dot(kcPoint.xz,vec2(kcNormal.z,-kcNormal.x))/.72)-.5);diffuseColor.rgb*=.87+.13*smoothstep(.02,.10,p);');
       if(hotel)detail(mat,'if(kcPoint.y>'+Number(top-.7).toFixed(2)+')diffuseColor.rgb=vec3(.79,.70,.55);');
+      if(storefront)detail(mat,'if(kcPoint.y<.52) diffuseColor.rgb=vec3(.57,.51,.41);');
+      if(kind==='pavement'){mat.roughnessMap=null;mat.roughness=1;mat.envMapIntensity=.45;}
       if(kind==='concrete'||kind==='pavement')detail(mat,'vec2 q=abs(fract(kcPoint.xz/1.5+.5)-.5);diffuseColor.rgb*=.75+.25*smoothstep(.0015,.006+fwidth(q.x),min(q.x,q.y));');
     }
-    mat.userData.meters=meters[image]||1;cache.set(key,mat);return mat;
+    mat.userData.finish=kind;mat.userData.meters=kind==='heritage'?.96:kind==='pavement'?2:meters[image]||1;cache.set(key,mat);return mat;
   }
   return get;
 }

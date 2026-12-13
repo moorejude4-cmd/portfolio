@@ -1,3 +1,4 @@
+import {alignBrickFaces} from './facade-uv.js';
 // Static glTF 2.0 reader for this project's indexed GLB with embedded image textures.
 // Grouping by material saves draw calls while preserving source names in collision data.
 import * as T from './vendor/three.module.js';
@@ -44,8 +45,10 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
   const districtResponse=await fetch('./assets/district.json');
   if(!districtResponse.ok)throw Error('Unable to load district streetscape');
   const district=await districtResponse.json(),buildings=new Set(district.buildings);
-  const [finish,plan,windows]=hybrid?await Promise.all([finishes(),
-    fetch('./assets/facades.json').then(r=>r.json()),fetch('./assets/window-meshes.bin').then(r=>r.arrayBuffer())]):[];
+  const [finish,plan,windows,sharedWalls,pedestrian,pedestrianBytes]=hybrid?await Promise.all([finishes(),
+    fetch('./assets/facades.json').then(r=>r.json()),fetch('./assets/window-meshes.bin').then(r=>r.arrayBuffer()),
+    fetch('./assets/shared-walls.json').then(r=>r.json()),fetch('./assets/pedestrian-surfaces.json').then(r=>r.json()),
+    fetch('./assets/pedestrian-surfaces.bin').then(r=>r.arrayBuffer())]):[];
   const landmarks=new Map();
   scene.userData.landmarks=[];
   function parent(name){
@@ -67,13 +70,16 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
     const caster=buildings.has(node.name);
     for (const part of gltf.meshes[node.mesh].primitives) {
       const pos=accessor(part.attributes.POSITION), norm=accessor(part.attributes.NORMAL), idx=accessor(part.indices);
-      const key=hybrid && (caster || node.name.startsWith('Plaza ') || node.name==='Concrete sidewalks' || node.name==='Ground') ? node.name+"|"+part.material : 2*part.material+Number(caster);
+      const key=hybrid && (caster || pedestrian[node.name] || node.name.startsWith('Plaza ') || node.name==='Concrete sidewalks' || node.name==='Ground') ? node.name+"|"+part.material : 2*part.material+Number(caster);
       if(!groups.has(key))groups.set(key,{name:node.name,material:part.material,caster,p:[],n:[],uv:[],i:[]});
       const group=groups.get(key),offset=group.p.length/3;
       for(const value of pos) group.p.push(value);
       for(const value of norm) group.n.push(value);
       for(const value of accessor(part.attributes.TEXCOORD_0))group.uv.push(value);
-      for(const value of idx) group.i.push(value+offset);
+      const hidden=new Set(sharedWalls?.[node.name+'|'+part.material]||[]);
+      for(let i=0;i<idx.length;i++){
+        if(!hidden.has(Math.floor(i/3)))group.i.push(idx[i]+offset);
+      }
       for(let j=0;j<idx.length;j+=3) {
         const points=[idx[j],idx[j+1],idx[j+2]].map(i=>new T.Vector3().fromArray(pos,i*3));
         const label=gltf.materials[part.material].name;
@@ -105,9 +111,20 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
     }
     const entry=hybrid ? plan[group.name] : undefined,kind=entry?.sources[group.material];
     const owner=hybrid && group.caster?parent(group.name):scene;
-    function draw(g,m){
-      const mesh=new T.Mesh(g,m);mesh.name=group.name;mesh.receiveShadow=true;mesh.castShadow=group.caster;
+    function draw(g,m,name=group.name){
+      const mesh=new T.Mesh(g,m);mesh.name=name;mesh.receiveShadow=true;mesh.castShadow=group.caster;
       owner.add(mesh);meshes.push(mesh);
+    }
+    if(pedestrian?.[group.name]){
+      for(const [i,[offset,count]] of pedestrian[group.name].entries()){
+        const g=new T.BufferGeometry();
+        g.setAttribute('position',new T.BufferAttribute(new Float32Array(pedestrianBytes,offset*12,count*3),3));
+        g.computeVertexNormals();
+        const m=finish(i?'pavement':'asphalt');
+        mapMeters(g,m.userData.meters);radial(m,'surface');
+        draw(g,m,i?'OSM pedestrian paths and arena forecourt':group.name);
+      }
+      geom.dispose();mat.dispose();return;
     }
     const isBlockWing=group.name==='Kansas City Repertory Theatre Copaken Stage'||group.name==='Building part 1346430620';
     const isPowerLight=group.name==='Kansas City Power and Light Building';
@@ -140,7 +157,9 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
         else if(isPowerLight)surface=kind==='deco'?'decoStone':'ashlar';
         else if(isBlockWing)surface='ashlar';
         const m=finish(surface,group.name,role==='body'?entry.tint:'',entry.top);
-        mapMeters(g,m.userData.meters);draw(g,m);
+        mapMeters(g,m.userData.meters);
+        if(role==='body'&&kind==='heritage')alignBrickFaces(g,geom,m.userData.meters);
+        draw(g,m);
       }
       geom.dispose();mat.dispose();return;
     }
@@ -168,5 +187,11 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
     radial(o.material,o.isInstancedMesh?'fixture':'surface');
   }
   meshes.push(...streets);
+  if(hybrid){
+    const walkable=meshes.filter(o=>/^Plaza |sidewalk|forecourt|^District (concrete|band)$|^Ground$/i.test(o.name)||o.material.userData.finish==='pavement');
+    const white=walkable.filter(o=>!o.material.map && Math.min(o.material.color.r,o.material.color.g,o.material.color.b)>.86).map(o=>o.name);
+    scene.userData.whiteWalkableMeshes=white;
+    console[white.length?'warn':'info']('Walkable meshes with plain white materials:',white.length?white:'none');
+  }
   return {triangles,meshes};
 }
