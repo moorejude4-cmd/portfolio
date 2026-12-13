@@ -210,7 +210,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
     try{
       const {GLTFLoader}=await import('./vendor/addons/loaders/GLTFLoader.js');
       const parts=[];
-      for(const file of ['podiums_hd.glb','streets14_hd.glb']){
+      for(const file of ['podiums_hd.glb','streets14_hd.glb','kclive_hd.glb']){
         try{const hd=await new GLTFLoader().loadAsync('./assets/'+file);hd.scene.updateMatrixWorld(true);hd.scene.traverse(o=>{if(o.isMesh)parts.push(o);});}
         catch(error){console.warn('Detail model unavailable:',file,error);}
       }
