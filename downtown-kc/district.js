@@ -71,7 +71,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
     new T.BoxGeometry(.028,.45,1.15).translate(.886,.225,0),new T.BoxGeometry(.028,.45,1.15).translate(-.886,.225,0)
   ]);
   function planter(x,y,z,a){
-    instance('Perforated bronze planters',tub,m.bronze,matrix(x,y,z,a));
+    instance('Perforated aluminum planters',tub,m.bronze,matrix(x,y,z,a));
     boxAt('Planter soil',m.soil,x,y+.29,z,1.735,.13,1.135,a);
     const base=matrix(x,y,z,a);
     for(const [u,v] of [[-.54,-.22],[.49,.16],[.18,-.29],[-.27,.25]]){

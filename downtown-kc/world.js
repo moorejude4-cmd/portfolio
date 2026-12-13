@@ -110,6 +110,10 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
       mat.color.set(source.name==='KC / yellow'?0xc9a640:0xd8d8d2);
       mat.map=null;mat.emissive.set(0);mat.emissiveMap=null;mat.metalness=0;mat.roughness=.8;
     }
+    if(source.name==='KC / Surface Streetlights material'){
+      // District photos: black ornamental poles and mast arms.
+      mat.color.set(0x1c1e20);mat.map=null;mat.metalness=.6;mat.roughness=.45;
+    }
     if(source.name==='KC / Surface Lamp diffuser'){
       mat.emissive.set(0xffefd5);mat.emissiveIntensity=1.35;
     }
