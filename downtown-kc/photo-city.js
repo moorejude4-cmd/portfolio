@@ -92,11 +92,23 @@ export function streamCity(scene, renderer, camera, localCity, world, mobile) {
   if (mobile) {
     tiles.downloadQueue.maxJobs=5;
     tiles.parseQueue.maxJobs=1;
-    tiles.lruCache.minBytesSize=64*1024*1024;
-    tiles.lruCache.maxBytesSize=128*1024*1024;
   }
   tiles.manager.addHandler(/\.gl(?:tf|b)$/i, new GLTFLoader(tiles.manager).setDRACOLoader(draco).setKTX2Loader(basis).setMeshoptDecoder(MeshoptDecoder));
-  tiles.setCamera(camera);
+  tiles.lruCache.minSize = 900;
+  tiles.lruCache.maxSize = 1600;
+  if ('maxBytesSize' in tiles.lruCache) tiles.lruCache.maxBytesSize = 400 * 1024 * 1024;
+  let detailTarget = 6;
+  tiles.errorTarget = detailTarget;
+  const isIPhone = /iPhone/i.test(navigator.userAgent);
+  camera.near = 0.1;
+  camera.far = 4000;
+  camera.updateProjectionMatrix();
+  function syncCamera() {
+    tiles.setCamera(camera);
+    tiles.setResolutionFromRenderer(camera, renderer);
+  }
+  syncCamera();
+  window.addEventListener('resize', () => requestAnimationFrame(syncCamera));
   const terrain = new T.Group();
   terrain.add(tiles.group);
   scene.add(terrain);
@@ -204,7 +216,7 @@ export function streamCity(scene, renderer, camera, localCity, world, mobile) {
     tiles.deleteCamera(surveyCamera);
     if(!fixedHeight && measured.size>=15){
       const heights=[...measured.values()].map(p=>p.y).sort((a,b)=>a-b);
-      terrain.position.y=-heights[Math.ceil(heights.length*.2)-1];
+      terrain.position.y = 9.0 - heights[Math.ceil(heights.length*.2)-1];
     }
     note.textContent=fixedHeight?'Manual height':measured.size>=15?'Road samples: '+measured.size+'/24':'Too few fine road hits. Adjust height manually.';
     terrain.updateMatrixWorld(true);display();showRoads();
@@ -244,6 +256,8 @@ export function streamCity(scene, renderer, camera, localCity, world, mobile) {
     camera.updateMatrixWorld();
     terrain.updateMatrixWorld(true);
     tiles.setResolutionFromRenderer(camera,renderer);
+    // Ion can install the Google plugin asynchronously and reset its target to 20.
+    tiles.errorTarget = detailTarget;
     tiles.update();
     // Continue refining offscreen until street-level tiles can replace the fallback.
     tiles.group.visible = ready;
@@ -253,11 +267,11 @@ export function streamCity(scene, renderer, camera, localCity, world, mobile) {
       if(now>=nextProbe){calibrate(now);nextProbe=now+50;}
     }
     if (ready && dirtyCredits) updateCredits();
-    if (mobile && dt>0 && dt<1 && !document.hidden) {
+    if (isIPhone && ready && dt>0 && dt<1 && !document.hidden) {
       elapsed+=dt;frames++;
       if (elapsed>=3) {
-        slow=frames/elapsed<40 ? slow+1 : 0;
-        if (slow>=2) {tiles.errorTarget=Math.min(48,Math.max(20,tiles.errorTarget)+4);slow=0;}
+        slow=frames/elapsed<30 ? slow+1 : 0;
+        if (slow>=2) {detailTarget=Math.min(10,detailTarget+2);slow=0;}
         frames=0;elapsed=0;
       }
     }
