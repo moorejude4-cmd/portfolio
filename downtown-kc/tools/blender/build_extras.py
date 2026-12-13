@@ -31,13 +31,20 @@ def sign_tex(name, lines):
     cv2.imwrite(T + name, cv2.cvtColor(np.ascontiguousarray(a), cv2.COLOR_RGB2BGR))
 sign_tex('wayfind_a.png', [('left', 'Convention|Center'), ('up', 'Financial|District'), ('right', 'Crossroads|Arts District')])
 sign_tex('wayfind_b.png', [('up', 'T-Mobile|Center'), ('left', 'Power & Light|District'), ('right', 'Crossroads|Arts District')])
+# kiosk wrap (Mapillary 2019 at 14th & Main): silver column, dark glass district directory facing the corner, blue dome cap
 W, H = 1024, 512
 s = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H); c = cairo.Context(s)
 g = cairo.LinearGradient(0, 0, W, 0)
-for i, col in enumerate([(0.05, 0.25, 0.55), (0.90, 0.92, 0.95), (0.75, 0.10, 0.12), (0.95, 0.75, 0.15), (0.05, 0.25, 0.55)]): g.add_color_stop_rgb(i / 4, *col)
+for k in range(9): g.add_color_stop_rgb(k / 8, *([0.80, 0.82, 0.84] if k % 2 else [0.66, 0.68, 0.71]))
 c.set_source(g); c.paint()
-c.set_source_rgba(1, 1, 1, 0.85); c.select_font_face('DejaVu Sans', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(64)
-for k, t in enumerate(['LIVE MUSIC', 'THIS WEEKEND', 'DOWNTOWN KC']): c.move_to(60 + k * 300, 160 + (k % 2) * 180); c.show_text(t)
+x0, x1 = int(W * (0.375 - 0.225)), int(W * (0.375 + 0.225))
+c.set_source_rgb(0.06, 0.07, 0.09); c.rectangle(x0, 18, x1 - x0, H - 36); c.fill()
+c.set_source_rgb(0.85, 0.87, 0.90); c.set_line_width(4); c.rectangle(x0, 18, x1 - x0, H - 36); c.stroke()
+c.select_font_face('DejaVu Sans', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(30)
+c.move_to(x0 + 24, 70); c.set_source_rgb(0.95, 0.95, 0.95); c.show_text('DISTRICT DIRECTORY')
+for col in range(3):
+    for row in range(9):
+        c.set_source_rgba(0.9, 0.9, 0.92, 0.55 + 0.3 * ((row + col) % 2)); c.rectangle(x0 + 24 + col * 150, 100 + row * 40, 120 - 25 * (row % 3), 12); c.fill()
 a = np.frombuffer(s.get_data(), np.uint8).reshape(H, W, 4)[:, :, [2, 1, 0]]
 cv2.imwrite(T + 'kiosk_poster.png', cv2.cvtColor(np.ascontiguousarray(a), cv2.COLOR_RGB2BGR))
 
@@ -65,7 +72,7 @@ def mat(n, c=(1, 1, 1), r=.5, m=0, tex=None, es=0):
     return M
 MAT = {'zebra paint canopy': mat('zebra crosswalk paint', (0.93, 0.93, 0.91), .7), 'sign pole': mat('wayfinding pole', (0.03, 0.03, 0.035), .5, .6),
        'wayfinding a sign': mat('wayfinding panel a', tex='wayfind_a.png', r=.4, es=0.15), 'wayfinding b sign': mat('wayfinding panel b', tex='wayfind_b.png', r=.4, es=0.15),
-       'disc screen sign': mat('round led screens', tex='disc_screen.png', r=.3, es=1.4), 'stop sign': mat('stop sign face', tex='stop_sign.png', r=.5), 'kiosk': mat('advertising kiosk white', (0.90, 0.91, 0.92), .4, .2), 'kiosk poster sign': mat('kiosk poster', tex='kiosk_poster.png', r=.3, es=0.35)}
+       'disc screen sign': mat('round led screens', tex='disc_screen.png', r=.3, es=1.4), 'stop sign': mat('stop sign face', tex='stop_sign.png', r=.5), 'kiosk': mat('district kiosk silver', (0.74, 0.76, 0.78), .35, .6), 'kiosk poster sign': mat('kiosk directory wrap', tex='kiosk_poster.png', r=.25, es=0.15), 'kiosk dome': mat('kiosk blue dome', (0.12, 0.30, 0.78), .3, .3)}
 bms = {k: bmesh.new() for k in MAT}
 def quad(k, pts, uvs=None):
     bm = bms[k]; uvl = bm.loops.layers.uv.verify(); f = bm.faces.new([bm.verts.new(p) for p in pts])
@@ -102,8 +109,11 @@ for (bx, by), kind in SIGNS:
 kp = Vector((-187.5, -169.5, 0))
 bm = bms['kiosk']; r = bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=0.62, radius2=0.62, depth=0.35)
 for v in r['verts']: v.co = kp + Vector((v.co.x, v.co.y, 0.38 + v.co.z))
-r = bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=0.66, radius2=0.25, depth=0.5)
-for v in r['verts']: v.co = kp + Vector((v.co.x, v.co.y, 3.05 + v.co.z))
+r = bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=0.64, radius2=0.64, depth=0.22)
+for v in r['verts']: v.co = kp + Vector((v.co.x, v.co.y, 2.91 + v.co.z))
+bm = bms['kiosk dome']; r = bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=12, radius=0.6)
+bmesh.ops.delete(bm, geom=[v for v in r['verts'] if v.co.z < -0.01], context='VERTS')
+for v in bm.verts: v.co = kp + Vector((v.co.x, v.co.y, 3.02 + v.co.z * 0.75))
 bm = bms['kiosk poster sign']; uvl = bm.loops.layers.uv.verify()
 for i in range(24):
     a0, a1 = i * 2 * math.pi / 24, (i + 1) * 2 * math.pi / 24

@@ -113,7 +113,10 @@ export function installDistrict(scene,data,triangles,drawMaps){
       boxAt('Entrance pull',m.white,px+nx*.07+.14*Math.cos(a),1.36,pz+nz*.07-.14*Math.sin(a),.035,.48,.045,a);
     }
   }
+  // 14th & Main SE: the real thing is the silver kiosk in street_details_hd.glb (Mapillary 2019), not a lantern tower.
+  const TOWERS_REMOVED=[[-188,169]];
   for(const [x,z] of data.towers){
+    if(TOWERS_REMOVED.some(([a,b])=>Math.hypot(x-a,z-b)<3))continue;
     boxAt('Corner tower plinth',m.frame,x,1.95,z,.94,3.46,.94);
     boxAt('Corner tower shaft',m.frame,x,6.97,z,.63,6.58,.63);
     boxAt('Corner tower lantern',m.lantern,x,12.67,z,.83,4.82,.83);

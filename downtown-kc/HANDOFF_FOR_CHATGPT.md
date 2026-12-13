@@ -37,6 +37,13 @@ Be honest about the target. GTA 6 is a AAA game made by a large studio over many
 
 ### 0.3 Render the splats in the game
 
+> **Decision (Dec 13, 2026): use one splat renderer, Gaussian Splat Lite.**
+> - `gaussian-splat-lite` is Apache-2.0, v1.11, on npm, and runs on WebGL2 and WebGPU.
+> - It loads the PLY and SPZ files from Scaniverse.
+> - It is also the renderer behind `3d-tiles-rendererjs-3dgs-plugin`, which draws Cesium's splat tiles.
+> - Using it for both means only one library to ship. It needs three.js **r187** or newer, so upgrade from r186 first.
+> - Spark (below) is the fallback only if Gaussian Splat Lite fails a test.
+
 - Use **Spark** by World Labs: an MIT-licensed Gaussian splat renderer for three.js. It draws splats and normal meshes in the same scene, sorted correctly, reads PLY, SPZ, SPLAT, KSPLAT and SOG, and runs on WebGL2 including phones. It needs three.js r179 or newer; this game is on **r186**. **Spark 2.0** adds level-of-detail streaming for very large splat worlds, which is what a whole district needs.
 - Load each scanned block as a `SplatMesh` from `splats.json`, and only when the player is near it, as `hybrid.js` already does with landmarks.
 - Where a scan exists, hide that block's visible HD meshes, but **keep them as invisible collision**, so the player still walks on curbs and bumps into walls.
@@ -223,11 +230,20 @@ Each task lists the goal, how to do it, and how to know it's done. Do them one a
 
 ### A. Finish getting the district accurate (do first, cheapest wins)
 
-1. **Yellow streetcar lane posts on Main.**
-   - Real photos show yellow flexible delineator posts along the streetcar lane near 12th–13th.
-   - Find their spacing in Mapillary photos on Main.
-   - Add them as instanced meshes in `street_details_hd`, with no collision (name them `... rod`).
-2. **Wayfinding kiosk at 14th & Main** is hidden behind a corner tower. Move it to its real spot, using photos.
+1. **Yellow streetcar lane posts on Main.** Photos were checked by Claude on Dec 13 using Mapillary 2019 photos 1221521698307744, 490512065427363 and 135293685212742, so you don't need to find photos yourself.
+   - **What they are:** yellow flexible delineator posts, about 1 m tall and 8 cm across, with white reflective bands near the top.
+   - **Where they stand:** on the double yellow centre line of Main, in short rows on the approach to each intersection:
+     - a row of 2–3 just south of 12th St;
+     - 1–2 just north of 13th St;
+     - a row of about 5 just north of 14th St.
+   - **Spacing:** about 5–6 m apart, starting a few metres back from the crosswalk.
+   - **Positions:** Mapillary GPS is off by up to about 10 m on Main, so place them by street features (centre line, crosswalks), not by photo coordinates.
+   - **Separate thing:** white posts (not yellow) stand on the curb-lane edge beside the mid-block curb bulb-outs between 12th and 13th.
+   - **Build:** add both as instanced meshes in `street_details_hd`, with no collision (name them `... rod`).
+2. **DONE (Claude, Dec 13): kiosk at 14th & Main.**
+   - The real kiosk is a silver column with a dark directory panel and a blue dome (Mapillary 2019, photo 297262138552039).
+   - The 15 m "Corner tower" that `district.js` drew on that corner was hiding it. It has been removed (`TOWERS_REMOVED`), and the kiosk was rebuilt in `street_details_hd`.
+   - Before keeping the other three corner towers in `district.json` (`towers`), check them against photos too.
 3. **Parking on 14th St and Grand.**
    - Both streets are modelled narrower than reality (14th is 7 m), so the real parallel parking on both sides doesn't fit.
    - Widen the roadway in the base model area (or overlay HD road and curbs).
@@ -314,7 +330,7 @@ Before every session: **upload the latest ZIP first**, then paste one prompt.
 
 **Splat track (the top priority, section 0):**
 
-- S1. "Read HANDOFF_FOR_CHATGPT.md section 0. Add the Spark Gaussian splat renderer (MIT, matching our three.js r186) to the game, with a `splats.json` manifest, loading by distance, and the hide-meshes-but-keep-collision switch. Test it with one free sample SPZ, not committed. Give me the ZIP."
+- S1. "Read HANDOFF_FOR_CHATGPT.md section 0. Upgrade three.js to r187 and add the Gaussian Splat Lite renderer (see the Decision box in 0.3) to the game, with a `splats.json` manifest, loading by distance, and the hide-meshes-but-keep-collision switch. Test it with one free sample SPZ, not committed. Give me the ZIP."
 - S2. (Upload a Scaniverse SPZ with the ZIP.) "Read HANDOFF_FOR_CHATGPT.md section 0. Clean this scan (remove people, cars and floaters), line it up with the game using 3–4 matching points, add it to `splats.json`, and show me screenshots of the scan in game from street level. Give me the ZIP."
 - S3. Repeat S2 for each new scanned block.
 - S4. "Read HANDOFF_FOR_CHATGPT.md section 0.4–0.5. Make the meshes (cars, streetcar, people, player) match the lighting of the scans, then start the WebGPURenderer port with SSGI and TRAA, keeping WebGL as a fallback. Screenshots and the ZIP."
