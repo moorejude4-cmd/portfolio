@@ -20,19 +20,20 @@ async function main(){
   if(gl)renderer.transmissionResolutionScale=.5;
   renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.toneMapping=T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1;
+  renderer.toneMappingExposure=.95;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
-  const scene=new T.Scene();scene.fog=new T.FogExp2(0xd5e4e8,.0014);
+  const scene=new T.Scene();scene.fog=new T.Fog(0xd5e4e8,650,3000);
   const sky=new T.Mesh(new T.SphereGeometry(1300,36,18),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,uniforms:{sunDirection:{value:sunDirection}},
-    vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}',
     fragmentShader:`uniform vec3 sunDirection;varying vec3 dir;void main(){vec3 d=normalize(dir);
     vec3 col=mix(vec3(.84,.89,.89),vec3(.16,.47,.76),smoothstep(-.035,.85,d.y));
     float sun=dot(d,sunDirection);col+=vec3(1.,.83,.62)*smoothstep(.9994,.99986,sun);
     gl_FragColor=vec4(col,1.);
     #include <colorspace_fragment>
     }`}));
+  sky.renderOrder=-1000;sky.name="Daytime sky";
   scene.add(sky,new T.HemisphereLight(0xc5deff,0xa49a90,.6));
   const sun=new T.DirectionalLight(0xfff1da,2.5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
   Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:220});

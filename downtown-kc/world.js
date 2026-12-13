@@ -95,6 +95,13 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
       transparent:source.alphaMode==='BLEND',opacity:rgb[3]??1,depthWrite:source.alphaMode!=='BLEND',metalness:pbr.metallicFactor??1,roughness:pbr.roughnessFactor??1});
     if(source.emissiveTexture){mat.emissiveMap=maps[source.emissiveTexture.index];mat.emissive.setRGB(...(source.emissiveFactor||[1,1,1]));
       mat.emissiveIntensity=source.extensions?.KHR_materials_emissive_strength?.emissiveStrength||1;}
+    if(['KC / white','KC / yellow','KC / Surface Crosswalks material'].includes(source.name)){
+      mat.color.set(source.name==='KC / yellow'?0xc9a640:0xd8d8d2);
+      mat.map=null;mat.emissive.set(0);mat.emissiveMap=null;mat.metalness=0;mat.roughness=.8;
+    }
+    if(source.name==='KC / Surface Lamp diffuser'){
+      mat.emissive.set(0xffefd5);mat.emissiveIntensity=1.35;
+    }
     const entry=hybrid ? plan[group.name] : undefined,kind=entry?.sources[group.material];
     const owner=hybrid && group.caster?parent(group.name):scene;
     function draw(g,m){

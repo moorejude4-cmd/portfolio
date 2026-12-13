@@ -113,12 +113,57 @@ export function streamCity(scene, renderer, camera, localCity, world, mobile) {
   const terrain = new T.Group();
   terrain.add(tiles.group);
   scene.add(terrain);
+  const drawnTiles=new Set();
+  let lastStats=-Infinity,lastScan=-Infinity,scan=false,openQuery=null,visibleCount=null;
+  const gl=renderer.getContext(),pending=[];
+  function tileStats(now){
+    scan=false;
+    if(!panel.open || gl.isContextLost()){
+      for(const item of pending)gl.deleteQuery(item.query);
+      pending.length=0;visibleCount=null;lastScan=-Infinity;
+    }else{
+      // Poll completed sample queries without waiting for the GPU. Only the open
+      // debug panel measures one frame at a time, at most once every two seconds.
+      if(pending.length && pending.every(item=>gl.getQueryParameter(item.query,gl.QUERY_RESULT_AVAILABLE))){
+        const passed=new Set();
+        for(const {tile,query} of pending){
+          if(gl.getQueryParameter(query,gl.QUERY_RESULT))passed.add(tile);
+          gl.deleteQuery(query);
+        }
+        visibleCount=passed.size;pending.length=0;
+      }
+      if(!drawnTiles.size && !pending.length)visibleCount=0;
+      if(ready && !pending.length && now-lastScan>=2000){
+        scan=true;lastScan=now;
+      }
+      if(now-lastStats>=400){
+        stats.textContent='Google tiles visible: '+(visibleCount??'…')+' · drawn: '+drawnTiles.size+' · selected: '+tiles.visibleTiles.size;
+        lastStats=now;
+      }
+    }
+    drawnTiles.clear();
+  }
   const errorByMesh = new WeakMap();
   tiles.addEventListener('load-model', ({scene:model, tile}) => {
     model.traverse(obj => {
       if (!obj.isMesh) return;
       errorByMesh.set(obj, tile.geometricError);
       obj.layers.set(2);
+      const before=obj.onBeforeRender,after=obj.onAfterRender;
+      obj.onBeforeRender=function(renderer,world,view,...args){
+        before.call(this,renderer,world,view,...args);
+        if(scan && view===camera && !world.overrideMaterial && !openQuery){
+          const query=gl.createQuery();
+          if(query){gl.beginQuery(gl.ANY_SAMPLES_PASSED,query);openQuery=query;}
+        }
+      };
+      obj.onAfterRender=function(renderer,world,view,...args){
+        if(openQuery){
+          gl.endQuery(gl.ANY_SAMPLES_PASSED);pending.push({tile,query:openQuery});openQuery=null;
+        }
+        after.call(this,renderer,world,view,...args);
+        if(view===camera && !world.overrideMaterial)drawnTiles.add(tile);
+      };
       obj.receiveShadow = true;
       obj.castShadow = false;
       // Photogrammetry may be supplied as unlit glTF. Retain the image and vertex colors.
@@ -180,6 +225,7 @@ export function streamCity(scene, renderer, camera, localCity, world, mobile) {
   panel.style.cssText='position:absolute;left:max(10px,env(safe-area-inset-left));top:115px;background:#162a31ed;color:white;padding:6px;border-radius:5px;font:12px system-ui;max-height:42dvh;overflow:auto;z-index:3';
   const label=document.createElement('summary');label.textContent='Alignment';panel.append(label);
   const readout=document.createElement('output');readout.style.display='block';panel.append(readout);
+  const stats=document.createElement('div');stats.textContent='Google tiles visible: 0 · drawn: 0 · selected: 0';panel.append(stats);
   const note=document.createElement('div');panel.append(note);
   function display(){
     const pos=terrain.position;
@@ -257,6 +303,7 @@ export function streamCity(scene, renderer, camera, localCity, world, mobile) {
     dirtyCredits=false;
   }
   return (now,dt,player)=>{
+    tileStats(now);
     if (failed) return;
     camera.updateMatrixWorld();
     terrain.updateMatrixWorld(true);

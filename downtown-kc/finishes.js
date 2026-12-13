@@ -55,7 +55,7 @@ export async function finishes(){
     }else{
       const screen=kind==='screen';
       mat=new T.MeshStandardMaterial({...(sets[image]||{}),color:tone,side:T.DoubleSide,metalness:screen||kind==='metal'?.63:0,roughness:screen?.42:1});
-      if(kind==='lantern'){mat.color.set(0xffb580);mat.emissive.set(0xff5520);mat.emissiveIntensity=2;}
+      if(kind==='lantern'){mat.color.set(0xffb580);mat.emissive.set(0xff5520);mat.emissiveIntensity=4;}
       if(screen||kind==='podium')detail(mat,`if(abs(kcNormal.y)<.45){
         float west=step(.6,-kcNormal.x);float u=abs(kcNormal.x)>.6?kcPoint.z:kcPoint.x;
         float edge=abs(fract(u/.21+.5)-.5);float bar=1.-smoothstep(.14,.14+fwidth(u/.21),edge);

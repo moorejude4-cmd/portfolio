@@ -64,7 +64,7 @@ export function districtMaterials(drawMaps){
       const x=rand()*s,y=rand()*s;c.beginPath();c.moveTo(x,y);c.lineTo(x+1,y+rand()*41);c.stroke();}}),
     soil:solid(0x3c3027),shrub:solid(0x587335),frame:solid(0x363c3d,{metalness:.7,roughness:.42}),
     shop:solid(0x718d96,{roughness:.13,metalness:.34,envMapIntensity:1.25,transparent:true,opacity:.88,depthWrite:false}),
-    white:solid(0xe6e5dd,{metalness:.45,roughness:.42}),paint:solid(0xd9d6c8),
+    white:solid(0xe6e5dd,{metalness:.45,roughness:.42}),paint:solid(0xd8d8d2,{roughness:.8,metalness:0,emissive:0x000000}),
     etfe:new T.MeshPhysicalMaterial({color:0xeff2f4,transmission:.60,roughness:.40,metalness:.04,thickness:.025,ior:1.36,side:T.DoubleSide}),
     lantern:solid(0xe1e6e4,{transparent:true,opacity:.81,emissive:0xfff5df,emissiveIntensity:.45}),
     led:surface('#173544',(c,s)=>{

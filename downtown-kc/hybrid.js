@@ -4,6 +4,7 @@ const installed=new WeakSet();
 export function radial(material,mode){
   if(installed.has(material))return;
   installed.add(material);
+  material.userData.hybridMode=mode;
   const prior=material.onBeforeCompile.bind(material),oldKey=material.customProgramCacheKey();
   material.customProgramCacheKey=()=>oldKey+'-kc-'+mode;
   material.onBeforeCompile=(s,r)=>{

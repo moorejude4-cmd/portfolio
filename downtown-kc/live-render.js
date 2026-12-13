@@ -1,3 +1,4 @@
+import {lightBloom} from './light-bloom.js';
 import * as T from './vendor/three.module.js';
 import {RGBELoader} from './vendor/addons/loaders/RGBELoader.js';
 import {EffectComposer} from './vendor/addons/postprocessing/EffectComposer.js';
@@ -25,18 +26,21 @@ export function createPipeline(renderer,scene,camera,sun){
   const composer=new EffectComposer(renderer);
   const ao=new GTAOPass(scene,camera,1,1,undefined,{radius:1.15,thickness:.8,samples:8});
   ao.blendIntensity=.30;
-  const bloom=new UnrealBloomPass(new T.Vector2(1,1),.25,.35,.9);
+  const bloom=new UnrealBloomPass(new T.Vector2(1,1),.15,.35,1.05);
   const output=new OutputPass();
   output.material.fragmentShader=output.material.fragmentShader.replace('#ifdef SRGB_TRANSFER',
-    'gl_FragColor.rgb=mix(vec3(dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722))),gl_FragColor.rgb,1.045);\n gl_FragColor.rgb=clamp((gl_FragColor.rgb-.18)*1.035+.18,0.,1.);\n #ifdef SRGB_TRANSFER');
-  composer.addPass(new RenderPass(scene,camera));composer.addPass(ao);
+    'gl_FragColor.rgb=mix(vec3(dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722))),gl_FragColor.rgb,1.045);\n gl_FragColor.rgb=clamp((gl_FragColor.rgb-.18)*1.08+.18,0.,1.);\n #ifdef SRGB_TRANSFER');
+  const beauty=new RenderPass(scene,camera);
+  lightBloom(scene,camera,composer,beauty,bloom);
+  composer.addPass(beauty);composer.addPass(ao);
   composer.addPass(bloom);composer.addPass(new SMAAPass());composer.addPass(output);
   // AO uses an override normal material. Exclude the photogrammetry from its
   // depth pass so geometry discarded inside 150 m cannot shade the player.
+  const sky=scene.getObjectByName('Daytime sky');
   const normalPass=ao._renderOverride.bind(ao);
   ao._renderOverride=(...args)=>{
-    const layers=camera.layers.mask;camera.layers.disable(2);
-    try{return normalPass(...args);}finally{camera.layers.mask=layers;}
+    const layers=camera.layers.mask;camera.layers.disable(2);if(sky)sky.visible=false;
+    try{return normalPass(...args);}finally{camera.layers.mask=layers;if(sky)sky.visible=true;}
   };
   const iPhone=/iPhone/i.test(navigator.userAgent);
   let elapsed=0,frames=0,slowWindows=0;

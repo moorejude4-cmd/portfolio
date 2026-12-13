@@ -305,7 +305,7 @@ class UnrealBloomPass extends Pass {
 
 		// 1. Extract Bright Areas
 
-		this.highPassUniforms[ 'tDiffuse' ].value = readBuffer.texture;
+		this.highPassUniforms[ 'tDiffuse' ].value = this.brightSource || readBuffer.texture;
 		this.highPassUniforms[ 'luminosityThreshold' ].value = this.threshold;
 		this._fsQuad.material = this.materialHighPassFilter;
 
