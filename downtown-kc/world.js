@@ -72,6 +72,25 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
     // Hilton President HD rebuild (assets/president_hd.glb) replaces the base and all five tower parts.
     'Hilton President Kansas City',...[2,3,4,5,6].map(i=>'Building part 134643161'+i),
     'Kansas City Power and Light Building','Three Light']);
+  // Crosswalk pre-pass. Street photos: intersections are reddish pavement bounded by two thin lines; mid-block
+  // crosswalks keep their zebra bars. An intersection is a tight group with crosswalks running in crossing directions.
+  const xwalk=new Map();
+  if(hybrid)for(const node of gltf.nodes){
+    if(!/^Crosswalk \d/.test(node.name))continue;
+    const pts=[];for(const part of gltf.meshes[node.mesh].primitives){const pos=accessor(part.attributes.POSITION);for(let i=0;i<pos.length;i+=3)pts.push([pos[i],pos[i+2]]);}
+    const c=[pts.reduce((a,p)=>a+p[0],0)/pts.length,pts.reduce((a,p)=>a+p[1],0)/pts.length];
+    let sxx=0,szz=0,sxz=0;for(const [x,z] of pts){const dx=x-c[0],dz=z-c[1];sxx+=dx*dx;szz+=dz*dz;sxz+=dx*dz;}
+    xwalk.set(node.name,{name:node.name,pts,c,ang:.5*Math.atan2(2*sxz,sxx-szz)});
+  }
+  const inDistrictXZ=c=>c[0]>-300&&c[0]<25&&c[1]>-110&&c[1]<262;
+  const crossing=(a,b)=>{let d=Math.abs(a.ang-b.ang)%Math.PI;d=Math.min(d,Math.PI-d);return d>Math.PI/4;};
+  const xClusters=[],intersectionWalks=new Set();
+  for(const w of [...xwalk.values()].filter(w=>inDistrictXZ(w.c))){
+    const cl=xClusters.find(cl=>{const cx=cl.reduce((a,o)=>a+o.c[0],0)/cl.length,cz=cl.reduce((a,o)=>a+o.c[1],0)/cl.length;return Math.hypot(cx-w.c[0],cz-w.c[1])<24;});
+    cl?cl.push(w):xClusters.push([w]);
+  }
+  const intersectionClusters=xClusters.filter(cl=>cl.some(a=>cl.some(b=>crossing(a,b))));
+  for(const cl of intersectionClusters)for(const w of cl)intersectionWalks.add(w.name);
   for (const node of gltf.nodes) {
     if(node.name.startsWith('Street and rooftop trees -'))continue;
     if(hybrid && HD_REPLACED.has(node.name))continue;
@@ -82,7 +101,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
       for(const part of gltf.meshes[node.mesh].primitives){const pos=accessor(part.attributes.POSITION);for(let i=0;i<pos.length;i+=3)pts.push([pos[i],pos[i+2]]);}
       crosswalkPoints.set(node.name,pts);
       const cx=pts.reduce((a,p)=>a+p[0],0)/pts.length,cz=pts.reduce((a,p)=>a+p[1],0)/pts.length;
-      if(cx>-300&&cx<25&&cz>-110&&cz<262)continue; // district crosswalks are redrawn below as double lines
+      if(intersectionWalks.has(node.name))continue; // intersection crosswalks are redrawn below as double lines
     }
     for (const part of gltf.meshes[node.mesh].primitives) {
       const pos=accessor(part.attributes.POSITION), norm=accessor(part.attributes.NORMAL), idx=accessor(part.indices);
@@ -259,16 +278,14 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
     const brick=new T.MeshStandardMaterial({map:tex,roughness:.92,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
     radial(brick,'surface');
     const pos=[],uv=[],idx=[];
-    for(const cl of clusters){
-      if(cl.length<2)continue;
+    for(const cl of intersectionClusters){
       const h=hull(cl.flatMap(w=>w.pts));const o=pos.length/3;
       for(const [x,z] of h){pos.push(x,.0641,z);uv.push(x/1.6,z/1.6);}
       for(let i=1;i<h.length-1;i++)idx.push(o,o+i+1,o+i);
     }
     // District crosswalks in street photos are two thin parallel white lines, not zebra bars.
     const lp=[],li=[];
-    for(const w of walks){
-      if(!(w.c[0]>-300&&w.c[0]<25&&w.c[1]>-110&&w.c[1]<262))continue;
+    for(const w of intersectionClusters.flat()){
       let sxx=0,szz=0,sxz=0;for(const [x,z] of w.pts){const dx=x-w.c[0],dz=z-w.c[1];sxx+=dx*dx;szz+=dz*dz;sxz+=dx*dz;}
       const ang=.5*Math.atan2(2*sxz,sxx-szz),ux=Math.cos(ang),uz=Math.sin(ang),vx=-uz,vz=ux;
       let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;
