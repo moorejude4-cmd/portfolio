@@ -1,0 +1,196 @@
+import * as T from './vendor/three.module.js';
+import {radial} from './hybrid.js';
+import {gridToLocal} from './geo-frame.js';
+
+const box=new T.BoxGeometry(),tube=new T.CylinderGeometry(.5,.5,1,8);
+const face=new T.PlaneGeometry();
+const frame=new T.Object3D();
+function standard(color,metalness=0,roughness=.75){
+  return new T.MeshStandardMaterial({color,metalness,roughness});
+}
+function shortName(s){
+  return s.replace(/^East /,'E ').replace(/^West /,'W ').replace(/ Street$/,' St').replace(/ Boulevard$/,' Blvd').replace(/ Avenue$/,' Ave').replace(/ Road$/,' Rd');
+}
+function palette(r){
+  if(/chophouse|tavern|bar |pub|saloon|belfry|steak|ice house/i.test(r.name)||['bar','pub','nightclub'].includes(r.category))return ['#38291f','#ecd6a1','Georgia'];
+  if(/cafe|fast_food|bakery|pastry/.test(r.category))return ['#147879','#fff0cd','Arial'];
+  if(/restaurant/.test(r.category))return ['#803c32','#fff2d2','Georgia'];
+  return ['#273b4b','#fff4d8','Arial'];
+}
+function atlas(labels){
+  const canvas=document.createElement('canvas'),cols=4,rows=Math.ceil(labels.size/cols);
+  canvas.width=2048;canvas.height=rows*80;
+  const c=canvas.getContext('2d'),slots=new Map();let i=0;
+  for(const [name,[bg,fg,font]] of labels){
+    const x=i%cols*512,y=Math.floor(i/cols)*80;
+    c.fillStyle=bg;c.fillRect(x,y,512,80);
+    c.fillStyle=fg;c.fillRect(x+10,y+6,492,1);c.fillRect(x+10,y+73,492,1);
+    c.font='600 47px '+font;c.textAlign='center';c.textBaseline='middle';
+    c.fillText(name,x+256,y+41,478);
+    slots.set(name,[x/2048+.001,1-(y+79)/canvas.height,.248,78/canvas.height]);i++;
+  }
+  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+  const mat=new T.MeshStandardMaterial({map,color:0xffffff,roughness:.8,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.03});
+  mat.onBeforeCompile=s=>{
+    s.vertexShader='attribute vec4 labelRect;\n'+s.vertexShader.replace('#include <uv_vertex>',
+      '#include <uv_vertex>\n vMapUv=labelRect.xy+uv*labelRect.zw; vEmissiveMapUv=vMapUv;');
+  };
+  mat.customProgramCacheKey=()=>'business-street-atlas-v1';
+  return {mat,slots};
+}
+export async function streetLevel(city){
+  const [businesses,details]=await Promise.all(['businesses','street-details'].map(async name=>{
+    const r=await fetch('./assets/'+name+'.json');if(!r.ok)throw Error('Missing '+name+' inventory');return r.json();
+  }));
+  const labels=new Map(businesses.placed.map(r=>[r.name,palette(r)]));
+  for(const e of details.sign)for(const n of e[3].split('|'))labels.set(shortName(n),['#145540','#f4f7e9','Arial']);
+  for(const e of [...details.shelter,...details.stop])labels.set(e[3]||'KC Streetcar',['#174c62','#ffffff','Arial']);
+  const {mat:lettering,slots}=atlas(labels);
+  const steel=standard(0x333d41,.45),silver=standard(0x899498,.55),wood=standard(0x846045),
+    bronze=standard(0x554736,.45),black=standard(0x262a2c),red=standard(0xb33228),green=standard(0x247b61),
+    yellow=standard(0xd7a53e),paving=standard(0xaba8a0),rail=standard(0x9c9da2,.65,.36);
+  const glass=new T.MeshStandardMaterial({color:0x8eb9c1,transparent:true,opacity:.36,depthWrite:false,metalness:.25,roughness:.18});
+  const glow=standard(0x94745b);glow.emissive.set(0xcd8954);glow.emissiveIntensity=.24;
+  const lamp=standard(0xf3dbab);lamp.emissive.set(0xffc17b);lamp.emissiveIntensity=.75;
+  const darkLens=standard(0x282c29);
+  const redSignal=standard(0xc14534),greenSignal=standard(0x249c6f);
+  redSignal.emissive.set(0x9d251a);greenSignal.emissive.set(0x126445);
+  const dim=standard(0x586169);const signBack=standard(0x303535);
+  const painted=standard(0xffffff),metal=standard(0xffffff,.50,.65);
+  const cellSize=95,batches=new Map(),indoor=[];
+  let currentBay=null,interior=false;
+  function add(key,g,m,x,y,z,yaw,sx,sy,sz,label=''){
+    frame.position.set(x,y,z);frame.rotation.set(0,yaw,0);frame.scale.set(sx,sy,sz);frame.updateMatrix();
+    // Tint ordinary opaque props per instance so benches, rails, frames and signs share draws.
+    let tint=null;
+    if(!m.transparent&&!m.map&&m.emissive.getHex()===0){
+      tint=m.color;m=m.metalness>.30?metal:painted;
+    }
+    const batchKey=[g.id,m.id,Math.floor(x/cellSize),Math.floor(z/cellSize),interior?1:0].join('/');
+    let batch=batches.get(batchKey);
+    if(!batch){batch={g,m,matrices:[],labelRects:[],colors:[],owners:[],interior,key};batches.set(batchKey,batch);}
+    batch.matrices.push(frame.matrix.clone());if(tint)batch.colors.push(tint);if(label)batch.labelRects.push(...slots.get(label));
+    if(interior)batch.owners.push(currentBay);
+  }
+  function assembly(x,z,yaw,base=.21){
+    const cs=Math.cos(yaw),sn=Math.sin(yaw);
+    return (key,g,m,u,y,v,w,h,d,label='')=>add(key,g,m,x+cs*u+sn*v,base+y,z-sn*u+cs*v,yaw,w,h,d,label);
+  }
+  const bays=[];
+  for(const [i,r] of businesses.placed.entries()){
+    const b=r.bay,[x,z]=b.center,[nx,nz]=b.normal,yaw=Math.atan2(nx,nz),w=b.width;
+    const at=assembly(x,z,yaw),food=['restaurant','pub','bar','cafe','fast_food','nightclub','bakery','pastry'].includes(r.category);
+    currentBay=new T.Vector3(x,0,z).applyMatrix4(gridToLocal);bays.push(currentBay);
+    // A shallow display recess sits on the existing shell and keeps its original collider.
+    at('display back',box,dim,0,1.55,.09,w,2.8,.06);
+    interior=true;
+    at(food?'warm interior':'shop interior',box,food?glow:dim,0,1.54,.15,w-.18,2.58,.05);
+    if(food){
+      at('interior wainscot',box,wood,0,.52,.20,w-.19,.84,.06);
+      for(const u of [-w*.32,w*.32]){
+        at('interior lamp mounts',box,bronze,u,2.10,.20,.21,.36,.07);
+        at('interior lamps',box,lamp,u,2.12,.26,.14,.24,.06);
+      }
+    }
+    if(food&&i%3===0)for(const u of [-w*.28,w*.26]){
+      at('cafe tabletops',box,wood,u,.77,.49,.87,.065,.51);
+      at('cafe table feet',tube,steel,u,.4,.49,.10,.74,.10);
+      at('seat pedestals',tube,steel,u+.60,.20,.40,.09,.40,.09);
+      at('cafe seats',box,bronze,u+.60,.44,.40,.34,.09,.33);
+    }
+    interior=false;
+    at('shop glazing',box,glass,0,1.54,.85,w-.12,2.66,.035);
+    for(const u of [-w/2,-w*.25,w*.12,w*.12+1,w/2])at('window frames',box,steel,u,1.54,.88,.065,2.76,.085);
+    at('shop sill',box,steel,0,.14,.87,w,.12,.1);
+    at('door head',box,steel,w*.12+.5,2.24,.89,1.04,.07,.11);
+    at('door pull',box,bronze,w*.12+.84,1.12,.97,.04,.46,.05);
+    at('sign casing',box,signBack,0,3.19,.65,w,.71,.51);
+    at('store signs',face,lettering,0,3.19,.918,w-.08,.66,1,r.name);
+    if(food && i%3===1)at('shop awnings',box,green,0,2.78,1.02,w*.8,.10,.97);
+  }
+  for(const [kind,rows] of Object.entries(details)){
+    if(kind==='tram'){
+      for(const pts of rows)for(let i=1;i<pts.length;i++){
+        const [x,z]=pts[i-1],[X,Z]=pts[i],dx=X-x,dz=Z-z,len=Math.hypot(dx,dz);
+        if(len<.015)continue;
+        const at=assembly((x+X)/2,(z+Z)/2,-Math.atan2(dz,dx),.068);
+        for(const side of [-.7175,.7175]){
+          at('rail grooves',box,black,0,.001,side,len+.01,.005,.12);
+          at('streetcar rails',box,rail,0,.006,side+.018,len+.01,.005,.061);
+        }
+      }
+      continue;
+    }
+    for(const [x,z,angle,label,source,id,streetAngles] of rows){
+      const yaw=-angle,at=assembly(x,z,yaw);
+      if(kind==='signal'){
+        at('signal poles',tube,silver,0,3.15,0,.18,6.3,.18);
+        at('mast arms',box,silver,2.55,6.11,0,5.15,.12,.12);
+        at('signal housing',box,black,4.93,5.55,0,.35,.96,.27);
+        for(let i=0;i<3;i++)at('signal lens '+i,box,i===(Math.abs(Math.sin(angle))>.7?0:2)?(i===0?redSignal:greenSignal):darkLens,4.93,5.85-i*.30,.145,.20,.21,.035);
+      }else if(kind==='sign'){
+        at('street sign poles',tube,silver,0,1.56,0,.076,3.12,.076);
+        // Names on the same axis (East/West variants) share the mast at separate heights.
+        label.split('|').forEach((name,i)=>{
+          const txt=shortName(name),a=-streetAngles[i],h=3.20-i*.27;
+          const mount=assembly(x,z,a);mount('street sign boards',box,green,0,h,0,1.6,.26,.06);
+          mount('street names',face,lettering,0,h,.033,1.55,.235,1,txt);
+          assembly(x,z,a+Math.PI)('street names',face,lettering,0,h,.033,1.55,.235,1,txt);
+        });
+      }else if(kind==='bench'){
+        at('bench seats',box,wood,0,.46,0,1.52,.11,.44);at('bench backs',box,wood,0,.79,-.18,1.52,.37,.09);
+        for(const u of [-.55,.55])at('bench frames',box,steel,u,.23,0,.1,.45,.37);
+      }else if(kind==='rack'){
+        for(const u of [-.38,.38])at('rack legs',tube,silver,u,.4,0,.055,.8,.055);
+        at('rack crossbars',box,silver,0,.79,0,.80,.059,.059);
+      }else if(kind==='bin'||kind==='bollard'){
+        const w=kind==='bin'?.43:.14;
+        at(kind,tube,steel,0,.44,0,w,.88,w);
+        at(kind+' cap',tube,kind==='bin'?black:silver,0,.89,0,w*1.03,.055,w*1.03);
+      }else if(kind==='meter'){
+        at('meter poles',tube,silver,0,.52,0,.08,1.04,.08);at('meter heads',box,steel,0,1.19,0,.23,.33,.15);
+        at('meter display',box,dim,0,1.22,.08,.14,.11,.02);
+      }else if(kind==='news'){
+        at('newspaper cases',box,green,0,.65,0,.49,.81,.44);
+        at('newspaper windows',box,dim,0,.72,.226,.37,.46,.03);
+        at('newspaper feet',box,black,0,.14,0,.42,.24,.38);
+      }else if(kind==='hydrant'){
+        at('hydrant body',tube,red,0,.36,0,.25,.71,.25);at('hydrant bonnet',tube,red,0,.74,0,.32,.14,.32);
+        at('hydrant branches',box,red,0,.47,0,.49,.16,.16);
+      }else if(kind==='shelter'||kind==='stop'){
+        if(kind==='shelter'){
+          at('shelter roofs',box,silver,0,2.60,0,4.25,.13,1.58);
+          for(const u of [-1.86,1.86])at('platform posts',box,steel,u,1.32,-.46,.085,2.59,.085);
+          at('shelter glass',box,glass,0,1.35,-.47,3.74,2.36,.06);at('platform seats',box,wood,0,.46,-.28,2.8,.14,.42);
+        }else at('stop pole',tube,steel,0,1.30,0,.11,2.6,.11);
+        at('stop names',face,lettering,0,2.37,.05,2.23,.34,1,label||'KC Streetcar');
+      }
+    }
+  }
+  for(const b of batches.values()){
+    let geometry=b.g;
+    if(b.labelRects.length){
+      geometry=b.g.clone();geometry.setAttribute('labelRect',new T.InstancedBufferAttribute(new Float32Array(b.labelRects),4));
+    }
+    const mesh=new T.InstancedMesh(geometry,b.m,b.matrices.length);mesh.name=b.key;
+    b.matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));
+    b.colors.forEach((color,i)=>mesh.setColorAt(i,color));
+    mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.userData.streetTint=!!b.colors.length;
+    radial(b.m,'fixture');city.add(mesh);
+    if(b.interior)indoor.push({mesh,b});
+  }
+  let prevX=Infinity,prevZ=Infinity;
+  return (player,solar)=>{
+    lettering.emissiveIntensity=.035+.55*(1-T.MathUtils.smoothstep(solar,0,.65));
+    if(player.x===prevX && player.z===prevZ)return;
+    prevX=player.x;prevZ=player.z;
+    let changed=false;
+    for(const p of bays){const near=(p.x-player.x)**2+(p.z-player.z)**2<=3600;if(near!==p.near){changed=true;p.near=near;}}
+    if(!changed)return;
+    for(const {mesh,b} of indoor){
+      let count=0;
+      b.owners.forEach((p,i)=>{if(p.near){mesh.setMatrixAt(count,b.matrices[i]);if(b.colors.length)mesh.setColorAt(count,b.colors[i]);count++;}});
+      mesh.userData.dynamicStreetInteriors=true;mesh.count=count;mesh.visible=count>0;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+    }
+  };
+}

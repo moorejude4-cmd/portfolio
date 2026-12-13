@@ -1,3 +1,4 @@
+import {streetLevel} from './street-level.js';
 import {streetSpawn} from './street-spawn.js';
 import * as T from './vendor/three.module.js';
 import {alignCity} from './geo-frame.js';
@@ -41,6 +42,7 @@ async function main(){
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.02;sun.shadow.bias=-.0005;scene.add(sun,sun.target);
   const localCity=new T.Group();scene.add(localCity);
   const [city,footprints]=await Promise.all([loadWorld(localCity,{hybrid:true}),fetch('./assets/spawn-footprints.json').then(r=>r.json()),gl?installEnvironment(renderer,scene):null]);
+  const updateStreetLevel=await streetLevel(localCity);
   const {triangles,meshes}=city;
   alignCity(localCity,triangles);
   const world=new CollisionWorld(triangles,footprints),spawn=streetSpawn(world),player=new Player(world,spawn.x,spawn.z);
@@ -155,7 +157,7 @@ async function main(){
     sun.target.position.copy(chest);sun.position.copy(chest).addScaledVector(sunDirection,160);
     if(localCity.userData.arenaGlass)localCity.userData.arenaGlass.emissiveIntensity=.22*(1-T.MathUtils.smoothstep(sun.intensity,0,.65));
     renderer.shadowMap.needsUpdate=true;
-    updateTiles?.(now,elapsed,player);drawMap();if(pipeline)pipeline.render(elapsed);else renderer.render(scene,camera);
+    updateStreetLevel(player,sun.intensity);updateTiles?.(now,elapsed,player);drawMap();if(pipeline)pipeline.render(elapsed);else renderer.render(scene,camera);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

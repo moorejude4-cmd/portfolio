@@ -1,0 +1,96 @@
+Downtown Kansas City street-level inventory
+© OpenStreetMap contributors, ODbL • https://www.openstreetmap.org/copyright
+https://maps.mail.ru/osm/tools/overpass/api/interpreter
+2026-12-13T08:32:02Z
+Area: union of the original two export boxes. District filter uses the modeled Baltimore–Grand, 12th–Truman blocks.
+Coordinates identify the OSM feature (centroid for ways). Bays are estimated ground-level representations. Missing address tags are retained as null. Outside-directory tenants are active OSM tags, without independent confirmation of hours or operation.
+
+Directory storefronts (31)
+801 Chophouse | OSM node/4176823178 (801 Chophouse) | 71 East 14th Street | 39.097068, -94.582497 | Building 186583315 facing East 14th Street
+BRGR Kitchen + Bar | OSM node/4176823176 (BRGR Kitchen + Bar) | 11 East 14th Street | 39.097076, -94.583147 | Building 186583315 facing East 14th Street
+Bare Med Spa | OSM node/9916127322 (Bare Medspa) | 1230 Walnut Street | 39.098862, -94.582294 | One Light facing Walnut Street
+Besos y Abrazos | OSM node/2474765249 (Besos y Abrazos) | 1323 Walnut Street | 39.098182, -94.581898 | Building 186583444 facing Walnut Street
+Blue Sushi Sake Grill | OSM node/4176904546 (Blue Sushi Sake Grill) | 101 East 14th Street | 39.097040, -94.582030 | 181 East 14th Street facing East 14th Street
+Bristol Seafood Grill | OSM node/4176823177 (Bristol Seafood Grill) | 51 East 14th Street | 39.097078, -94.582797 | Building 186583315 facing East 14th Street
+Chase Bank | OSM node/12073660386 (Chase) | 1467 Main Street | 39.096666, -94.583155 | Building 186583315 facing Main Street
+Chipotle | OSM node/2476115344 (Chipotle) | 1370 Walnut Street | 39.097362, -94.582452 | Building 195846019 facing Walnut Street
+Cosentino's Market Downtown | OSM node/2915807116 (Cosentino's Downtown Market) | 10 East 13th Street | 39.098709, -94.583068 | Building 193222145 facing East 13th Street
+Guy Fieri's Dive & Taco Joint | OSM node/4176772189 (Guy Fieri's Dive & Taco Joint) | 1333 Walnut Street | 39.097928, -94.581912 | Building 186583444 facing Walnut Street
+Howl at the Moon | OSM node/2474765250 (Howl at the Moon) | 1334 Grand Boulevard | 39.098204, -94.581346 | Building 186583444 facing Grand Boulevard
+Insomnia Cookies | OSM node/4672459377 (Insomnia Cookies) | 54 East 14th Street | 39.097396, -94.582799 | Building 14367343 facing East 14th Street
+Johnny's Tavern | OSM node/4176795814 (Johnny's Tavern) | 1310 Grand Boulevard | 39.098259, -94.581346 | Building 186583444 facing Grand Boulevard
+KC Hooley House | OSM node/2291592092 (KC Hooley House) | 170 East 14th Street | 39.097387, -94.581391 | Building 1084359213 facing East 14th Street
+KC Live! | OSM way/1084359216 (Kansas City Live!) | 1300 Grand Boulevard | 39.097823, -94.581621 | Building 186583444 facing Grand Boulevard
+McFadden's Sports Saloon | OSM node/4176795816 (McFadden's) | 1330 Grand Boulevard | 39.097788, -94.581341 | Building 186583444 facing Grand Boulevard
+Meshuggah Bagels | OSM node/9916127321 (Meshuggah Bagels) | 40 East 13th Street | 39.098692, -94.582505 | One Light facing East 13th Street
+Mosaic Ultra Lounge | OSM node/2474765248 (Mosaic Ultra Lounge) | 1331 Walnut Street | 39.097878, -94.581914 | Building 186583444 facing Walnut Street
+No Other Pub | OSM node/4176772190 (No Other Pub) | 1370 Grand Boulevard | 39.097496, -94.581389 | Building 1084359213 facing Grand Boulevard
+PBR Big Sky | OSM node/2474765213 (PBR Big Sky) | 111 East 13th Street | 39.098370, -94.581766 | Building 186583444 facing East 13th Street
+Pizza Bar | OSM node/4176795815 (Pizza Bar) | 1320 Grand Boulevard | 39.098091, -94.581345 | Building 186583444 facing Grand Boulevard
+Power Life Yoga Barre Fitness | OSM node/12399316768 (Powerlife) | 1480 Grand Boulevard | 39.096493, -94.581426 | 181 East 14th Street facing Grand Boulevard
+Protein House | OSM node/4672459376 (ProteinHouse) | 1345 Main Street | 39.097581, -94.583126 | Building 14367343 facing Main Street
+Rally House | OSM node/7703516597 (Rally House) | 181 East 14th Street | 39.097031, -94.581315 | 181 East 14th Street facing East 14th Street
+The Yard Milkshake Bar | OSM node/13700158926 (The Yard Milkshake Bar) | 1350 Walnut Street | 39.097606, -94.582399 | Building 195846019 facing Walnut Street
+Tropical Smoothie Cafe | OSM node/13700158925 (Tropical Smoothie Cafe) | 1360 Walnut Street | 39.097473, -94.582412 | Kansas City Repertory Theatre Copaken Stage facing Walnut Street
+Yard House | OSM node/4127004712 (Yard House) | 1300 Main Street | 39.098451, -94.583569 | 1300-1358 Main Street facing Main Street
+County Road Ice House | OSM node/5554392656 (County Road Ice House) | address untagged | 39.097355, -94.582007 | Building 1084359213 facing East 14th Street (inferred)
+Genesis Health Club | OSM node/4991367337 (Genesis Health Club) | address untagged | 39.098794, -94.583036 | Building 193222145 facing Main Street (inferred)
+HomeGrown | OSM node/13700158924 (HomeGrown) | address untagged | 39.098405, -94.581942 | Building 186583444 facing Walnut Street (inferred)
+Shark Bar | OSM node/2291592093 (Shark Bar) | address untagged | 39.097879, -94.581339 | Building 186583444 facing Grand Boulevard (inferred)
+
+Outside district
+1587 Prime | OSM node/13250830565 (1587 Prime) | 1500 Baltimore Avenue | 39.095734, -94.584915 | Loews Kansas City Hotel facing Baltimore Avenue
+Anton's | OSM node/2902283759 (Anton's) | 1610 Main Street | 39.094126, -94.583692 | 1610 Main Street facing Main Street
+From the Earth Dispensary | OSM node/12399039337 (From the Earth Dispensary) | 1222 McGee Street | 39.099022, -94.580047 | From The Earth Dispensary - 1222 McGee facing McGee Street
+Hilti | OSM node/12379437814 (Hilti) | 1510 Walnut Street | 39.095241, -94.582533 | 1510 Walnut Street facing Walnut Street
+Homeslice Pizza & Pints | OSM node/4931240856 (Homeslice Pizza & Pints) | 1501 Grand Boulevard | 39.095585, -94.580933 | 1501 Grand Boulevard facing Grand Boulevard
+Kobi-Q | OSM node/12399684608 (Kobi-Q) | 1531 Grand Boulevard | 39.094684, -94.580973 | 1531 Grand Boulevard facing Grand Boulevard
+LoveStoned | OSM node/9865003371 (LoveStoned) | 1515 Walnut Street | 39.095143, -94.582111 | 1515 Walnut facing Walnut Street
+Ma Ma Ramen | OSM node/10213663419 (Ma Ma Ramen) | 1513 Grand Boulevard | 39.095286, -94.580935 | 1513 Grand Boulevard facing Grand Boulevard
+Mercy Seat Tattoo | OSM node/10213663366 (Mercy Seat Tattoo) | 210 East 16th Street | 39.094543, -94.580745 | 1535 Grand Boulevard facing East 16th Street
+Salon on Grand | OSM node/12399684609 (Salon on Grand) | 1537 Grand Boulevard | 39.094559, -94.580975 | 1535 Grand Boulevard facing Grand Boulevard
+Something White Bridal Boutique | OSM node/12379437363 (Something White Bridal Boutique) | 1510 Walnut Street | 39.095305, -94.582528 | 1510 Walnut Street facing Walnut Street
+Starbucks | OSM node/9896710498 (Starbucks) | 1571 Main Street | 39.094649, -94.583290 | Hampton Inn & Suites facing Main Street
+Streetcar Grille & Tavern | OSM node/7259584656 (Streetcar Grille & Tavern) | 1580 Main Street | 39.094675, -94.583620 | Building 439241350 facing Main Street
+Tannin Wine Bar & Kitchen | OSM node/4176904547 (Tannin Wine Bar & Kitchen) | 1524 Walnut Street | 39.094910, -94.582543 | 1524 Walnut Street facing Walnut Street
+The Cigar Box | OSM node/10213663418 (The Cigar Box) | 1519 Grand Boulevard | 39.095097, -94.580948 | 1519 Grand Boulevard facing Grand Boulevard
+Vision Source Eyecare | OSM node/12379437813 (Vision Source Eyecare) | 1518 Walnut Street | 39.095118, -94.582534 | 1518 Walnut Street facing Walnut Street
+recordBar | OSM way/374216271 (recordBar) | 1520 Grand Boulevard | 39.095017, -94.581544 | recordBar facing Grand Boulevard
+Royal Masters Cleaners | OSM node/1820948029 (Royal Masters Cleaners) | address untagged | 39.095467, -94.580923 | 1501 Grand Boulevard facing Grand Boulevard (inferred)
+SoT | OSM node/4987495834 (SoT) | address untagged | 39.095035, -94.580952 | 1521 Grand Boulevard facing Grand Boulevard (inferred)
+Suzy's Deli | OSM node/5213343045 (Suzy's Deli) | address untagged | 39.094626, -94.580977 | 1535 Grand Boulevard facing East 16th Street (inferred)
+The Belfry | OSM node/4987495835 (The Belfry) | address untagged | 39.094576, -94.581614 | 1532 Grand Boulevard facing East 16th Street (inferred)
+Zoo Bar | OSM node/6222342442 (Zoo Bar) | address untagged | 39.099441, -94.579955 | Building 162067761 facing McGee Street (inferred)
+
+Matched but not placed
+Polished Nail Salon | OSM node/9916127320 (Polished) | 1221 Main Street | 39.099584, -94.583038 | No clear street-facing ground-floor bay within placement limits
+In Good Company KC - Membership Cocktail Lounge | OSM way/538400383 (In Good Company KC - Membership Cocktail Lounge) | 1518 McGee Street | 39.095075, -94.580302 | No clear street-facing ground-floor bay within placement limits
+Pokesan | OSM node/10213663420 (Pokesan) | 1513 Grand Boulevard | 39.095319, -94.580933 | No clear street-facing ground-floor bay within placement limits
+The Midland Theatre | OSM way/132569688 (The Midland) | 1228-1234 Main Street | 39.098871, -94.583726 | OSM location outside modeled export boxes
+
+Directory entries without a qualifying named OSM match in the modeled area
+CardVault by Tom Brady
+District Tan
+Palm Tree Club KC
+Kill Devil Club
+SWTHZ
+The Residence
+Modern Market
+PNC Plaza
+Posh Blow Dry Bar
+TEN27 Bar
+The Gallery
+
+Street details (counts by source)
+bench: 1 (OSM)
+bin: 27 (OSM)
+bollard: 14 (OSM)
+hydrant: 50 (OSM)
+meter: 14 (estimated)
+news: 2 (OSM)
+news: 2 (estimated)
+rack: 18 (OSM)
+shelter: 4 (OSM)
+sign: 19 (OSM)
+signal: 16 (OSM)
+Tram alignments: 6 clipped polylines. Intersection and signal pole positions are shifted to modeled curbs. Streetcar shelters use mapped platform locations.

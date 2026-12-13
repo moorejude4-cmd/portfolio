@@ -62,12 +62,12 @@ export class SoftwareView {
       if(!o.isInstancedMesh){ordinary.push(o);meshes.push(o);return;}
       if(o.boundingSphere.clone().applyMatrix4(o.matrixWorld).distanceToPoint(camera.position)>65)return;
       let copies=this.instances.get(o);
-      if(!copies){
+      if(!copies||o.userData.dynamicStreetInteriors && copies.version!==o.instanceMatrix.version){
         copies=[];for(let i=0;i<o.count;i++){
-          const child=new T.Mesh(o.geometry,o.material);child.userData.batchSource=o;o.getMatrixAt(i,child.matrixWorld);
+          const child=new T.Mesh(o.geometry,o.material);child.userData.batchSource=o;child.userData.slot=i;if(o.userData.streetTint){const color=new T.Color();o.getColorAt(i,color);child.userData.streetTint=color.convertLinearToSRGB();}o.getMatrixAt(i,child.matrixWorld);
           child.matrixWorld.premultiply(o.matrixWorld);copies.push(child);
         }
-        this.instances.set(o,copies);
+        copies.version=o.instanceMatrix.version;this.instances.set(o,copies);
       }
       for(const copy of copies){
         const v=copy.matrixWorld.elements;
@@ -101,6 +101,8 @@ export class SoftwareView {
              (p[i+1]<-b*p[i+2]&&p[j+1]<-b*p[j+2]&&p[k+1]<-b*p[k+2]))continue;
         }
         let poly=[i,j,k].map(o=>[p[o],p[o+1],p[o+2],uv?.getX(o/3)||0,uv?.getY(o/3)||0]);
+        const rect=mesh.geometry.attributes.labelRect;
+        if(rect){const slot=mesh.userData.slot;for(const v of poly){v[3]=rect.getX(slot)+v[3]*rect.getZ(slot);v[4]=1-rect.getY(slot)-v[4]*rect.getW(slot);}}
         if(poly.some(v=>v[2]<.07)){
           const out=[];for(let q=0;q<3;q++){const a=poly[q],b=poly[(q+1)%3];if(a[2]>=.07)out.push(a);
             if((a[2]>=.07)!==(b[2]>=.07)){const t=(.07-a[2])/(b[2]-a[2]);out.push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1]),.07,a[3]+t*(b[3]-a[3]),a[4]+t*(b[4]-a[4])]);}}
@@ -136,6 +138,8 @@ export class SoftwareView {
                 const light=Math.min(1.5,(col&255)/255+glow),b=map.bytes;
                 col=pack(Math.min(255,Math.round(b[off]*light)),Math.min(255,Math.round(b[off+1]*light)),Math.min(255,Math.round(b[off+2]*light)));
               }
+              const tint=mesh.userData.streetTint;
+              if(tint)col=pack(Math.round((col&255)*tint.r),Math.round(((col>>8)&255)*tint.g),Math.round(((col>>16)&255)*tint.b));
               if(mesh.material.transparent){
                 const a=alpha,b=1-a,old=rgba[n];
                 col=pack(Math.round((col&255)*a+(old&255)*b),Math.round(((col>>8)&255)*a+((old>>8)&255)*b),Math.round(((col>>16)&255)*a+((old>>16)&255)*b));
