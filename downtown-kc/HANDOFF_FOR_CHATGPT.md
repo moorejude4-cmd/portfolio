@@ -47,7 +47,28 @@ Be honest about the target. GTA 6 is a AAA game made by a large studio over many
 - **Lighting is baked in.** A scan keeps the light it was shot in, so a real night mode needs night scans, or Spark's relighting (World Labs says Spark supports relighting; check how well it works before promising night mode). That is why the time-of-day work (B4) is lower priority than scanning.
 - **Moving things** (traffic, streetcar, pedestrians, the player) stay as meshes. They need realistic models, PBR materials and good shadows, or they'll look pasted on top of a photo. Lighting on the meshes should match the scan (sun direction and colour, overcast or sunny).
 - **File size and speed.** Stream per block, use SPZ, cap how many splat blocks load at once, and add a quality setting.
-- **Big-area alternative:** Cesium now supports Gaussian splat tilesets with level of detail in 3D Tiles (CesiumJS, Cesium for Unreal, Cesium ion), built from uploaded photos. Before using it, **check whether the free Cesium plan allows splat processing.** Don't pay for it. Keep the existing ion token restrictions.
+- **Big-area alternative: Cesium ion turns photos into splats, free (checked Dec 13, 2026).**
+  - **What's free:** the Community plan (free, personal and non-commercial use, which fits this game) includes Reality Modeling, labelled a Technology Preview, with **20 gigapixels a month**. That's about 1,600 photos from a 12 MP phone camera, or about 400 at 48 MP.
+  - **Quotas:** the pricing page lists 10 GB storage and 15 GB a month of streaming. Another Cesium page says 5 GB, so assume 5 GB to be safe.
+  - **Steps:**
+    1. My Assets → Add Data.
+    2. Upload the photos or a ZIP of them.
+    3. Choose "Photos (for 3D reconstruction)".
+    4. Tick Gaussian splats as an output (alongside the default mesh).
+    5. Upload.
+    The sample dataset takes about an hour to process.
+  - **Capture rules from Cesium:**
+    - one camera at a fixed focal length, no zooming or lens switching;
+    - move through the space rather than turning in place;
+    - several passes at different heights and distances;
+    - strong overlap between photos;
+    - no motion blur;
+    - as few people, cars and wind-blown leaves as possible.
+  - **Two things are not verified yet; check both before relying on this:**
+    1. whether this game's 3D Tiles renderer (`vendor/tiles.js`) can draw `KHR_gaussian_splatting` tiles;
+    2. whether ion lets you download the splats as PLY or SPZ for Spark.
+  - **The token:** a new ion asset means Jude must add that asset ID to the token's scope himself in Cesium ion. Keep the Allowed URL restriction exactly as it is.
+  - Never upgrade to a paid plan.
 
 ### 0.5 Make the meshes as real as possible too
 
