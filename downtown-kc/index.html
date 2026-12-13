@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#172b32"><title>Downtown KC · City Walk</title><link rel="stylesheet" href="./style.css"></head><body>
+<canvas id="view" aria-label="Third-person view of downtown Kansas City"></canvas>
+<header><div class="mark" aria-hidden="true">KC</div><div><div class="label">MISSOURI</div><h1>Downtown KC</h1></div></header>
+<aside id="map"><div><span>STREET MAP</span><b>N ↑</b></div><canvas id="mini" width="300" height="200" aria-label="North-up neighborhood map with player position"></canvas></aside>
+<div id="prompt"><button id="start" disabled>Loading city…</button><small id="hint" aria-live="polite"></small></div>
+<div class="keys"><span><kbd>W A S D</kbd> Move</span><span><kbd>SHIFT</kbd> Run</span><span><kbd>SPACE</kbd> Jump</span><span><kbd>ESC</kbd> Release mouse</span></div>
+<div id="touch"><div id="stick" aria-label="Movement joystick"><i></i></div><div class="actions"><button id="run">Run</button><button id="jump">Jump</button></div></div>
+<div id="stream-status" role="status">Connecting to live imagery…</div><footer><span id="google-credits" hidden><img src="./assets/google-maps.svg" alt="Google Maps"><span id="providers"></span></span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></footer>
+<script type="module" src="./game.js"></script></body></html>
