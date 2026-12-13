@@ -65,6 +65,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
   }
   const groups=new Map();
   const triangles=[];
+  const lampSpots=new Map();
   // Photo-based podium rebuilds (assets/podiums_hd.glb) replace these original pieces in the live renderer.
   const HD_REPLACED=new Set(['Three Light - seven-level parking podium','Two Light - seven-level parking podium',
     ...Array.from({length:9},(_,i)=>'Three Light - garage screen '+(i+1))]);
@@ -72,8 +73,20 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
     if(node.name.startsWith('Street and rooftop trees -'))continue;
     if(hybrid && HD_REPLACED.has(node.name))continue;
     const caster=buildings.has(node.name);
+    const lampNode=hybrid && /^Streetlight \d/.test(node.name);
     for (const part of gltf.meshes[node.mesh].primitives) {
       const pos=accessor(part.attributes.POSITION), norm=accessor(part.attributes.NORMAL), idx=accessor(part.indices);
+      if(lampNode){
+        // Ornamental lamp model replaces the plain pole visually; the original triangles stay for collision.
+        let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,y0=1e9;
+        for(let i=0;i<pos.length;i+=3){x0=Math.min(x0,pos[i]);x1=Math.max(x1,pos[i]);y0=Math.min(y0,pos[i+1]);z0=Math.min(z0,pos[i+2]);z1=Math.max(z1,pos[i+2]);}
+        if(!lampSpots.has(node.name))lampSpots.set(node.name,{x:(x0+x1)/2,y:y0,z:(z0+z1)/2});
+        for(let j=0;j<idx.length;j+=3){
+          const points=[idx[j],idx[j+1],idx[j+2]].map(i=>new T.Vector3().fromArray(pos,i*3));
+          triangles.push({name:node.name,points,material:'Streetlight',building:false,collision:true});
+        }
+        continue;
+      }
       const key=hybrid && (caster || pedestrian[node.name] || node.name.startsWith('Plaza ') || node.name==='Concrete sidewalks' || node.name==='Ground') ? node.name+"|"+part.material : 2*part.material+Number(caster);
       if(!groups.has(key))groups.set(key,{name:node.name,material:part.material,caster,p:[],n:[],uv:[],i:[]});
       const group=groups.get(key),offset=group.p.length/3;
@@ -210,6 +223,26 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
         }
       }
     }catch(error){console.warn('Detailed podiums unavailable:',error);}
+  }
+  if(hybrid&&lampSpots.size){
+    try{
+      const {GLTFLoader}=await import('./vendor/addons/loaders/GLTFLoader.js');
+      const lamp=await new GLTFLoader().loadAsync('./assets/lamp_hd.glb');lamp.scene.updateMatrixWorld(true);
+      const spots=[...lampSpots.values()];
+      // Power & Light district (Baltimore to Grand, 12th to Truman) lamps carry the red district banners.
+      const inDistrict=p=>p.x>-300&&p.x<5&&p.z>-110&&p.z<262;
+      const yawGrid=-.055,M=new T.Matrix4(),Q=new T.Quaternion(),S=new T.Vector3(1,1,1),P=new T.Vector3(),Y=new T.Vector3(0,1,0);
+      lamp.scene.traverse(o=>{
+        if(!o.isMesh)return;
+        const banner=/banner/.test(o.name),list=banner?spots.filter(inDistrict):spots;
+        const g=o.geometry.clone().applyMatrix4(o.matrixWorld),m=o.material;
+        const inst=new T.InstancedMesh(g,m,list.length);inst.name='Ornamental streetlights '+o.name;
+        list.forEach((p,i)=>{const turn=((Math.round(p.x*7+p.z*3)%2)+2)%2?Math.PI/2:0;Q.setFromAxisAngle(Y,yawGrid+turn);
+          M.compose(P.set(p.x,p.y,p.z),Q,S);inst.setMatrixAt(i,M);});
+        inst.castShadow=!/glow/.test(o.name);inst.receiveShadow=true;radial(m,'fixture');
+        scene.add(inst);meshes.push(inst);
+      });
+    }catch(error){console.warn('Ornamental streetlights unavailable:',error);}
   }
   const streets=installDistrict(scene,district,triangles,decodeImages);
   if(hybrid)for(const o of streets){
