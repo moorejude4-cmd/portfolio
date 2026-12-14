@@ -192,6 +192,27 @@ The Power & Light District, roughly 12th St to Truman Rd and Baltimore to Grand,
 
 ## 5. Backlog, in order
 
+### R1 progress, December 13, 2026
+
+The repeatable material pipeline in `tools/photo_facade.py` has five recipes in
+`tools/photo-recipes/`. Four credited Mapillary images supply the Main-facing
+rectangular window treatments on the Midland and Mainstreet, plus the pale masonry surrounding Mainstreet’s windows. Each recipe records
+its exact pixel coordinates and the resolution used. Download the 2048-pixel
+Mapillary thumbnail for each ID (smaller originals retain their native
+resolution), name it after its ID, and keep the token outside the game folder.
+Install OpenCV and NumPy, and put the Basis Universal CLI on PATH. Rebuild with
+`python tools/photo_facade.py tools/photo-recipes/midland.json PHOTOS assets/photo-facades/midland`,
+then repeat with `mainstreet` and `mainstreet-masonry`. Adding `--token-file /private/path/to/token` retrieves the matching originals into PHOTOS, which should also be outside the game folder. Approximate normal and roughness maps and the
+glass masks are authored from color and manually marked material regions.
+
+The window studies cover 16 Midland and 34 Mainstreet existing rectangular
+panes. On Mainstreet, the Main-facing perforated wall from 4 to 14 m also uses a sampled, daylight-corrected masonry texture. Other sides retain their prior materials. These captures are oblique. The Midland's central arched window and the Mainstreet rotunda's garland band now use two additional Commons photographs. The Midland texture spans the curved cap and the pane below. The Mainstreet band repeats one photographed relief around the rotunda. The number of repeats is approximate. Download the originals linked in CREDITS.md into PHOTOS with their original filenames and run the same build command for `midland-arch` and `mainstreet-garland` without the Mapillary token option. Review screenshots are in `tools/review/r1/Theater-details.jpg`.
+
+R1 still needs the entrance doors and remaining stone ornament. The Midland reference shows construction screening at sidewalk level and the Mainstreet reference has pedestrians in front of the entrance. A clear ground-level reference is needed for each door assembly. R1 is
+partial. Continue with those surfaces before extending the work to another
+block. The color-grade and WebGPU work are subsequent tasks.
+
+
 Each task lists the goal, how to do it, and how to know it's done. Do them one at a time, verify, rebuild the ZIP.
 
 ### A. Finish getting the district accurate (do first, cheapest wins)

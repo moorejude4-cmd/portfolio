@@ -1,0 +1,42 @@
+{
+  "metres": [
+    1.56,
+    1.5
+  ],
+  "pixels_per_metre": 50,
+  "views": [
+    {
+      "file": "AMCMainStreetFront.jpg",
+      "source_size": [
+        768,
+        1024
+      ],
+      "corners": [
+        [
+          335,
+          410
+        ],
+        [
+          380,
+          409
+        ],
+        [
+          380,
+          446
+        ],
+        [
+          335,
+          447
+        ]
+      ],
+      "photographer": "Ed Roberts",
+      "url": "https://commons.wikimedia.org/wiki/File:AMCMainStreetFront.jpg",
+      "lit_reference": [
+        580,
+        512,
+        584,
+        516
+      ]
+    }
+  ]
+}

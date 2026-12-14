@@ -1,0 +1,123 @@
+// Main Street upper-window studies. Source photos, crop coordinates and authors
+// are in tools/photo-recipes/{mainstreet,midland}.json and CREDITS.md.
+import * as T from './vendor/three.module.js';
+import {radial} from './hybrid.js';
+
+// BlueGold73, MidlandTheaterFront.jpg (Commons). The Main Street arch shares
+// a mesh with the 13th Street windows. Project only its east-facing front skin.
+export function collectMidlandArch(batch, geometry, owner) {
+  const pos = geometry.attributes.position, indices = geometry.index;
+  const count = indices ? indices.count : pos.count;
+  const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
+  const edge = new T.Vector3(), normal = new T.Vector3();
+  // South jamb and horizontal tangent from build_mid.py's eight-metre pane.
+  const sx = -198.747177, sz = -29.546696, tx = .0579013, tz = -.9983223;
+  batch.owner = owner;
+  for (let i=0; i<count; i+=3) {
+    [a,b,c].forEach((v,k) => v.fromBufferAttribute(pos, indices ? indices.getX(i+k) : i+k));
+    normal.subVectors(b,a).cross(edge.subVectors(c,a)).normalize();
+    if (normal.x < .99 || Math.max(a.z,b.z,c.z) > sz+.1) continue;
+    for (const v of [a,b,c]) {
+      const u = ((v.x-sx)*tx+(v.z-sz)*tz)/8;
+      // The photographed spring line sits one quarter of the way down.
+      const y = v.y >= 17 ? (21-v.y)*.25/4 : .25+(17-v.y)*.75/10.4;
+      // The curved cap sits 5 cm forward of the rectangular pane in the GLB.
+      // Project both onto one plane to keep the bars continuous at the join.
+      batch.vertices.push(sx+u*8*tx+.054*(-tz),v.y,sz+u*8*tz+.054*tx);
+      batch.uv.push(u,y);
+    }
+  }
+}
+
+// Ed Roberts, AMCMainStreetFront.jpg (Commons). The photographed garland
+// runs around the curved rotunda band built by build_mst.py at 14–15.5 m.
+export function collectRotundaGarland(batch, geometry, owner) {
+  const pos = geometry.attributes.position, normals = geometry.attributes.normal, index = geometry.index;
+  const centerX = -214.79, centerZ = 171.96, radius = 7.96;
+  const sides = index ? index.count : pos.count;
+  batch.owner = owner;
+  for (let i=0; i<sides; i+=3) {
+    const ids = [i,i+1,i+2].map(j=>index ? index.getX(j) : j);
+    if (Math.abs(normals.getY(ids[0])) > .05) continue;
+    const offsets = ids.map(j=>[pos.getX(j)-centerX, pos.getZ(j)-centerZ]);
+    if (offsets.some(([x,z])=>Math.abs(Math.hypot(x,z)-radius)>.015)) continue;
+    const start = Math.atan2(offsets[0][1], offsets[0][0]);
+    offsets.forEach(([x,z],k)=>{
+      const y = pos.getY(ids[k]), a = Math.atan2(z,x);
+      const angle = a + 2*Math.PI*Math.round((start-a)/(2*Math.PI));
+      batch.vertices.push(centerX+x*1.0005,y,centerZ+z*1.0005);
+      batch.uv.push(-angle*32/(2*Math.PI),(15.5-y)/1.5);
+    });
+  }
+}
+
+export function collectWindowFaces(batch, geometry, owner, midland) {
+  const pos = geometry.attributes.position;
+  const indices = geometry.index;
+  const count = indices ? indices.count : pos.count;
+  const points = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
+  const ab = new T.Vector3(), ac = new T.Vector3();
+  for (let i = 0; i < count; i += 3) {
+    points.forEach((point, k) => point.fromBufferAttribute(pos, indices ? indices.getX(i+k) : i+k));
+    const [a,b,c] = points;
+    const normal = ab.subVectors(b,a).cross(ac.subVectors(c,a)).normalize();
+    if (normal.x < .97) continue;
+    const zs = points.map(p => p.z), ys = points.map(p => p.y);
+    const top = Math.max(...ys), south = Math.max(...zs);
+    const width = south - Math.min(...zs), height = top - Math.min(...ys);
+    if (Math.abs(width - (midland ? 1.7 : 1.2)) > .03 ||
+        Math.abs(height - (midland ? 2.3 : 2.1)) > .03) continue;
+    batch.owner = owner;
+    // The Midland boxes have inward-facing normals on the outer surface.
+    const offset = midland ? .045 : .003;
+    for (const p of points) {
+      batch.vertices.push(p.x + normal.x*offset, p.y, p.z + normal.z*offset);
+      batch.uv.push((south-p.z)/width, (top-p.y)/height);
+    }
+  }
+}
+
+// Restrict this sample to the existing perforated wall between 4 m and 14 m.
+export function collectMainstreetMasonry(batch, geometry, owner) {
+  const pos = geometry.attributes.position, normals = geometry.attributes.normal;
+  batch.owner = owner;
+  for (let i = 0; i < pos.count; i += 3) {
+    const nx = normals.getX(i), nz = normals.getZ(i);
+    if (nx < .97) continue;
+    for (let j = i; j < i + 3; j++) {
+      const x = pos.getX(j), y = pos.getY(j), z = pos.getZ(j);
+      batch.vertices.push(x + nx*.003, y, z + nz*.003);
+      batch.uv.push((nz*x - nx*z)/.72, -y/.98);
+    }
+  }
+}
+
+export async function installWindowPhotos(renderer, batches) {
+  const {KTX2Loader} = await import('./vendor/tiles.js');
+  const loader = new KTX2Loader().setTranscoderPath('./vendor/basis/').setWorkerLimit(1).detectSupport(renderer);
+  try {
+    for (const [name, batch] of Object.entries(batches)) {
+      if (!batch.vertices.length) continue;
+      const [map,normalMap,roughnessMap] = await Promise.all(
+        ['albedo','normal','roughness'].map(k => loader.loadAsync('./assets/photo-facades/'+name+'/'+k+'.ktx2')));
+      const masonry = name === 'mainstreet-masonry';
+      if (masonry || name === 'mainstreet-garland') for (const texture of [map,normalMap,roughnessMap]) {
+        texture.wrapS = texture.wrapT = T.RepeatWrapping;
+      }
+      map.colorSpace = T.SRGBColorSpace;
+      const material = new T.MeshStandardMaterial({map,normalMap,roughnessMap,roughness:1,
+        normalScale:new T.Vector2(.3,-.3),polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+      radial(material,'fixture');
+      const geom = new T.BufferGeometry();
+      geom.setAttribute('position', new T.Float32BufferAttribute(batch.vertices,3));
+      geom.setAttribute('uv', new T.Float32BufferAttribute(batch.uv,2));
+      geom.computeVertexNormals();
+      const mesh = new T.Mesh(geom,material);
+      const labels = {'mainstreet-garland':'Mainstreet rotunda garland',
+        'midland-arch':'Midland arched window tracery','mainstreet-masonry':'Mainstreet Main-facing masonry'};
+      mesh.name = labels[name] || name + ' Main Street photo windows';
+      mesh.receiveShadow = true;
+      batch.owner.add(mesh);
+    }
+  } finally { loader.dispose(); }
+}

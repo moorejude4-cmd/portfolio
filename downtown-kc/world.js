@@ -1,3 +1,4 @@
+import {collectRotundaGarland,collectMidlandArch,collectWindowFaces,collectMainstreetMasonry,installWindowPhotos} from './photo-windows.js';
 import {alignBrickFaces} from './facade-uv.js';
 // Static glTF 2.0 reader for this project's indexed GLB with embedded image textures.
 // Grouping by material saves draw calls while preserving source names in collision data.
@@ -9,7 +10,8 @@ import {radial} from './hybrid.js';
 import {gridToLocal} from './geo-frame.js';
 import {installDistrict} from './district.js';
 
-export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
+export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=null}={}) {
+  const photoFaces = {mainstreet:{vertices:[],uv:[]},midland:{vertices:[],uv:[]},'mainstreet-masonry':{vertices:[],uv:[]},'midland-arch':{vertices:[],uv:[]},'mainstreet-garland':{vertices:[],uv:[]}};
   let bytes;
   if (typeof DecompressionStream !== 'undefined') {
     try {
@@ -202,6 +204,10 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
         const packed=new Uint16Array(windows,offset,count*3),pos=new Float32Array(packed.length);
         for(let i=0;i<pos.length;i++)pos[i]=packed[i]*.01+origin[i%3];
         const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.computeVertexNormals();
+        if(renderer && group.name==='1400 Main Street' && (role==='pane'||role==='warm'))
+          collectWindowFaces(photoFaces.mainstreet,g,owner,false);
+        if(renderer && group.name==='1400 Main Street' && role==='body')
+          collectMainstreetMasonry(photoFaces['mainstreet-masonry'],g,owner);
         let surface=kind;
         if(role==='pane')surface=kind==='heritage'?'heritagePane':'pane';
         else if(role==='warm')surface='warmPane';
@@ -246,6 +252,12 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
         const mesh=new T.Mesh(g,m);mesh.name=label;mesh.receiveShadow=true;
         mesh.castShadow=!/interior|soffit|sign|blade|garage/.test(label);
         (plan[building]?parent(building):scene).add(mesh);meshes.push(mesh);
+        if(renderer && label==='HD 1400 Main Street - frieze')
+          collectRotundaGarland(photoFaces['mainstreet-garland'],g,mesh.parent);
+        if(renderer && label==='HD Midland Theatre - glass')
+          collectMidlandArch(photoFaces['midland-arch'],g,mesh.parent);
+        if(renderer && label==='HD Midland Theatre - dark glass')
+          collectWindowFaces(photoFaces.midland,g,mesh.parent,true);
         if(/canopy|soffit|interior|sign|blade|garage|rod|pylon/.test(label))continue;
         const pos=g.attributes.position,idx=g.index;const pts=[];
         for(let i=0;i<pos.count;i++)pts.push(new T.Vector3().fromBufferAttribute(pos,i));
@@ -364,6 +376,10 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false}={}) {
         }
       });
     }catch(error){console.warn('Ornamental streetlights unavailable:',error);}
+  }
+  if(renderer && hybrid){
+    try { await installWindowPhotos(renderer,photoFaces); }
+    catch(error){ console.warn('Photo windows unavailable:',error); }
   }
   const streets=installDistrict(scene,district,triangles,decodeImages);
   if(hybrid)for(const o of streets){

@@ -41,7 +41,7 @@ async function main(){
   Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:220});
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.02;sun.shadow.bias=-.0005;scene.add(sun,sun.target);
   const localCity=new T.Group();scene.add(localCity);
-  const [city,footprints]=await Promise.all([loadWorld(localCity,{hybrid:true}),fetch('./assets/spawn-footprints.json').then(r=>r.json()),gl?installEnvironment(renderer,scene):null]);
+  const [city,footprints]=await Promise.all([loadWorld(localCity,{hybrid:true,renderer:gl ? renderer : null}),fetch('./assets/spawn-footprints.json').then(r=>r.json()),gl?installEnvironment(renderer,scene):null]);
   const updateStreetLevel=await streetLevel(localCity);
   const {triangles,meshes}=city;
   alignCity(localCity,triangles);
