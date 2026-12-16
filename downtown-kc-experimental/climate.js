@@ -1,0 +1,92 @@
+import {wear} from './reflections.js';
+import * as T from './vendor/three.module.js';
+import {options} from './options.js';
+import {seeded} from './district-materials.js';
+export const wet={value:options.weather==='rain'?1:0},clock={value:0},panorama={value:null};
+export function skyShader(sun){
+  return new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{sun:{value:sun},wet,panorama},
+    vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}',
+    fragmentShader:`uniform sampler2D panorama;uniform vec3 sun;uniform float wet;varying vec3 dir;
+    void main(){
+      vec3 d=normalize(dir);
+      vec2 uv=vec2(atan(d.z,d.x)*.15915494+.5,asin(d.y)*.31830989+.5);
+      vec3 hdr=min(texture2D(panorama,uv).rgb,vec3(14.));
+      float mu=dot(d,sun),air=1./max(.13,d.y+.13);
+      vec3 ray=(1.-exp(-air*vec3(.038,.084,.17)))*(.4+.4*mu*mu);
+      float mie=.005/pow(max(.06,1.64-1.6*mu),1.5);
+      vec3 col=hdr*1.54+ray+vec3(1.,.78,.53)*mie;
+      vec3 cloud=vec3(.57,.65,.73)*(.47+min(1.,dot(hdr,vec3(.24,.65,.11))));
+      col=mix(col,cloud,wet);
+      gl_FragColor=vec4(col,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`});
+}
+// Continuous transition between broken clouds and a short rain shower.
+export function climate(scene,sun,camera){
+  const hemi=scene.children.find(o=>o.isHemisphereLight);
+  const rain=new T.BufferGeometry(),count=options.low?380:1350,points=new Float32Array(count*6),rng=seeded(2904);
+  const data=Float32Array.from({length:count*4},()=>rng());
+  rain.setAttribute('position',new T.BufferAttribute(points,3).setUsage(T.DynamicDrawUsage));
+  const lines=new T.LineSegments(rain,new T.LineBasicMaterial({color:0xcad8e0,transparent:true,depthWrite:false,opacity:.2}));
+  lines.name='Rain';lines.frustumCulled=false;scene.add(lines);
+  const blue=new T.Color(0xb2c7d8),gray=new T.Color(0x8394a1);
+  scene.fog=new T.FogExp2(0xb2c7d8,.0023);
+  return t=>{
+    clock.value=t;
+    const target=options.weather==='passing'?T.MathUtils.smoothstep(-Math.cos(t*.057),-.55,.48):+(options.weather==='rain');
+    wet.value+=T.MathUtils.clamp(target-wet.value,-.016,.016);
+    const w=wet.value;
+    sun.intensity=2.61-2.36*w;hemi.intensity=.46+.31*w;
+    scene.environmentIntensity=.84-.27*w;
+    scene.fog.density=.0025+.0035*w;scene.fog.color.copy(blue).lerp(gray,w);
+    const c=camera.position;
+    const roof=c.x>38&&c.x<65&&c.z>-28&&c.z<21;
+    lines.visible=w>.03&&!roof;
+    if(!lines.visible)return;
+    lines.material.opacity=.22*w;
+    for(let i=0,j=0;i<count;i++,j+=6){
+      const k=4*i,h=(data[k+1]*16-t*(11+data[k+3]*4))%16;
+      points[j]=c.x+(data[k]-.5)*24-.096*h;points[j+1]=c.y+10+h;points[j+2]=c.z+(data[k+2]-.5)*24;
+      points[j+3]=points[j]+.024;points[j+4]=points[j+1]-.22;points[j+5]=points[j+2]+.009;
+    }
+    rain.attributes.position.needsUpdate=true;
+  };
+}
+// Independent low-frequency patches over the existing, licensed metre-scale scans.
+export function treatments(city){
+  const seen=new Set();
+  city.traverse(o=>{
+    const m=o.material;if(!m||seen.has(m)||Array.isArray(m)||o.name.startsWith('HD '))return;
+    seen.add(m);
+    const id=m.userData.finish;
+    if(o.name.startsWith('Ginkgo leaf'))m.color.set(0x94ac92);
+    if(o.name.includes('lamp_glow'))m.emissiveIntensity=1.26;
+    if(id==='asphalt'){m.color.set(0xbdbab5);m.normalScale.setScalar(.78);}
+    if(id==='pavement'){m.color.set(0xbeb7ae);m.normalScale.setScalar(.61);}
+    if(id==='metal'){m.roughness=.34;m.metalness=.72;}
+    if(['glass','pane','green','heritagePane','warmPane'].includes(id)){m.roughness=.17;m.envMapIntensity=1.08;}
+    if(!['asphalt','pavement','concrete','brick','heritage','historic','district','dark'].includes(id)&&
+       !['District brick intersections','District band'].includes(o.name))return;
+    const ground=['asphalt','pavement','concrete'].includes(id)||o.name.startsWith('District ');
+    m.userData.weatherSurface=ground?'road':'masonry';
+    const previous=m.onBeforeCompile.bind(m),key=m.customProgramCacheKey();
+    m.customProgramCacheKey=()=>key+'-weather-'+ground;
+    m.onBeforeCompile=(s,r)=>{
+      previous(s,r);s.uniforms.wet=wet;s.uniforms.sSeconds=clock;s.uniforms.wear={value:wear};
+      s.vertexShader='varying vec3 site;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsite=position;');
+      s.fragmentShader='uniform sampler2D wear;varying vec3 site; uniform float wet;uniform float sSeconds;\n'+s.fragmentShader
+        .replace('#include <color_fragment>',`#include <color_fragment>
+        vec2 qKC=site.xz+site.y*vec2(.4,.62);
+        float stainKC=sin(dot(qKC,vec2(.71,1.34))+.6*sin(qKC.y*3.3))*sin(qKC.y*.86+sin(qKC.x*2.11))*.5+.5;
+        float poolKC=smoothstep(.38,.74,stainKC);
+        float waterKC=wet*smoothstep(0.,1.5,max(abs(site.x+49.)-13.,abs(site.z-101.)-24.));
+        ${id==='asphalt'?'diffuseColor.rgb*=.29+texture2D(wear,site.xz*.1333).r*.94;':''}
+        diffuseColor.rgb*=(.77+.25*stainKC)*(1.-waterKC*${ground?'.42':'.13'});`)
+        .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+        roughnessFactor=mix(roughnessFactor,.105,waterKC*${ground?'(.49+.47*poolKC)':'.17'});`)
+        .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+        ${ground?'vec2 rippleKC=vec2(texture2D(wear,site.xz*.27+sSeconds*.026).r,texture2D(wear,site.zx*.19-sSeconds*.013).r)-.7;normal=normalize(normal+waterKC*.042*vec3(rippleKC.x,0.,rippleKC.y));':''}`);
+    };
+  });
+}

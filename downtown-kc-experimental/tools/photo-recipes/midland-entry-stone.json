@@ -1,0 +1,38 @@
+{
+  "metres": [
+    0.58,
+    1.26
+  ],
+  "pixels_per_metre": 75,
+  "views": [
+    {
+      "file": "2792612610991675.jpg",
+      "source_size": [
+        1280,
+        720
+      ],
+      "corners": [
+        [
+          1226,
+          188
+        ],
+        [
+          1271,
+          185
+        ],
+        [
+          1271,
+          276
+        ],
+        [
+          1226,
+          273
+        ]
+      ],
+      "photographer": "aqua07",
+      "url": "https://www.mapillary.com/app/?pKey=2792612610991675"
+    }
+  ],
+  "glass": [],
+  "canopy_exposure_ev": 2.45
+}

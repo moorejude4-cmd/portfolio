@@ -1,0 +1,165 @@
+import * as T from './vendor/three.module.js';
+import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
+import {districtMaterials,seeded} from './district-materials.js';
+
+const up=new T.Vector3(0,1,0),unit=new T.Vector3(1,1,1);
+function matrix(x,y,z,yaw=0,sx=1,sy=sx,sz=sx){
+  return new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromAxisAngle(up,yaw),new T.Vector3(sx,sy,sz));
+}
+function beam(a,b,r1,r2,sides=7){
+  const dir=b.clone().sub(a),g=new T.CylinderGeometry(r2,r1,dir.length(),sides);
+  return g.applyMatrix4(new T.Matrix4().compose(a.clone().lerp(b,.5),new T.Quaternion().setFromUnitVectors(up,dir.normalize()),unit));
+}
+function ginkgo(){
+  const rng=seeded(398),wood=[],cards=[];
+  const vec=(x,y,z)=>new T.Vector3(x,y,z);
+  wood.push(beam(vec(0,0,0),vec(.04,5.9,0),.14,.044,8));
+  for(let i=0;i<7;i++){
+    const a=i*2.4,r=.58+rng()*.38,h=2.1+i*.42,end=vec(r*Math.cos(a),h+1.46,r*Math.sin(a));
+    wood.push(beam(vec(.025,h,0),end,.068,.019));
+  }
+  for(let i=0;i<24;i++){
+    const v=(i+.5)/24,a=i*2.4+rng()*.28,r=(.42+rng()*.63)*Math.pow(Math.sin(Math.PI*v),.62);
+    const x=r*Math.cos(a),z=r*Math.sin(a),y=3.12+v*3.65,w=1.15+.8*Math.sin(Math.PI*v);
+    for(const turn of [0,Math.PI/2]){
+      const card=new T.PlaneGeometry(w,1.8+rng()*.32);
+      card.rotateX((rng()-.5)*.75);card.rotateZ((rng()-.5)*.55);
+      card.rotateY(a+turn);card.translate(x,y,z);cards.push(card);
+    }
+  }
+  return [mergeGeometries(wood),mergeGeometries(cards)];
+}
+function geometry(pos,index,uv){
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();return g;
+}
+export function installDistrict(scene,data,triangles,drawMaps){
+  const m=districtMaterials(drawMaps),rand=seeded(1492),batches=new Map(),meshes=[];
+  const box=new T.BoxGeometry(),shrub=new T.IcosahedronGeometry(1,0),[wood,leaves]=ginkgo();
+  // The software path also uses indexed geometry.
+  if(!shrub.index)shrub.setIndex(Array.from({length:shrub.attributes.position.count},(_,i)=>i));
+  function mesh(g,mat,name,shadow=false){
+    const o=new T.Mesh(g,mat);o.name=name;o.castShadow=shadow;o.receiveShadow=true;scene.add(o);meshes.push(o);return o;
+  }
+  function instance(key,g,mat,M,color=null,shadow=false){
+    const e=M.elements,cell=Math.floor(e[12]/80)+','+Math.floor(e[14]/80);
+    const id=key+' '+cell;
+    if(!batches.has(id))batches.set(id,{g,mat,transforms:[],colors:[],shadow});
+    const batch=batches.get(id);batch.transforms.push(M);batch.colors.push(color);
+  }
+  function boxAt(key,mat,x,y,z,w,h,d,a=0){instance(key,box,mat,matrix(x,y,z,a,w,h,d));}
+  function triangle(name,pts,material){triangles.push({name,points:pts,material,collision:true});}
+  function collider(name,M){
+    const v=[];for(const y of [-.5,.5])for(const [x,z] of [[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]])v.push(new T.Vector3(x,y,z).applyMatrix4(M));
+    for(const [a,b,c] of [[4,6,5],[4,7,6],[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]])triangle(name,[v[a],v[b],v[c]],'District fixture');
+  }
+  for(const [label,[pts,idx]] of Object.entries(data.surfaces)){
+    const y=label==='asphalt'?.064:.224;
+    const tile=label==='concrete'?1.5:label==='band'?1.68:2;
+    const pos=[],uv=[],v=[];
+    for(const [x,z] of pts){pos.push(x,y,z);uv.push(x/tile,-z/tile);v.push(new T.Vector3(x,y,z));}
+    mesh(geometry(pos,idx,uv),m[label],'District '+label);
+    for(let j=0;j<idx.length;j+=3)triangle('District '+label,[v[idx[j]],v[idx[j+1]],v[idx[j+2]]],label==='asphalt'?'Asphalt':'Sidewalks material');
+  }
+  const walls=[],indices=[],uv=[];
+  for(const [x,z,X,Z] of data.curbFaces){
+    const off=walls.length/3;walls.push(x,.064,z,x,.224,z,X,.224,Z,X,.064,Z);indices.push(off,off+1,off+2,off,off+2,off+3);uv.push(0,0,0,1,1,1,1,0);
+  }
+  m.curb.side=T.DoubleSide;mesh(geometry(walls,indices,uv),m.curb,'District curb face');
+  const tub=mergeGeometries([
+    new T.BoxGeometry(1.8,.45,.028).translate(0,.225,.586),new T.BoxGeometry(1.8,.45,.028).translate(0,.225,-.586),
+    new T.BoxGeometry(.028,.45,1.15).translate(.886,.225,0),new T.BoxGeometry(.028,.45,1.15).translate(-.886,.225,0)
+  ]);
+  function planter(x,y,z,a){
+    instance('Perforated aluminum planters',tub,m.bronze,matrix(x,y,z,a));
+    boxAt('Planter soil',m.soil,x,y+.29,z,1.735,.13,1.135,a);
+    const base=matrix(x,y,z,a);
+    for(const [u,v] of [[-.54,-.22],[.49,.16],[.18,-.29],[-.27,.25]]){
+      const pt=new T.Vector3(u,.42,v).applyMatrix4(base);
+      instance('Shrubs',shrub,m.shrub,matrix(pt.x,pt.y,pt.z,rand()*6.28,.33,.18+rand()*.12,.26),new T.Color().setRGB(.78+rand()*.2,.82+rand()*.16,.75));
+    }
+    collider('District planter',matrix(x,y+.225,z,a,1.8,.45,1.2));
+  }
+  function tree(x,y,z,a){
+    planter(x,y,z,a);const s=.85+rand()*.30,M=matrix(x,y+.35,z,rand()*Math.PI*2,s);
+    instance('Ginkgo trunks and branches',wood,m.bark,M,null,true);
+    instance('Ginkgo leaf clusters',leaves,m.leaf,M,new T.Color().setRGB(.84+rand()*.16,.88+rand()*.12,.74+rand()*.19),true);
+    collider('Ginkgo trunk',matrix(x,y+2.8*s,z,0,.23*s,5.6*s,.23*s));
+  }
+  for(const [x,z,a] of data.trees)tree(x,.224,z,a);
+  for(const [x,z,y] of data.otherTrees)tree(x,y,z,0);
+  for(const [x,z,a] of data.barriers)planter(x,.065,z,a);
+  for(const [x,z,a] of data.parking){
+    const M=matrix(x,0,z,a);
+    for(const u of [-3.08,3.08]){
+      for(const side of [-1,1]){
+        const pt=new T.Vector3(u,.082,side*.74).applyMatrix4(M);
+        boxAt('Parking bay marks',m.paint,pt.x,pt.y,pt.z,.075,.006,.51,a);
+        const arm=new T.Vector3(u-Math.sign(u)*.24,.082,side*.96).applyMatrix4(M);
+        boxAt('Parking bay marks',m.paint,arm.x,arm.y,arm.z,.49,.006,.07,a);
+      }
+    }
+  }
+  // Buildings rebuilt in HD with their own ground floors (assets/*_hd.glb) keep their real base, not generic glazing.
+  const HD_GROUND=[[-285,-247.5,106,151.5],[-283,-199,12,104],[-342,-293,10,104]]; // Hilton President stone ground floor; 1300 Main block and P&L Apartments (block1300_hd.glb, plapts_hd.glb)
+  // The raised Chipotle glazing replaces the four display bays facing 14th
+  // and the first Walnut bay. Their old entrance canopies would cut the glass.
+  const chipotlePatio=scene.getObjectByName('HD Building 195846019 - Chipotle glass');
+  for(const [x,z,a,w,nx,nz,door] of data.fronts){
+    if(chipotlePatio && x>=-126 && x<=-111.5 && z>=153.5 && z<=156.1)continue;
+    if(HD_GROUND.some(([x0,x1,z0,z1])=>x>x0&&x<x1&&z>z0&&z<z1))continue;
+    const base=.224,h=3.32,px=x+.06*nx,pz=z+.06*nz;
+    boxAt('Storefront glass',m.shop,x,base+h/2,z,w,h,.065,a);
+    for(const u of [-w/2,0,w/2])boxAt('Storefront mullions',m.frame,px+Math.cos(a)*u,base+h/2,pz-Math.sin(a)*u,.065,h+.06,.085,a);
+    for(const y of [.12,2.35,h])boxAt('Storefront rails',m.frame,px,base+y,pz,w,.082,.085,a);
+    if(door){
+      boxAt('Storefront entrance canopy',m.frame,x+nx*.69,3.03,z+nz*.69,w*.8,.105,1.37,a);
+      boxAt('Entrance pull',m.white,px+nx*.07+.14*Math.cos(a),1.36,pz+nz*.07-.14*Math.sin(a),.035,.48,.045,a);
+    }
+  }
+  // 14th & Main SE: the real thing is the silver kiosk in street_details_hd.glb (Mapillary 2019), not a lantern tower.
+  const TOWERS_REMOVED=[[-188,169]];
+  for(const [x,z] of data.towers){
+    if(TOWERS_REMOVED.some(([a,b])=>Math.hypot(x-a,z-b)<3))continue;
+    boxAt('Corner tower plinth',m.frame,x,1.95,z,.94,3.46,.94);
+    boxAt('Corner tower shaft',m.frame,x,6.97,z,.63,6.58,.63);
+    boxAt('Corner tower lantern',m.lantern,x,12.67,z,.83,4.82,.83);
+    for(const dx of [-.43,.43])for(const dz of [-.43,.43])boxAt('Lantern uprights',m.frame,x+dx,12.67,z+dz,.046,4.9,.046);
+    for(const y of [10.26,12.67,15.08])boxAt('Lantern rings',m.frame,x,y,z,.91,.058,.91);
+    collider('Corner tower',matrix(x,7.65,z,0,.94,15,.94));
+  }
+  // Cross sections are sampled from the polygon of the named Kansas City Live! venue.
+  const positions=[],ix=[],tex=[],steel=[],rows=[];
+  for(const [left,right,z] of data.stations){
+    const row=[];
+    for(let j=0;j<=18;j++){
+      const f=j/18,p=new T.Vector3(left+(right-left)*f,11.7+3.4*Math.sin(Math.PI*f),z);
+      row.push(p);positions.push(p.x,p.y,p.z);tex.push(f,z/50);
+      if(rows.length&&j){
+        const i=positions.length/3-1;ix.push(i-20,i,i-19,i-20,i-1,i);
+      }
+    }rows.push(row);
+  }
+  rows.forEach((row,r)=>{
+    if(r%2===0||r===rows.length-1){
+      for(let j=1;j<row.length;j++)steel.push(beam(row[j-1],row[j],.105,.105));
+      for(const p of [row[0],row.at(-1)]){
+        steel.push(beam(new T.Vector3(p.x,.20,p.z),p,.13,.10));
+        collider('Canopy column',matrix(p.x,5.95,p.z,0,.25,11.5,.25));
+      }
+    }
+    if(r)for(const j of [0,9,18])steel.push(beam(rows[r-1][j],row[j],.08,.08));
+  });
+  mesh(geometry(positions,ix,tex),m.etfe,'KC Live! ETFE canopy',true);
+  mesh(mergeGeometries(steel),m.white,'KC Live! steel arches',true);
+  const start=rows[0][0],end=rows.at(-1)[0],dx=end.x-start.x,dz=end.z-start.z,a=Math.atan2(-dz,dx);
+  const ribbon=mesh(new T.BoxGeometry(Math.hypot(dx,dz),.64,.20),m.led,'KC Live! LED ribbon');
+  ribbon.position.set((end.x+start.x)/2+.25,8.65,(end.z+start.z)/2);ribbon.rotation.y=a;
+  m.led.map?.repeat.set(18,1);
+  for(const [name,b] of batches){
+    const obj=new T.InstancedMesh(b.g,b.mat,b.transforms.length);obj.name=name;obj.receiveShadow=true;obj.castShadow=b.shadow;
+    b.transforms.forEach((M,i)=>{obj.setMatrixAt(i,M);if(b.colors[i])obj.setColorAt(i,b.colors[i]);});
+    obj.computeBoundingSphere();scene.add(obj);meshes.push(obj);
+  }
+  return meshes;
+}
