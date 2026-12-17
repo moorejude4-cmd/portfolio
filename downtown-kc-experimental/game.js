@@ -1,3 +1,7 @@
+import {theaterShading} from './recess.js';
+import {localLights} from './pools.js';
+import {glazing} from './rooms.js';
+import {look as lighting} from './hours.js';
 import {soundscape} from './sound.js';
 import {reflections} from './reflections.js';
 import {streetLife} from './life.js';
@@ -30,14 +34,14 @@ async function main(){
   if(gl&&!gpu)renderer.transmissionResolutionScale=.5;
   renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.toneMapping=T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=.95;
+  renderer.toneMappingExposure=lighting.ev;
   renderer.setPixelRatio(options.ratio);renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
   const scene=new T.Scene();scene.fog=new T.Fog(0xd5e4e8,650,3000);
   const sky=new T.Mesh(new T.SphereGeometry(1300,36,18),gpu?gpu.skyMaterial():skyShader(sunDirection));
   sky.renderOrder=-1000;sky.name="Daytime sky";
-  scene.add(sky,new T.HemisphereLight(0xc5deff,0xa49a90,.6));
-  const sun=new T.DirectionalLight(0xffe5c4,3.12);sun.castShadow=true;sun.shadow.mapSize.setScalar(options.low?768:options.ultra?2048:1536);
+  scene.add(sky,new T.HemisphereLight(lighting.upper,lighting.lower,.6));
+  const sun=new T.DirectionalLight(lighting.sun,3.12);sun.castShadow=true;sun.shadow.mapSize.setScalar(options.low?768:options.ultra?2048:1536);
   Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:220});
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.02;sun.shadow.bias=-.0005;scene.add(sun,sun.target);
   const localCity=new T.Group();scene.add(localCity);
@@ -50,7 +54,8 @@ async function main(){
   const camera=new T.PerspectiveCamera(52,1,.07,2000),ray=new T.Raycaster();
   const weather=gl?climate(scene,sun,camera):null;
   const life=gl?await streetLife(scene,localCity,world):null;
-  if(gl){treatments(localCity);await reflections(localCity,wet);}
+  if(gl){treatments(localCity);await Promise.all([reflections(localCity,wet),theaterShading(localCity)]);glazing(localCity);}
+  const pools=gl?localLights(scene,localCity):null;
   if(gpu){renderer.kcPrepare=gpu.materials(renderer);scene.traverse(renderer.kcPrepare);}
   let updateTiles=null;
   if(gl){
@@ -137,7 +142,7 @@ async function main(){
     if(meter){if(!meterStart)meterStart=now;
       if(++meterFrames && now-meterStart>=2000){meter.textContent=(meterFrames*1000/(now-meterStart)).toFixed(1)+' FPS';meterFrames=0;meterStart=now;}}
 
-    const elapsed=(now-previous)/1000,dt=Math.min(.08,elapsed);
+    const elapsed=Math.max(0,(now-previous)/1000),dt=Math.min(.08,elapsed);
     const oldX=player.x,oldZ=player.z;let simTime=0;
     acc+=dt;previous=now;
     const f=(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0)-stickY;
@@ -162,13 +167,13 @@ async function main(){
     }
     camera.position.copy(chest).addScaledVector(boom,length);camera.lookAt(aim);
     avatar.update(player,player.x-oldX,player.z-oldZ,dt,simTime,length>.55,sprinting);sky.position.copy(camera.position);
-    life?.(camera,now*.001);weather?.(now*.001);
+    life?.(camera,now*.001);weather?.(now*.001);pools?.(camera,now*.001);
     sun.target.position.copy(chest);sun.position.copy(chest).addScaledVector(sunDirection,160);
     if(localCity.userData.arenaGlass)localCity.userData.arenaGlass.emissiveIntensity=.22*(1-T.MathUtils.smoothstep(sun.intensity,0,.65));
     updateShadows?.(now*.001,active&&(!!f||!!r||!player.grounded));
     audio.update(camera,player,Math.hypot(player.x-oldX,player.z-oldZ),wet.value,active&&!panel.open);
     adapt?.(elapsed);
-    updateStreetLevel(player,sun.intensity);updateTiles?.(now,elapsed,player);drawMap();try{if(pipeline)pipeline.render(elapsed);else renderer.render(scene,camera);}catch(e){if(gpu){console.error(e);return retryGL(e);}throw e;}
+    updateStreetLevel(player,sun.intensity,dt);updateTiles?.(now,elapsed,player);drawMap();try{if(pipeline)pipeline.render(elapsed);else renderer.render(scene,camera);}catch(e){if(gpu){console.error(e);return retryGL(e);}throw e;}
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

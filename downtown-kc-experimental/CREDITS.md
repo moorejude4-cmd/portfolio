@@ -80,3 +80,33 @@ Three.js r187 and the bundled addons come from the [Three.js release](https://gi
 The sky and surface scans are the existing Poly Haven CC0 assets listed in assets/textures/CREDITS.txt. The three local reflection panoramas are offline renders of this project's authored meshes with the original photo materials. They omit Google imagery. The panorama images and photo-derived portions of review captures are shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) with the original credits above. The existing asset licenses still apply. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
 The new Blender silhouettes, prop details, surface wear and synthesized sounds are original for this experiment. Main Street post types and approximate locations follow handoff A1, referencing Mapillary 1221521698307744, 490512065427363 and 135293685212742. No image pixels from these three references were incorporated. Hydrant locations are from assets/street-details.json. The crowd arrangement is fictional and draws on the credited historical KC Live courtyard views. No new logos, recordings, external service accounts or paid assets were added.
+
+## Phase 2 • December 15, 2026
+
+The comparison board and offline viewer excerpt five previously supplied reference frames. Cropping and resizing were for comparison. The reference frames retain the licenses and attribution below. The source sheets accompany the ZIP under tools/review/r1 and tools/review/r2.
+
+| View | Original photograph | License |
+| --- | --- | --- |
+| Midland | [cpels23, Mapillary 521383892230940](https://www.mapillary.com/app/?pKey=521383892230940) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Mainstreet | [aqua07, Mapillary 1209723392790411](https://www.mapillary.com/app/?pKey=1209723392790411) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Yard House | [cpels23, Mapillary 4077661635652652](https://www.mapillary.com/app/?pKey=4077661635652652) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| 14th | [lvl5, Mapillary 246861377196014](https://www.mapillary.com/app/?pKey=246861377196014) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| KC Live | [Steam Pipe Trunk Distribution Venue, Power & Light Super Bowl party crowds at noon before the game, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Power_%26_Light_Super_Bowl_party_crowds_at_noon_before_the_game_(50298033597).jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+
+The game captures carry the facade credits above. Their adapted photo content and the comparison sheets are available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Original photo licenses remain applicable. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The street field derives from the game's district and lamp positions. Its simulated wear and light falloff are artistic approximations. The light masks, drawings of window interiors, typographic district banner stand-ins and additional Blender crowd details were made for this project. No Google imagery was captured or included. No new commercial assets or external runtime services were added.
+
+The foreground arm tubes in life.js follow the coordinates and arc in tools/blender/lamp.py, joining the existing decorative pieces. The visibility maps are calculated from the authored Midland and Mainstreet theater geometry. The credited source material and licenses of those works remain unchanged.
+
+## Phase 3 • East 14th Street
+
+The existing lvl5 Mapillary 246861377196014 and 307784887535239 views in the East 14th Street section and the Chipotle terrace reference in the next section informed street composition. The review reproduces the existing R2 board with its credits intact. Its photographic extracts remain CC BY-SA 4.0. No new photographic textures were sampled. The original OpenStreetMap attribution and ODbL terms apply to the supplied inventory. Parking, pedestrians and interior dressing are illustrative. The generic vehicle detail pass uses the project's own build_cars.py shapes. No brands, registrations, live imagery or game assets from another title were added.
+
+## Phase 4 • Main to Walnut
+
+The supplied R2 board in tools/review/r2/14th-Street-comparison.jpg is reproduced with its credits in the external review. The credited lvl5 frames 246861377196014, 307784887535239, 1109030849589092 and 496193674907322 show street composition, northern cladding, south-side glass and the masonry near Walnut. See the direct links and CC BY-SA 4.0 terms above. No new street photos or tile imagery were imported.
+
+The four bay names and anchors come from assets/businesses.json, © OpenStreetMap contributors, ODbL. Raised unbranded names were typeset in DejaVu Serif and DejaVu Sans Bold and converted to mesh outlines. Font files are not distributed. See https://dejavu-fonts.github.io/License.html. Backroom renders, door detailing, seating and lighting are original illustrative artwork built for this project. They are not documentation of the businesses or current occupancy. Existing CC0 Poly Haven textures remain in use under the credits in assets/textures/CREDITS.txt.
+
+## Phase 5A • Main and Walnut
+
+The eastbound mast and litter basket silhouette reference lvl5, Mapillary [246861377196014](https://www.mapillary.com/app/?pKey=246861377196014), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The accompanying reference sheet uses a crop of the supplied 14th Street R2 board under that license. Original procedural geometry, text, pedestrian icons and timing are approximations. The octagonal stop signs reuse the project's own artwork from build_extras.py. Locations use the bundled OpenStreetMap inventory and earlier HD models. No new downloaded texture or tile imagery.

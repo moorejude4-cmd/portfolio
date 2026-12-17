@@ -1,3 +1,4 @@
+import {options} from './options.js';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {districtMaterials,seeded} from './district-materials.js';
@@ -19,15 +20,21 @@ function ginkgo(){
     wood.push(beam(vec(.025,h,0),end,.068,.019));
   }
   for(let i=0;i<24;i++){
-    const v=(i+.5)/24,a=i*2.4+rng()*.28,r=(.42+rng()*.63)*Math.pow(Math.sin(Math.PI*v),.62);
-    const x=r*Math.cos(a),z=r*Math.sin(a),y=3.12+v*3.65,w=1.15+.8*Math.sin(Math.PI*v);
+    const v=(i+.5)/24,a=i*2.4+rng()*.28,r=(.46+rng()*1.06)*Math.pow(Math.sin(Math.PI*v),.62);
+    const x=r*Math.cos(a),z=r*Math.sin(a),y=3.12+v*3.65,w=1.26+1.12*Math.sin(Math.PI*v);
     for(const turn of [0,Math.PI/2]){
       const card=new T.PlaneGeometry(w,1.8+rng()*.32);
       card.rotateX((rng()-.5)*.75);card.rotateZ((rng()-.5)*.55);
       card.rotateY(a+turn);card.translate(x,y,z);cards.push(card);
     }
   }
-  return [mergeGeometries(wood),mergeGeometries(cards)];
+  // Canopy normals follow the crown instead of the crossed leaf planes.
+  const foliage=mergeGeometries(cards),pos=foliage.attributes.position,norm=foliage.attributes.normal;
+  for(let i=0;i<pos.count;i++){
+    const v=vec(pos.getX(i),.6+(pos.getY(i)-4.5)*.39,pos.getZ(i)).normalize();
+    norm.setXYZ(i,v.x,v.y,v.z);
+  }
+  return [mergeGeometries(wood),foliage];
 }
 function geometry(pos,index,uv){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
@@ -35,7 +42,7 @@ function geometry(pos,index,uv){
 }
 export function installDistrict(scene,data,triangles,drawMaps){
   const m=districtMaterials(drawMaps),rand=seeded(1492),batches=new Map(),meshes=[];
-  const box=new T.BoxGeometry(),shrub=new T.IcosahedronGeometry(1,0),[wood,leaves]=ginkgo();
+  const box=new T.BoxGeometry(),shrub=mergeGeometries(Array.from({length:6},(_,i)=>new T.PlaneGeometry(1.96,2.34).rotateX(-.6+.22*i).rotateY(i*2.40))),[wood,leaves]=ginkgo();
   // The software path also uses indexed geometry.
   if(!shrub.index)shrub.setIndex(Array.from({length:shrub.attributes.position.count},(_,i)=>i));
   function mesh(g,mat,name,shadow=false){
@@ -80,10 +87,33 @@ export function installDistrict(scene,data,triangles,drawMaps){
     }
     collider('District planter',matrix(x,y+.225,z,a,1.8,.45,1.2));
   }
+  const edgeCluster=shrub.clone();
   function tree(x,y,z,a){
     planter(x,y,z,a);const s=.85+rand()*.30,M=matrix(x,y+.35,z,rand()*Math.PI*2,s);
+    // Broader, more varied crowns in the 14th Street photo (lvl5 246861377196014).
+    const avenue=x>-183&&x<-18&&Math.abs(z-164.45-(x+139.6)*.055)<7;
+    if(avenue)M.scale(new T.Vector3(1.34+.12*Math.sin(x),1,1.23));
+    // Extra edge clusters and hanging shoots in the historical Main to Walnut
+    // view only. Keep a separate RNG to preserve the rest of the district.
+    if(avenue&&x<-114&&!options.low){
+      const rng=seeded(1068+Math.round(-37*x+z));
+      for(let k=0;k<11;k++){
+        const t=k*2.4+.4*rng(),height=3.27+3.04*rng();
+        const r=(.82+.73*rng())*(1-.18*Math.abs(height-4.72));
+        const q=new T.Vector3(Math.sin(t)*r,height,Math.cos(t)*r).applyMatrix4(M);
+        instance('Ginkgo tips',edgeCluster,m.leaf,matrix(q.x,q.y,q.z,t,.46+rng()*.29,.53+rng()*.24,.42),
+          new T.Color().setRGB(.54+.28*rng(),.69+.24*rng(),.48+.29*rng()));
+      }
+      const base=matrix(x,y,z,a);
+      for(let k=0;k<10;k++){
+        const u=rng()*1.53-.765,v=(k%2?1:-1)*(.39+rng()*.09);
+        const q=new T.Vector3(u,.50,v).applyMatrix4(base);
+        instance('Shrubs',shrub,m.shrub,matrix(q.x,q.y,q.z,rng()*6.28,.24,.19+rng()*.25,.25),
+          new T.Color().setRGB(.53+.24*rng(),.58+.26*rng(),.38+.33*rng()));
+      }
+    }
     instance('Ginkgo trunks and branches',wood,m.bark,M,null,true);
-    instance('Ginkgo leaf clusters',leaves,m.leaf,M,new T.Color().setRGB(.84+rand()*.16,.88+rand()*.12,.74+rand()*.19),true);
+    instance('Ginkgo leaf clusters',leaves,m.leaf,M,new T.Color().setRGB(.84+rand()*.16,.88+rand()*.12,.74+rand()*.19).multiplyScalar(avenue?.78:1),true);
     collider('Ginkgo trunk',matrix(x,y+2.8*s,z,0,.23*s,5.6*s,.23*s));
   }
   for(const [x,z,a] of data.trees)tree(x,.224,z,a);

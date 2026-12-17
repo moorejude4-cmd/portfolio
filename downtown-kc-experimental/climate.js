@@ -1,7 +1,11 @@
+import {look} from './hours.js';
+import {fabric} from './fabric.js';
 import {wear} from './reflections.js';
 import * as T from './vendor/three.module.js';
 import {options} from './options.js';
 import {seeded} from './district-materials.js';
+export const field=new T.TextureLoader().load('./assets/street-field.webp');
+field.flipY=false;field.anisotropy=4;
 export const wet={value:options.weather==='rain'?1:0},clock={value:0},panorama={value:null};
 export function skyShader(sun){
   return new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{sun:{value:sun},wet,panorama},
@@ -17,6 +21,8 @@ export function skyShader(sun){
       vec3 col=hdr*1.54+ray+vec3(1.,.78,.53)*mie;
       vec3 cloud=vec3(.57,.65,.73)*(.47+min(1.,dot(hdr,vec3(.24,.65,.11))));
       col=mix(col,cloud,wet);
+      ${look.sky?('float bankKC=smoothstep(.0,.53,d.y);float sunKC=pow(max(0.,mu),9.);'+
+        'col=(mix(vec3('+look.low+'),vec3('+look.high+'),bankKC)*(.76+.47*clamp(dot(hdr,vec3(.21,.72,.07)),0.,1.))+vec3('+look.disk+')*sunKC*(1.-wet))*mix(1.,.62,wet);'):''}
       gl_FragColor=vec4(col,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -30,21 +36,21 @@ export function climate(scene,sun,camera){
   rain.setAttribute('position',new T.BufferAttribute(points,3).setUsage(T.DynamicDrawUsage));
   const lines=new T.LineSegments(rain,new T.LineBasicMaterial({color:0xcad8e0,transparent:true,depthWrite:false,opacity:.2}));
   lines.name='Rain';lines.frustumCulled=false;scene.add(lines);
-  const blue=new T.Color(0xb2c7d8),gray=new T.Color(0x8394a1);
+  const blue=new T.Color(look.haze),gray=new T.Color(look.rain);
   scene.fog=new T.FogExp2(0xb2c7d8,.0023);
   return t=>{
     clock.value=t;
     const target=options.weather==='passing'?T.MathUtils.smoothstep(-Math.cos(t*.057),-.55,.48):+(options.weather==='rain');
     wet.value+=T.MathUtils.clamp(target-wet.value,-.016,.016);
     const w=wet.value;
-    sun.intensity=2.61-2.36*w;hemi.intensity=.46+.31*w;
-    scene.environmentIntensity=.84-.27*w;
-    scene.fog.density=.0025+.0035*w;scene.fog.color.copy(blue).lerp(gray,w);
+    sun.intensity=look.key*(1-.91*w);hemi.intensity=look.fill*(1+.47*w);
+    scene.environmentIntensity=look.ibl*(1-.33*w);
+    scene.fog.density=look.density+.0035*w;scene.fog.color.copy(blue).lerp(gray,w);
     const c=camera.position;
     const roof=c.x>38&&c.x<65&&c.z>-28&&c.z<21;
     lines.visible=w>.03&&!roof;
     if(!lines.visible)return;
-    lines.material.opacity=.22*w;
+    lines.material.opacity=(.185-.098*look.dusk)*w;
     for(let i=0,j=0;i<count;i++,j+=6){
       const k=4*i,h=(data[k+1]*16-t*(11+data[k+3]*4))%16;
       points[j]=c.x+(data[k]-.5)*24-.096*h;points[j+1]=c.y+10+h;points[j+2]=c.z+(data[k+2]-.5)*24;
@@ -60,29 +66,41 @@ export function treatments(city){
     const m=o.material;if(!m||seen.has(m)||Array.isArray(m)||o.name.startsWith('HD '))return;
     seen.add(m);
     const id=m.userData.finish;
-    if(o.name.startsWith('Ginkgo leaf'))m.color.set(0x94ac92);
-    if(o.name.includes('lamp_glow'))m.emissiveIntensity=1.26;
-    if(id==='asphalt'){m.color.set(0xbdbab5);m.normalScale.setScalar(.78);}
-    if(id==='pavement'){m.color.set(0xbeb7ae);m.normalScale.setScalar(.61);}
+    if(o.name.startsWith('Ornamental streetlights lamp_banner'))fabric(o);
+    if(o.name.startsWith('Ginkgo leaf'))m.color.set(0xacc4ac);
+    if(o.name.includes('lamp_glow'))m.emissiveIntensity=.035+2.55*look.dusk;
+    if(id==='warmPane')m.emissiveIntensity=.04+.30*look.dusk;
+    if(id==='asphalt'){m.color.set(0xcccac1);m.normalScale.setScalar(.78);}
+    if(id==='pavement'){m.color.set(0xaca69f);m.normalScale.setScalar(.61);}
     if(id==='metal'){m.roughness=.34;m.metalness=.72;}
     if(['glass','pane','green','heritagePane','warmPane'].includes(id)){m.roughness=.17;m.envMapIntensity=1.08;}
+    if(m.userData.paint||o.name==='District double-line crosswalks'){
+      m.color.multiplyScalar(.63);
+      m.map=wear;const pos=o.geometry.attributes.position,u=[];
+      for(let i=0;i<pos.count;i++)u.push(pos.getX(i)*.22,pos.getZ(i)*.22);
+      o.geometry.setAttribute('uv',new T.Float32BufferAttribute(u,2));
+    }
     if(!['asphalt','pavement','concrete','brick','heritage','historic','district','dark'].includes(id)&&
-       !['District brick intersections','District band'].includes(o.name))return;
+       !['District brick intersections','District band','District curb','District curb face'].includes(o.name))return;
     const ground=['asphalt','pavement','concrete'].includes(id)||o.name.startsWith('District ');
     m.userData.weatherSurface=ground?'road':'masonry';
     const previous=m.onBeforeCompile.bind(m),key=m.customProgramCacheKey();
     m.customProgramCacheKey=()=>key+'-weather-'+ground;
     m.onBeforeCompile=(s,r)=>{
-      previous(s,r);s.uniforms.wet=wet;s.uniforms.sSeconds=clock;s.uniforms.wear={value:wear};
+      previous(s,r);s.uniforms.streetField={value:field};s.uniforms.wet=wet;s.uniforms.sSeconds=clock;s.uniforms.wear={value:wear};
       s.vertexShader='varying vec3 site;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsite=position;');
-      s.fragmentShader='uniform sampler2D wear;varying vec3 site; uniform float wet;uniform float sSeconds;\n'+s.fragmentShader
+      s.fragmentShader='uniform sampler2D streetField,wear;varying vec3 site; uniform float wet;uniform float sSeconds;\n'+s.fragmentShader
         .replace('#include <color_fragment>',`#include <color_fragment>
         vec2 qKC=site.xz+site.y*vec2(.4,.62);
+        vec3 sfKC=texture2D(streetField,(site.xz+vec2(350.,140.))*(5./2048.)).rgb;
+        ${ground?'diffuseColor.rgb*=max(.22,1.+(sfKC.r-.69)*1.7)*(.58+.60*texture2D(wear,site.xz*.39).r);':''}
+        ${ground&&look.dusk?'vec3 glowKC=sfKC.g*vec3(.54,.356,.175)+sfKC.b*vec3(.84,.46,.19);':''}
         float stainKC=sin(dot(qKC,vec2(.71,1.34))+.6*sin(qKC.y*3.3))*sin(qKC.y*.86+sin(qKC.x*2.11))*.5+.5;
         float poolKC=smoothstep(.38,.74,stainKC);
         float waterKC=wet*smoothstep(0.,1.5,max(abs(site.x+49.)-13.,abs(site.z-101.)-24.));
         ${id==='asphalt'?'diffuseColor.rgb*=.29+texture2D(wear,site.xz*.1333).r*.94;':''}
         diffuseColor.rgb*=(.77+.25*stainKC)*(1.-waterKC*${ground?'.42':'.13'});`)
+        .replace('#include <opaque_fragment>',(ground&&look.dusk?'outgoingLight+=glowKC*(diffuseColor.rgb+.024)*'+look.dusk.toFixed(3)+';':'')+'\n#include <opaque_fragment>')
         .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
         roughnessFactor=mix(roughnessFactor,.105,waterKC*${ground?'(.49+.47*poolKC)':'.17'});`)
         .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>

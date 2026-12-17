@@ -1,6 +1,6 @@
-# Downtown KC | Experimental walk
+# Downtown KC | Phase 5A experimental walk
 
-This is an independent local copy of the December 15 build. Keep it separate from the production checkout. The original deployment and the URL restriction on imagery remain in place.
+This December 16 crossing study builds on a separate copy of Phase 4. See PHASE_5.md. Walk east on 14th across Main and continue to Walnut. Keep it separate from the production checkout. The original deployment and the URL restriction on imagery remain in place.
 
 ## Start a walk
 
@@ -12,7 +12,11 @@ python3 -m http.server 8123 --bind 127.0.0.1
 
 Open [the walk](http://127.0.0.1:8123/) in a current browser. Use localhost or a secure context for WebGPU. Opening index.html directly from disk prevents module and asset loading. The local model is playable when live imagery is unavailable. Expect an imagery status notice and missing distant buildings on localhost. Keep the production-only token as supplied.
 
-Select **Settings** on the start screen. To try the full experimental pipeline on capable hardware, select **WebGPU** and **Ultra** or open [the Ultra walk](http://127.0.0.1:8123/?renderer=webgpu&quality=ultra). For rain with lower cost, open [WebGL High in rain](http://127.0.0.1:8123/?quality=high&weather=rain).
+Select **Settings** on the start screen. Choose daylight, golden hour, blue hour or night under **Light**. Light changes reload the walk. The four lighting presets can each be combined with clear skies, passing showers or rain.
+
+For a first look, try [14th Street at night](http://127.0.0.1:8123/?quality=high&time=night), [golden hour](http://127.0.0.1:8123/?time=golden&quality=medium) or [blue hour in rain](http://127.0.0.1:8123/?time=blue&weather=rain&renderer=webgpu&quality=ultra).
+
+To try the full experimental pipeline on capable hardware, select **WebGPU** and **Ultra** or open [the Ultra walk](http://127.0.0.1:8123/?renderer=webgpu&quality=ultra). For rain with lower cost, open [WebGL High in rain](http://127.0.0.1:8123/?quality=high&weather=rain).
 
 | Control | Action |
 | --- | --- |
@@ -40,4 +44,8 @@ The side-by-side comparison uses fixed resolution. Gameplay scales resolution wi
 
 From spawn, walk west on 14th toward Main for the Mainstreet Theatre. Follow Main north past Yard House to Midland. Head east on 14th past Walnut to KC Live. Compare sky detail and tree shadows in clear weather, then switch to rain for wet paving. Passing showers cycle over about 110 seconds.
 
-See PERFORMANCE.md for results, HANDOFF_FOR_CHATGPT.md for the constraints and technical notes, and CREDITS.md for material sources. The unedited review screenshots are under tools/review/experiment.
+See PHASE_4.md for current results, HANDOFF_FOR_CHATGPT.md for the constraints and technical notes, and CREDITS.md for material sources. The unedited review screenshots are under tools/review/phase4.
+
+## See the new work
+
+Start in WebGL High at blue hour. Turn toward Bristol Seafood Grill on the south sidewalk, then cross 14th to Insomnia Cookies. Compare the raised letters, door setbacks, table lights and pastry shelves from an oblique angle. Head west toward Main for BRGR and east toward Walnut for 801 Chophouse. The rooms are for viewing through glass. Gameplay remains outdoors.

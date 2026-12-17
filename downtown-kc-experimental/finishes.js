@@ -86,7 +86,19 @@ export async function finishes(){
       if(hotel)detail(mat,'if(kcPoint.y>'+Number(top-.7).toFixed(2)+')diffuseColor.rgb=vec3(.79,.70,.55);');
       if(storefront)detail(mat,'if(kcPoint.y<.52) diffuseColor.rgb=vec3(.57,.51,.41);');
       if(kind==='pavement'){mat.roughnessMap=null;mat.roughness=1;mat.envMapIntensity=.45;}
-      if(kind==='concrete'||kind==='pavement')detail(mat,'vec2 q=abs(fract(kcPoint.xz/1.5+.5)-.5);diffuseColor.rgb*=.75+.25*smoothstep(.0015,.006+fwidth(q.x),min(q.x,q.y));');
+      if(kind==='concrete'||kind==='pavement')detail(mat,`
+        vec2 local14=kcPoint.xz+vec2(149.,-164.);
+        float span14=1.-smoothstep(1.,1.12,max(abs(local14.x)/38.,abs(local14.y)/14.));
+        vec2 slab14=mix(kcPoint.xz,vec2(local14.x+.052*local14.y,local14.y-.052*local14.x),step(.001,span14))/1.5;
+        vec2 q=abs(fract(slab14+.5)-.5);
+        float edge14=min(q.x,q.y);
+        float fw14=min(.08,max(fwidth(slab14.x),fwidth(slab14.y)));
+        float seam14=1.-smoothstep(.001,.006+fw14,edge14);
+        float tone14=fract(dot(floor(slab14),vec2(.347,.617)));
+        float slabGain14=(.87+.19*tone14)*(1.-.18*(1.-smoothstep(.003,.047,edge14)));
+        vec2 q0=abs(fract(kcPoint.xz/1.5+.5)-.5);
+        diffuseColor.rgb*=mix(.75+.25*smoothstep(.0015,.006+fwidth(q0.x),min(q0.x,q0.y)),
+          slabGain14*(1.-.51*seam14),span14);`);
     }
     mat.userData.finish=kind;mat.userData.meters=kind==='heritage'?.96:kind==='pavement'?2:meters[image]||1;cache.set(key,mat);return mat;
   }

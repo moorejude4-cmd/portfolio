@@ -11,7 +11,8 @@ import {SMAAPass} from './vendor/addons/postprocessing/SMAAPass.js';
 import {OutputPass} from './vendor/addons/postprocessing/OutputPass.js';
 
 // Match the bright solar disk in the CC0 HDR (pixel 1218,239 of 2048x1024).
-export const sunDirection=new T.Vector3(.553,.742,.376).normalize();
+import {look} from './hours.js';
+export const sunDirection=new T.Vector3(...look.dir).normalize();
 export async function installEnvironment(renderer,scene){
   const generator=new T.PMREMGenerator(renderer);
   generator.compileEquirectangularShader();

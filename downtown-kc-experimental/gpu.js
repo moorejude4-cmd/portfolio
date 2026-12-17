@@ -1,5 +1,7 @@
+import {roomMap} from './rooms.js';
+import {look} from './hours.js';
 import {probes,wear} from './reflections.js';
-import {wet} from './climate.js';
+import {wet,field} from './climate.js';
 import {CSMShadowNode} from './vendor/addons/csm/CSMShadowNode.js';
 // Three r187. One depth-tested MRT supplies emission and normals without material swaps.
 import * as G from './vendor/three.webgpu.js';
@@ -35,6 +37,11 @@ export async function environment(scene){
   const mie=N.max(.06,float(1.64).sub(mu.mul(1.6))).pow(1.5).reciprocal().mul(.005);
   const cloud=vec3(.57,.65,.73).mul(min(1,hdr.dot(vec3(.24,.65,.11))).add(.47));
   skyNode.colorNode=mix(hdr.mul(1.54).add(ray).add(vec3(1,.78,.53).mul(mie)),cloud,rain);
+  if(look.sky){
+    const gradient=mix(vec3(...look.low),vec3(...look.high),smoothstep(0,.53,d.y));
+    const clouds=hdr.dot(vec3(.21,.72,.07)).clamp().mul(.47).add(.76);
+    skyNode.colorNode=gradient.mul(clouds).add(vec3(...look.disk).mul(mu.max(0).pow(9)).mul(rain.oneMinus())).mul(mix(float(1),float(.62),rain));
+  }
   scene.environment=sky;
   scene.environmentRotation.y=Math.atan2(sunDirection.x,sunDirection.z)-.972544;
 }
@@ -62,7 +69,16 @@ function trim(kind,body){
     rgb=mix(vec3(.14,.084,.06),rgb,smoothstep(.003,min(fwidth(q.x),.05).add(.014),min(q.x,q.y)));
   }else if(['pavement','concrete'].includes(kind)){
     const q=abs(fract(p.xz.div(1.5).add(.5)).sub(.5));
-    rgb=rgb.mul(smoothstep(.0015,fwidth(q.x).add(.006),min(q.x,q.y)).mul(.25).add(.75));
+    const local=p.xz.add(vec2(149,-164));
+    const span=smoothstep(1,1.12,N.max(abs(local.x).div(38),abs(local.y).div(14))).oneMinus();
+    const slab=vec2(local.x.add(local.y.mul(.052)),local.y.sub(local.x.mul(.052))).div(1.5);
+    const dist=abs(fract(slab.add(.5)).sub(.5)),edge=min(dist.x,dist.y);
+    const fw=min(.08,N.max(fwidth(slab.x),fwidth(slab.y)));
+    const seam=smoothstep(.001,fw.add(.006),edge).oneMinus();
+    const tone=fract(slab.floor().dot(vec2(.347,.617)));
+    const block=tone.mul(.19).add(.87).mul(smoothstep(.003,.047,edge).mul(.18).add(.82));
+    const old=smoothstep(.0015,fwidth(q.x).add(.006),min(q.x,q.y)).mul(.25).add(.75);
+    rgb=rgb.mul(mix(old,block.mul(seam.mul(.51).oneMinus()),span));
   }else if(body.includes('kcPoint.y>'))rgb=p.y.greaterThan(parseFloat(body.split('>')[1])).select(vec3(.79,.70,.55),rgb);
   else if(body.includes('kcPoint.y<'))rgb=p.y.lessThan(.52).select(vec3(.57,.51,.41),rgb);
   return vec4(rgb,materialColor.a);
@@ -81,17 +97,24 @@ export function materials(renderer){
       m.maskNode=stream.lessThan(.5).or(mode==='tiles'?d.greaterThanEqual(22500):mode==='surface'?d.lessThan(22500):d.lessThanEqual(28900));
     }
     if(detail)m.colorNode=trim(finish,detail);
-    let pool=float(1),water=rain;
+    let pool=float(1),water=rain,streetGlow;
     if(source.userData.weatherSurface){
       const road=source.userData.weatherSurface==='road',q=p.xz.add(vec2(.4,.62).mul(p.y));
       const stain=q.dot(vec2(.71,1.34)).add(q.y.mul(3.3).sin().mul(.6)).sin().mul(q.y.mul(.86).add(q.x.mul(2.11).sin()).sin()).mul(.5).add(.5);
       water=rain.mul(smoothstep(0,1.5,N.max(abs(p.x.add(49)).sub(13),abs(p.z.sub(101)).sub(24))));
-      const gain=stain.mul(.25).add(.77).mul(water.mul(road?.42:.13).oneMinus());
+      let gain=stain.mul(.25).add(.77).mul(water.mul(road?.42:.13).oneMinus());
+      if(road){
+        const sf=N.texture(field,p.xz.add(vec2(350,140)).mul(5/2048)).rgb;
+        if(look.dusk)streetGlow=sf.g.mul(vec3(.54,.356,.175)).add(sf.b.mul(vec3(.84,.46,.19))).mul(look.dusk);
+        gain=gain.mul(N.max(.22,sf.r.sub(.69).mul(1.7).add(1))).mul(N.texture(wear,p.xz.mul(.39)).r.mul(.60).add(.58));
+      }
       pool=smoothstep(.38,.74,stain);
       const base=m.colorNode||materialColor;
       m.colorNode=vec4(base.rgb.mul(gain).mul(finish==='asphalt'?N.texture(wear,p.xz.mul(.1333)).r.mul(.94).add(.29):1),base.a);
       m.roughnessNode=mix(N.materialRoughness,.105,water.mul(road?smoothstep(.38,.74,stain).mul(.47).add(.49):.17));
     }
+    const lit=streetGlow?N.output.rgb.add(streetGlow.mul(m.colorNode.rgb.add(.024))):N.output.rgb;
+    if(streetGlow)m.outputNode=vec4(lit,N.output.a);
     if(source.userData.probe){
       const road=source.userData.probe==='road',d=N.reflectVector;
       const uv=vec2(N.atan(d.z,d.x).mul(.15915494).add(.5),N.asin(d.y.clamp(-1,1)).mul(.31830989).add(.5));
@@ -100,7 +123,16 @@ export function materials(renderer){
       const image=mix(mix(main,street,smoothstep(-55,21,positionWorld.z)),court,smoothstep(18,37,positionWorld.xz.sub(vec2(50,-4)).length()).oneMinus());
       const fres=N.positionViewDirection.dot(N.normalView).clamp().oneMinus().pow(3);
       const gain=road?water.mul(fres.mul(.48).add(.052)).mul(pool.mul(.71).add(.29)):fres.mul(.34).add(.125);
-      m.outputNode=vec4(mix(N.output.rgb,image.mul(road?.66:.78),gain),N.output.a);
+      m.outputNode=vec4(mix(lit,image.mul((road?.66:.78)*look.probe),gain),N.output.a);
+    }
+    if(source.userData.room){
+      const nn=N.normalWorldGeometry,view=N.cameraPosition.sub(positionWorld).normalize();
+      const ax=vec2(nn.z,nn.x.negate()).add(.00001).normalize();
+      const st=vec2(positionWorld.xz.dot(ax),positionWorld.y.sub(.15)).sub(vec2(view.xz.dot(ax),view.y).mul(2.18)).div(vec2(29.6,14.32));
+      const shade=smoothstep(.19,.76,view.dot(nn).abs()).mul(.7).add(.3).mul(smoothstep(.2,.65,nn.y.abs()).oneMinus());
+      const coef=source.userData.room==='mask'?shade.mul(smoothstep(.33,.54,N.materialRoughness).oneMinus()):shade;
+      const rgb=(m.outputNode||N.output).rgb;
+      m.outputNode=vec4(mix(rgb,rgb.mul(.57).add(N.texture(roomMap,st).rgb.mul(.43+look.dusk*1.05)),coef),N.output.a);
     }
     if(labelAtlas){
       const rect=N.attribute('labelRect','vec4'),sample=N.texture(source.map,rect.xy.add(N.uv().mul(rect.zw)));

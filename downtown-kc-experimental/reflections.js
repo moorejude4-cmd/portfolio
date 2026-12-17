@@ -1,5 +1,6 @@
 // Local probes generated with tools/review/build_probes.py from the game meshes alone.
 import * as T from './vendor/three.module.js';
+import {look} from './hours.js';
 import {options} from './options.js';
 import {seeded} from './district-materials.js';
 export const probes=[];
@@ -18,12 +19,16 @@ function abrasion(){
   function fracture(x,y,angle,len,depth){
     for(let n=0;n<len;n++){
       const b=angle+.98*(r()-.5),u=x+Math.cos(b)*4,v=y+Math.sin(b)*4;
-      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.lineWidth=.5+r()*depth;ctx.strokeStyle='#1a17168e';ctx.stroke();
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.lineWidth=1+r()*depth*1.7;ctx.strokeStyle='#1a17168e';ctx.stroke();
       x=u;y=v;
       if(depth>1&&r()<.055)fracture(x,y,b+.75,6+r()*19,depth-1);
     }
   }
-  for(let i=0;i<9;i++)fracture(110+r()*804,110+r()*804,r()*6.28,20+r()*57,2);
+  for(let i=0;i<16;i++)fracture(110+r()*804,110+r()*804,r()*6.28,20+r()*57,2);
+  for(let i=0;i<37;i++){
+    const x=r()*1024,y=r()*1024,a=5+r()**3*76,g=ctx.createRadialGradient(x,y,0,x,y,a);
+    g.addColorStop(0,'#30231c94');g.addColorStop(1,'#35312e00');ctx.fillStyle=g;ctx.fillRect(x-a,y-a,a*2,a*2);
+  }
   const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;
 }
 export const wear=abrasion();
@@ -55,7 +60,7 @@ export async function reflections(city,wet){
         vec3 krImage=mix(textureLod(kcMain,krUV,krLod).rgb,textureLod(kcFourteen,krUV,krLod).rgb,smoothstep(-55.,21.,krP.z));
         krImage=mix(krImage,textureLod(kcCourt,krUV,krLod).rgb,1.-smoothstep(18.,37.,distance(krP.xz,vec2(50.,-4.))));
         float krF=pow(1.-clamp(dot(krV,normal),0.,1.),3.);
-        outgoingLight=mix(outgoingLight,krImage*${road?'.66':'.78'},${road?'waterKC*(.052+.48*krF)*(.29+.71*poolKC)': '(.125+.34*krF)'});
+        outgoingLight=mix(outgoingLight,krImage*${look.probe.toFixed(3)}*${road?'.66':'.78'},${road?'waterKC*(.052+.48*krF)*(.29+.71*poolKC)': '(.125+.34*krF)'});
         #include <opaque_fragment>`);
     };
   });

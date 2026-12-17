@@ -11,9 +11,10 @@
 <h2>Walk settings</h2>
 <label>Renderer<select name="renderer"><option value="webgl">WebGL 2</option><option value="webgpu">WebGPU · preview</option></select></label>
 <label>Graphics<select name="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+<label>Light<select name="time"><option value="day">Daylight</option><option value="golden">Golden hour</option><option value="blue">Blue hour</option><option value="night">Night</option></select></label>
 <label>Weather<select name="weather"><option value="clear">Clear</option><option value="passing">Passing showers</option><option value="rain">Rain</option></select></label>
 <label>Adaptive resolution<input type="checkbox" name="adaptive"></label>
 <label>Spatial sound<input type="checkbox" name="sound"></label>
-<p>Changing renderer or graphics restarts your walk. WebGPU Ultra adds indirect light, screen reflections and temporal antialiasing.</p>
+<p>Changing light, renderer or graphics restarts your walk. WebGPU Ultra adds indirect light, screen reflections and temporal antialiasing.</p>
 <div class="buttons"><button type="button" data-close>Cancel</button><button name="apply" type="submit">Apply</button></div></form></dialog>
 <script type="module"  src="./game.js"></script></body></html>

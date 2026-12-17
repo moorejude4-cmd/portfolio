@@ -1,3 +1,6 @@
+import {stopFaces} from './crossing5.js';
+import {options} from './options.js';
+import {cutParking} from './fourteenth.js';
 import {addMidlandEntrance,addMainstreetEntrance} from './theater-entrances.js';
 import {collectFourteenthStreet,collectYardHouse,collectRotundaGarland,collectMidlandArch,collectWindowFaces,collectMainstreetMasonry,installWindowPhotos} from './photo-windows.js';
 import {alignBrickFaces} from './facade-uv.js';
@@ -109,15 +112,35 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
       const cx=pts.reduce((a,p)=>a+p[0],0)/pts.length,cz=pts.reduce((a,p)=>a+p[1],0)/pts.length;
       if(intersectionWalks.has(node.name))continue; // intersection crosswalks are redrawn below as double lines
     }
+    const anchor=lampNode?district.fourteenth?.[node.name]:undefined;
+    if(anchor===null)continue; // paired interior samples, see tools/fourteenth.py
+    let shift;
     for (const part of gltf.meshes[node.mesh].primitives) {
-      const pos=accessor(part.attributes.POSITION), norm=accessor(part.attributes.NORMAL), idx=accessor(part.indices);
+      let pos=accessor(part.attributes.POSITION), norm=accessor(part.attributes.NORMAL), idx=accessor(part.indices), uv=accessor(part.attributes.TEXCOORD_0);
+      if(hybrid&&['Concrete sidewalks','Roadside curbs','Lane dividers'].includes(node.name)){
+        [pos,norm,uv,idx]=cutParking(pos,norm,uv,idx);
+      }
       if(lampNode){
         // Ornamental lamp model replaces the plain pole visually; the original triangles stay for collision.
         let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,y0=1e9;
         for(let i=0;i<pos.length;i+=3){x0=Math.min(x0,pos[i]);x1=Math.max(x1,pos[i]);y0=Math.min(y0,pos[i+1]);z0=Math.min(z0,pos[i+2]);z1=Math.max(z1,pos[i+2]);}
-        if(!lampSpots.has(node.name))lampSpots.set(node.name,{x:(x0+x1)/2,y:y0,z:(z0+z1)/2});
+        if(!shift){
+          const base=new T.Vector3((x0+x1)/2,y0,(z0+z1)/2);
+          const target=anchor?new T.Vector3(...anchor):base;
+          // A bent mast's footprint is off-center under its arm. Register
+          // collision at the shaft foot while keeping the original triangles.
+          if(anchor){
+            let l=Infinity,r=-Infinity,n=Infinity,s=-Infinity;
+            for(let i=0;i<pos.length;i+=3)if(pos[i+1]<y0+.12){
+              l=Math.min(l,pos[i]);r=Math.max(r,pos[i]);n=Math.min(n,pos[i+2]);s=Math.max(s,pos[i+2]);
+            }
+            base.set((l+r)/2,y0,(n+s)/2);
+          }
+          shift=target.clone().sub(base);
+          lampSpots.set(node.name,target);
+        }
         for(let j=0;j<idx.length;j+=3){
-          const points=[idx[j],idx[j+1],idx[j+2]].map(i=>new T.Vector3().fromArray(pos,i*3));
+          const points=[idx[j],idx[j+1],idx[j+2]].map(i=>new T.Vector3().fromArray(pos,i*3).add(shift));
           triangles.push({name:node.name,points,material:'Streetlight',building:false,collision:true});
         }
         continue;
@@ -127,7 +150,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
       const group=groups.get(key),offset=group.p.length/3;
       for(const value of pos) group.p.push(value);
       for(const value of norm) group.n.push(value);
-      for(const value of accessor(part.attributes.TEXCOORD_0))group.uv.push(value);
+      for(const value of uv)group.uv.push(value);
       const hidden=new Set(sharedWalls?.[node.name+'|'+part.material]||[]);
       for(let i=0;i<idx.length;i++){
         if(!hidden.has(Math.floor(i/3)))group.i.push(idx[i]+offset);
@@ -155,7 +178,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
     if(source.emissiveTexture){mat.emissiveMap=maps[source.emissiveTexture.index];mat.emissive.setRGB(...(source.emissiveFactor||[1,1,1]));
       mat.emissiveIntensity=source.extensions?.KHR_materials_emissive_strength?.emissiveStrength||1;}
     if(['KC / white','KC / yellow','KC / Surface Crosswalks material'].includes(source.name)){
-      mat.color.set(source.name==='KC / yellow'?0xc9a640:0xd8d8d2);
+      mat.userData.paint=true;mat.color.set(source.name==='KC / yellow'?0xc9a640:0xd8d8d2);
       mat.map=null;mat.emissive.set(0);mat.emissiveMap=null;mat.metalness=0;mat.roughness=.8;
     }
     if(source.name==='KC / Surface Crosswalks material'){mat.polygonOffset=true;mat.polygonOffsetFactor=-8;mat.polygonOffsetUnits=-8;}
@@ -261,6 +284,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
         const label=o.name.replace(/_/g,' '),building=label.replace(/^HD /,'').split(' - ')[0];
         const g=o.geometry.clone().applyMatrix4(o.matrixWorld);
         const m=o.material;m.side=T.DoubleSide;
+        if(label==='HD District street details - stop sign')stopFaces(g);
         const mesh=new T.Mesh(g,m);mesh.name=label;mesh.receiveShadow=true;
         mesh.castShadow=!/interior|soffit|sign|blade|garage/.test(label);
         ((plan[building] || building==='Midland Theatre')?parent(building):scene).add(mesh);meshes.push(mesh);
@@ -286,7 +310,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
       }
       // Parked cars: generic models (no makes), one instanced mesh per body part, paint colour per car.
       try{
-        const [cars,spots]=await Promise.all([new GLTFLoader().loadAsync('./assets/cars_hd.glb'),fetch('./assets/parked-cars.json').then(r=>r.json())]);
+        const [cars,spots]=await Promise.all([new GLTFLoader().loadAsync(options.high?'./assets/cars_plus.glb':'./assets/cars_hd.glb'),fetch('./assets/parked-cars.json').then(r=>r.json())]);
         cars.scene.updateMatrixWorld(true);
         const byKind=new Map();cars.scene.traverse(o=>{if(!o.isMesh)return;const [kind,part]=o.name.replace(/_/g,' ').replace(/^car /,'').split(' - ');
           if(!byKind.has(kind))byKind.set(kind,[]);byKind.get(kind).push({o,part});});

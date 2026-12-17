@@ -35,15 +35,16 @@ export function districtMaterials(drawMaps){
   });
   const asphalt=surface('#525251',(c,s)=>grain(c,s,'#525251',16));
   const curb=surface('#777570',(c,s)=>grain(c,s,'#777570',9));
-  const leaves=texture(256,(c,s)=>{
+  const leaves=texture(512,(c,s)=>{
+    c.scale(2,2);
     c.clearRect(0,0,s,s);c.lineCap='round';
-    for(let twig=0;twig<8;twig++){
+    for(let twig=0;twig<14;twig++){
       const bx=128+(rand()-.5)*105,by=200+rand()*34,tx=24+rand()*207,ty=20+rand()*75;
       c.strokeStyle='#677736';c.lineWidth=1.6;c.beginPath();c.moveTo(bx,by);c.lineTo(tx,ty);c.stroke();
       for(let j=0;j<9;j++){
         const v=(j+rand())/9,x=bx+(tx-bx)*v+(rand()-.5)*23,y=by+(ty-by)*v;
-        c.save();c.translate(x,y);c.rotate((rand()-.5)*2);const r=8+rand()*10;
-        c.fillStyle=['#95bc38','#a4c94c','#7da533','#799b31','#a7c951'][Math.floor(rand()*5)];
+        c.save();c.translate(x,y);c.rotate((rand()-.5)*2);const r=5+rand()*8;
+        c.fillStyle=['#7b9944','#97a954','#658143','#516937','#9cac60'][Math.floor(rand()*5)];
         c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-r*.48,-r*.43,-r,-r*.6);
         c.quadraticCurveTo(-r*.87,-r*1.35,-r*.13,-r*1.2);c.lineTo(0,-r*.93);c.lineTo(r*.15,-r*1.22);
         c.quadraticCurveTo(r*.8,-r*1.3,r,-r*.64);c.quadraticCurveTo(r*.45,-r*.39,0,0);c.fill();
@@ -64,7 +65,7 @@ export function districtMaterials(drawMaps){
   return {concrete,band,asphalt,curb,bronze,leaf:solid(leaves?0xffffff:0x83ab38,{map:leaves,alphaTest:.5,side:T.DoubleSide,roughness:.92}),
     bark:surface('#776858',(c,s)=>{grain(c,s,'#776858',14);c.strokeStyle='#685e52';for(let i=0;i<90;i++){
       const x=rand()*s,y=rand()*s;c.beginPath();c.moveTo(x,y);c.lineTo(x+1,y+rand()*41);c.stroke();}}),
-    soil:solid(0x3c3027),shrub:solid(0x587335),frame:solid(0x363c3d,{metalness:.7,roughness:.42}),
+    soil:solid(0x3c3027),shrub:solid(0x849b57,{map:leaves,alphaTest:.38,side:T.DoubleSide}),frame:solid(0x363c3d,{metalness:.7,roughness:.42}),
     shop:solid(0x718d96,{roughness:.13,metalness:.34,envMapIntensity:1.25,transparent:true,opacity:.88,depthWrite:false}),
     white:solid(0xe6e5dd,{metalness:.45,roughness:.42}),paint:solid(0xd8d8d2,{roughness:.8,metalness:0,emissive:0x000000}),
     etfe:new T.MeshPhysicalMaterial({color:0xeff2f4,transmission:.60,roughness:.40,metalness:.04,thickness:.025,ior:1.36,side:T.DoubleSide}),

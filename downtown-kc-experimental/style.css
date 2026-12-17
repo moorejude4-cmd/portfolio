@@ -25,3 +25,7 @@ footer a{margin-left:auto;background:none;white-space:nowrap}
 #graphics p{color:#c2d1d6;font-size:13px;line-height:1.45}
 #graphics .buttons{display:flex;gap:10px;justify-content:end}
 #graphics button[type=submit]{background:#ffbd66;border-color:#ffbd66;color:#152a32;padding-inline:20px}
+
+/* A status notice must never consume the walk button on short viewports. */
+#stream-status{pointer-events:none}
+@media(max-height:300px){#stream-status{top:46px;left:8px;font-size:11px;padding:2px 5px}}

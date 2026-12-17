@@ -1,5 +1,5 @@
 """Derived from tools/review/cam.py. Serve unpatched game on port 8123. Patch only the review page in memory."""
-import asyncio,os,json,sys,time,pathlib
+import base64,asyncio,os,json,sys,time,pathlib
 from playwright.async_api import async_playwright
 V={'Midland':[-80,2.3,-119,-99,9,-135,62],'Mainstreet':[-90,2.3,39,-110,9,71,58],'Yard-House':[-84,2.3,-97,-111,5,-69,54],'14th-Street':[-81,1.9,58,-12,4,61,62],'KC-Live':[48,2.5,-1,43,4,-22,66]}
 out=pathlib.Path(sys.argv[1]);out.mkdir(exist_ok=True,parents=True)
@@ -12,14 +12,14 @@ async def main():
     pg.on('pageerror',lambda e:print('ERROR',e,flush=True))
     pg.on('console',lambda m:print(m.type,m.text[:1800],flush=True) if m.type in ('warning','error') and 'GL Driver' not in m.text and 'http' not in m.text[:10] else None)
     async def route(r):
-        if '127.0.0.1' not in r.request.url: return await r.abort()
+        if not r.request.url.startswith('http://127.0.0.1:8123/'): return await r.abort()
         if not r.request.url.endswith('/game.js'):return await r.continue_()
         resp=await r.fetch();s=await resp.text()
         if 'window.__dbg' not in s:
             patch=pathlib.Path('tools/review/debug-hooks.patch').read_text().splitlines()
             s=s.replace(patch[1][2:],patch[3][2:]).replace('    life?.(camera,',patch[-1][2:]+'\n    life?.(camera,') if 'life?.(camera,' in s else s.replace(patch[1][2:],patch[3][2:]).replace('    sun.target.position.copy(chest);',patch[-1][2:]+'\n    sun.target.position.copy(chest);')
         s=s.replace('  const resize=','  Object.assign(window.__dbg,{renderer,pipeline,sun});window.ready=performance.now();window.samples=[];window.errs=0;canvas.addEventListener("webglcontextlost",()=>window.errs++);renderer.info.autoReset=false;\n  const resize=').replace('function frame(now){','function frame(now){if(window.freeze){previous=now;requestAnimationFrame(frame);return;}renderer.info.reset();const begin=performance.now();').replace('    requestAnimationFrame(frame);','''    const info=renderer.info.render;window.samples.push([begin,info.drawCalls??info.calls,info.triangles,performance.now()-begin]);if(!window.firstDraw)window.firstDraw=performance.now();
-    if(window.samples.length>=(window.limit||3))window.freeze=true;requestAnimationFrame(frame);''')
+    if(window.samples.length>=(window.limit||3)){window.freeze=true;if(window.__cam)window.snapshotKC=canvas.toDataURL();}requestAnimationFrame(frame);''')
         await r.fulfill(response=resp,body=s)
     await pg.route('**/*',route)
     await pg.goto(url,timeout=120000)
@@ -36,6 +36,6 @@ async def main():
         res[key]=data
         print(key,data,flush=True)
         (out/'stats.json').write_text(json.dumps(res,indent=2))
-        await pg.screenshot(path=out/(key+'.png'),timeout=150000)
+        (out/(key+'.png')).write_bytes(base64.b64decode((await pg.evaluate('snapshotKC')).split(',')[1]))
     await b.close()
 asyncio.run(main())

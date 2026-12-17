@@ -1,7 +1,7 @@
 const q=new URLSearchParams(location.search);
 const mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
 const quality=['low','medium','high','ultra'].includes(q.get('quality'))?q.get('quality'):mobile?'low':'high';
-export const options={quality,mobile,gpu:q.get('renderer')==='webgpu',low:quality==='low',
+export const options={time:['day','golden','blue','night'].includes(q.get('time'))?q.get('time'):'day',quality,mobile,gpu:q.get('renderer')==='webgpu',low:quality==='low',
   high:['high','ultra'].includes(quality),ultra:quality==='ultra',adaptive:q.get('adaptive')!=='off',
   weather:['clear','rain','passing'].includes(q.get('weather'))?q.get('weather'):'clear',
   sound:q.get('sound')!=='off',ratio:Math.min(devicePixelRatio,mobile?1.15:quality==='low'?1:quality==='ultra'?2:1.5)};
@@ -12,12 +12,12 @@ export function retryGL(error){
 
 export function graphicsPanel(audio){
   const panel=document.querySelector('#graphics'),form=panel.querySelector('form'),el=form.elements;
-  el.quality.value=options.quality;el.renderer.value=options.gpu?'webgpu':'webgl';
+  el.time.value=options.time;el.quality.value=options.quality;el.renderer.value=options.gpu?'webgpu':'webgl';
   el.weather.value=options.weather;el.adaptive.checked=options.adaptive;el.sound.checked=options.sound;
   const show=()=>{
     if(document.pointerLockElement)document.exitPointerLock();
     el.weather.value=options.weather;el.sound.checked=options.sound;el.adaptive.checked=options.adaptive;
-    el.quality.value=options.quality;el.renderer.value=options.gpu?'webgpu':'webgl';
+    el.time.value=options.time;el.quality.value=options.quality;el.renderer.value=options.gpu?'webgpu':'webgl';
     el.apply.textContent='Apply';
     panel.showModal();
   };
@@ -29,15 +29,15 @@ export function graphicsPanel(audio){
     if(e.code==='KeyR'){options.weather=options.weather==='rain'?'clear':'rain';el.weather.value=options.weather;}
   });
   form.onchange=()=>{
-    const restart=el.quality.value!==options.quality||el.renderer.value!==(options.gpu?'webgpu':'webgl');
+    const restart=el.time.value!==options.time||el.quality.value!==options.quality||el.renderer.value!==(options.gpu?'webgpu':'webgl');
     el.apply.textContent=restart?'Restart walk':'Apply';
   };
   form.onsubmit=e=>{
     e.preventDefault();
     const url=new URL(location.href);
-    for(const k of ['quality','renderer','weather'])url.searchParams.set(k,el[k].value);
+    for(const k of ['quality','renderer','weather','time'])url.searchParams.set(k,el[k].value);
     for(const k of ['adaptive','sound'])url.searchParams.set(k,el[k].checked?'on':'off');
-    if(el.quality.value!==options.quality||el.renderer.value!==(options.gpu?'webgpu':'webgl')){location.assign(url);return;}
+    if(el.time.value!==options.time||el.quality.value!==options.quality||el.renderer.value!==(options.gpu?'webgpu':'webgl')){location.assign(url);return;}
     options.weather=el.weather.value;options.sound=el.sound.checked;options.adaptive=el.adaptive.checked;
     history.replaceState(null,'',url);audio.unlock();panel.close();
   };
