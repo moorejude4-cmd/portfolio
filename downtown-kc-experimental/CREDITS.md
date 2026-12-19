@@ -293,3 +293,35 @@ Mapillary references and resized comparison frames, [CC BY-SA 4.0](https://creat
 - [475022080274838](https://www.mapillary.com/app/?pKey=475022080274838) • aqua07 • 2019-04-10
 - [2867848696798469](https://www.mapillary.com/app/?pKey=2867848696798469) • lvl5 • 2018-08-21
 
+
+## Phase 12 • Baltimore
+
+Mapillary photographs and derived rectifications, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Cropped and perspective corrected, with normal, roughness and glass maps derived from those samples. Original weathering retained.
+
+### Baltimore | 12th to 13th
+
+- [380732823246862](https://www.mapillary.com/app/?pKey=380732823246862) • lvl5 • 2018-09-01 • visual reference
+- [202598738359065](https://www.mapillary.com/app/?pKey=202598738359065) • lvl5 • 2018-09-01 • bal-gate, bal-stone
+- [262761658972637](https://www.mapillary.com/app/?pKey=262761658972637) • lvl5 • 2018-09-01 • bal-garage, bal-midland, bal-piers
+- [1416381092044250](https://www.mapillary.com/app/?pKey=1416381092044250) • lvl5 • 2018-09-01 • bal-granite
+
+### Baltimore | 13th to 14th
+
+- [228957378997337](https://www.mapillary.com/app/?pKey=228957378997337) • lvl5 • 2018-09-01 • bal-tower
+- [768613513800605](https://www.mapillary.com/app/?pKey=768613513800605) • lvl5 • 2018-09-01 • visual reference
+- [325647632326773](https://www.mapillary.com/app/?pKey=325647632326773) • lvl5 • 2018-08-25 • bal-loft, bal-store
+- [529602501541838](https://www.mapillary.com/app/?pKey=529602501541838) • lvl5 • 2018-09-01 • visual reference
+- [184447460114670](https://www.mapillary.com/app/?pKey=184447460114670) • lvl5 • 2018-08-25 • bal-apt
+- [1653497088372860](https://www.mapillary.com/app/?pKey=1653497088372860) • lvl5 • 2018-09-01 • bal-hotel, bal-limestone
+- [378525936837532](https://www.mapillary.com/app/?pKey=378525936837532) • lvl5 • 2018-08-25 • visual reference
+- [804776360152124](https://www.mapillary.com/app/?pKey=804776360152124) • lvl5 • 2018-09-01 • visual reference
+
+### Baltimore | 14th to Truman
+
+- [745139449498274](https://www.mapillary.com/app/?pKey=745139449498274) • aqua07 • 2019-04-08 • visual reference
+- [159914032744699](https://www.mapillary.com/app/?pKey=159914032744699) • lvl5 • 2018-09-23 • visual reference
+- [3780554772043266](https://www.mapillary.com/app/?pKey=3780554772043266) • aqua07 • 2019-04-08 • bal-screen, bal-service
+- [300632451699539](https://www.mapillary.com/app/?pKey=300632451699539) • lvl5 • 2018-08-21 • visual reference
+- [138412644885301](https://www.mapillary.com/app/?pKey=138412644885301) • aqua07 • 2019-04-08 • visual reference
+- [528213181522819](https://www.mapillary.com/app/?pKey=528213181522819) • lvl5 • 2018-08-21 • visual reference
+

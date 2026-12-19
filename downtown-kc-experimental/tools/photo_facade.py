@@ -1,7 +1,7 @@
 """Build one planar facade patch from aligned, licensed photographs.
 
 Usage: python tools/photo_facade.py recipe.json PHOTO_DIRECTORY OUTPUT_DIRECTORY
-Requires numpy, opencv-python and basisu (on PATH or set BASISU).
+Requires numpy, opencv-python and KTX-Software toktx or basisu (on PATH or set BASISU).
 Source pixel corners run clockwise from top left. Exclusion polygons use source
 pixels. Glass polygons use normalized output coordinates. Use on planar bands,
 not on domes or projecting signs. See tools/photo-recipes for source attribution.
@@ -10,6 +10,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import warnings
@@ -126,9 +127,16 @@ def build(recipe, directory, output):
             png = Path(tmp) / (name + '.png')
             cv2.imwrite(str(png), pixels)
             dest = Path(tmp) / (name + '.ktx2')
-            flags = [] if name == 'albedo' else ['-linear']
-            subprocess.run([os.getenv('BASISU', 'basisu'), '-ktx2', '-uastc', '-mipmap',
-                            *flags, '-file', str(png), '-output_file', str(dest)], check=True)
+            basis = shutil.which(os.getenv('BASISU', 'basisu'))
+            if basis:
+                flags = [] if name == 'albedo' else ['-linear']
+                subprocess.run([basis, '-ktx2', '-uastc', '-mipmap', *flags,
+                                '-file', str(png), '-output_file', str(dest)], check=True)
+            else:
+                color = name == 'albedo'
+                subprocess.run(['toktx', '--t2', '--encode', 'uastc', '--genmipmap',
+                                '--assign_oetf', 'srgb' if color else 'linear',
+                                '--target_type', 'RGB', str(dest), str(png)], check=True)
         for f in Path(tmp).glob('*.ktx2'):
             (output / f.name).write_bytes(f.read_bytes())
 

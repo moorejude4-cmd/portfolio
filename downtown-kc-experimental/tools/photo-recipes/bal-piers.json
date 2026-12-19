@@ -1,0 +1,59 @@
+{
+  "name": "bal-piers",
+  "source": "district-streets/baltimore-12th-to-13th/2018-09-01_southbound_262761658972637.jpg",
+  "credit": "Mapillary 262761658972637 by lvl5, 2018-09-01, https://www.mapillary.com/app/?pKey=262761658972637, CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/",
+  "metres": [
+    5,
+    5
+  ],
+  "pixels_per_metre": 38,
+  "retain_weathering": true,
+  "views": [
+    {
+      "file": "262761658972637.jpg",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "corners": [
+        [
+          375,
+          6
+        ],
+        [
+          525,
+          63
+        ],
+        [
+          525,
+          225
+        ],
+        [
+          375,
+          180
+        ]
+      ]
+    }
+  ],
+  "glass": [
+    [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ]
+  ],
+  "glass_max_luminance": 0.43
+}

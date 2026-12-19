@@ -1,0 +1,38 @@
+{
+  "name": "bal-granite",
+  "source": "district-streets/baltimore-12th-to-13th/2018-09-01_southbound_1416381092044250.jpg",
+  "credit": "Mapillary 1416381092044250 by lvl5, 2018-09-01, https://www.mapillary.com/app/?pKey=1416381092044250, CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/",
+  "metres": [
+    5,
+    4
+  ],
+  "pixels_per_metre": 38,
+  "retain_weathering": true,
+  "views": [
+    {
+      "file": "1416381092044250.jpg",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "corners": [
+        [
+          114,
+          48
+        ],
+        [
+          246,
+          72
+        ],
+        [
+          243,
+          219
+        ],
+        [
+          114,
+          204
+        ]
+      ]
+    }
+  ]
+}

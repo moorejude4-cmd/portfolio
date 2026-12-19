@@ -1,0 +1,38 @@
+{
+  "name": "bal-service",
+  "source": "district-streets/baltimore-14th-to-truman/2019-04-08_northbound_3780554772043266.jpg",
+  "credit": "Mapillary 3780554772043266 by aqua07, 2019-04-08, https://www.mapillary.com/app/?pKey=3780554772043266, CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/",
+  "metres": [
+    6,
+    4
+  ],
+  "pixels_per_metre": 38,
+  "retain_weathering": true,
+  "views": [
+    {
+      "file": "3780554772043266.jpg",
+      "source_size": [
+        1280,
+        720
+      ],
+      "corners": [
+        [
+          148,
+          200
+        ],
+        [
+          236,
+          216
+        ],
+        [
+          236,
+          294
+        ],
+        [
+          148,
+          302
+        ]
+      ]
+    }
+  ]
+}

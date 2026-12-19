@@ -1,3 +1,4 @@
+import {collectBaltimore} from './baltimore-photos.js';
 import {loadModel,withModels} from './asset-loader.js';
 import {fittings,garageCut} from "./daylight.js";
 import {stopFaces} from './crossing5.js';
@@ -423,6 +424,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
     }catch(error){console.warn('Ornamental streetlights unavailable:',error);}
   }
   if(renderer && hybrid){
+    collectBaltimore(scene,photoFaces);
     try { await installWindowPhotos(renderer,photoFaces); }
     catch(error){ console.warn('Photo windows unavailable:',error); }
   }

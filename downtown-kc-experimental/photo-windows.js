@@ -142,7 +142,7 @@ export async function installWindowPhotos(renderer, batches) {
         const broad=new T.TextureLoader().load("./assets/daylight/ashlar.webp");broad.flipY=false;broad.colorSpace=T.SRGBColorSpace;broad.anisotropy=8;broad.wrapS=broad.wrapT=T.MirroredRepeatWrapping;
         broad.repeat.set(.34,.11);batch.weather=broad;
       }
-      if (masonry || name.startsWith('14th-') || name === 'mainstreet-garland' || name === 'midland-entry-stone') for (const texture of [map,normalMap,roughnessMap]) {
+      if (masonry || name.startsWith('bal-') || name.startsWith('14th-') || name === 'mainstreet-garland' || name === 'midland-entry-stone') for (const texture of [map,normalMap,roughnessMap]) {
         texture.wrapS = texture.wrapT = T.RepeatWrapping;
       }
       map.colorSpace = T.SRGBColorSpace;
@@ -156,13 +156,13 @@ export async function installWindowPhotos(renderer, batches) {
       geom.setAttribute('position', new T.Float32BufferAttribute(batch.vertices,3));
       geom.setAttribute('uv', new T.Float32BufferAttribute(batch.uv,2));
       geom.computeVertexNormals();
-      if(batch.colors||masonry)runoff(geom,material);
+      if((batch.colors||masonry)&&!name.startsWith('bal-'))runoff(geom,material);
       const mesh = new T.Mesh(geom,material);
       const labels = {'14th-north':'14th Street north awning bays','14th-main-glass':'14th Street Main corner glass','14th-walnut':'14th Street Walnut brick bays','midland-entry':'Midland entrance doors','midland-entry-stone':'Midland entrance stone',
         'midland-pilaster':'Midland fluted pilasters','mainstreet-doors':'Mainstreet corner entrance',
         'mainstreet-garland':'Mainstreet rotunda garland',
         'midland-arch':'Midland arched window tracery','mainstreet-masonry':'Mainstreet Main-facing masonry'};
-      mesh.name = labels[name] || name + ' Main Street photo windows';
+      mesh.name = name.startsWith('bal-') ? 'Baltimore photo • '+name : labels[name] || name + ' Main Street photo windows';
       mesh.receiveShadow = true;
       batch.owner.add(mesh);
       if(name==='yard-house') {
