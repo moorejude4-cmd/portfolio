@@ -47,14 +47,14 @@ async function main(){
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.02;sun.shadow.bias=-.0005;scene.add(sun,sun.target);
   const localCity=new T.Group();scene.add(localCity);
   const [city,footprints]=await Promise.all([loadWorld(localCity,{hybrid:true,renderer:gl ? renderer : null}),fetch('./assets/spawn-footprints.json').then(r=>r.json()),gpu?gpu.environment(scene):gl?installEnvironment(renderer,scene):null]);
-  const updateStreetLevel=await streetLevel(localCity);
+  const updateStreetLevel=await streetLevel(localCity,gl?renderer:null);
   const {triangles,meshes}=city;
   alignCity(localCity,triangles);
   const world=new CollisionWorld(triangles,footprints),spawn=streetSpawn(world),player=new Player(world,spawn.x,spawn.z);
-  const avatar=await createCharacter(scene);avatar.root.rotation.y=Math.PI/2;
+  const avatar=await createCharacter(scene,gl?renderer:null);avatar.root.rotation.y=Math.PI/2;
   const camera=new T.PerspectiveCamera(52,1,.07,2000),ray=new T.Raycaster();
   const weather=gl?climate(scene,sun,camera):null;
-  const life=gl?await streetLife(scene,localCity,world):null;
+  const life=gl?await streetLife(scene,localCity,world,renderer):null;
   if(gl){treatments(localCity);await Promise.all([reflections(localCity,wet),theaterShading(localCity)]);glazing(localCity);}
   const pools=gl?localLights(scene,localCity):null;
   if(gpu){renderer.kcPrepare=gpu.materials(renderer);scene.traverse(renderer.kcPrepare);}

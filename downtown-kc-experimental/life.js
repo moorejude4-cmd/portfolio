@@ -1,7 +1,7 @@
 // Local metres. Measured against double_yellow_hd and the existing street inventory.
 // Historical placement evidence and estimates are documented in build_street_life.py.
 import * as T from './vendor/three.module.js';
-import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
+import {loadModel} from './asset-loader.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {gridToLocal} from './geo-frame.js';
 import {radial} from './hybrid.js';
@@ -45,12 +45,12 @@ function lamps(city){
     for(const o of [full,far]){o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere();}
   };
 }
-export async function streetLife(scene,city,world){
+export async function streetLife(scene,city,world,renderer){
   const lod=lamps(city),rand=seeded(816);
   const [{scene:models},inventory,cars]=await Promise.all([
-    new GLTFLoader().loadAsync('./assets/street_life.glb'),
+    loadModel(renderer,'./assets/street_life.glb'),
     fetch('./assets/street-details.json').then(r=>r.json()),fetch('./assets/parked-cars.json').then(r=>r.json())]);
-  const people=options.high?(await new GLTFLoader().loadAsync('./assets/crowd.glb').catch(()=>null))?.scene:null;
+  const people=options.high?(await loadModel(renderer,'./assets/crowd.glb').catch(()=>null))?.scene:null;
   people?.updateMatrixWorld(true);
   models.updateMatrixWorld(true);
   const animations=[],shades=[];

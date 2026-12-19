@@ -2,11 +2,11 @@
 // transoms, glass, masonry and canopy shadows: lvl5 1109030849589092 and
 // 496193674907322 (see CREDITS). No inference of a real interior layout.
 import * as T from './vendor/three.module.js';
-import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
+import {loadModel} from './asset-loader.js';
 import {radial} from './hybrid.js';
 import {look} from './hours.js';
 import {options} from './options.js';
-export async function displays(city,shapes){
+export async function displays(city,shapes,renderer){
   const {box,face,tube,steel,wood,bronze,black,signBack,silver}=shapes;
   const keys={'Bristol Seafood Grill':'bristol','Insomnia Cookies':'cookies','801 Chophouse':'chop','BRGR Kitchen + Bar':'brgr'};
   const rooms={},loader=new T.TextureLoader();
@@ -17,7 +17,7 @@ export async function displays(city,shapes){
   const slate=new T.MeshStandardMaterial({color:0x192221,metalness:.53,roughness:.43});
   const sill=new T.MeshStandardMaterial({color:0x6c6154,roughness:.75});
   try{
-    const [letters]=await Promise.all([new GLTFLoader().loadAsync('./assets/letters14.glb'),...Object.values(keys).map(async id=>{
+    const [letters]=await Promise.all([loadModel(renderer,'./assets/letters14.glb'),...Object.values(keys).map(async id=>{
       const tex=await loader.loadAsync('./assets/room-'+id+'.webp');
       tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
       rooms[id]=new T.MeshStandardMaterial({color:0x292629,map:tex,roughness:1,

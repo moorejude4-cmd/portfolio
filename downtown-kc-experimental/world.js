@@ -1,3 +1,4 @@
+import {loadModel,withModels} from './asset-loader.js';
 import {fittings,garageCut} from "./daylight.js";
 import {stopFaces} from './crossing5.js';
 import {options} from './options.js';
@@ -266,21 +267,16 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
   });
   if(hybrid){
     try{
-      const {GLTFLoader}=await import('./vendor/addons/loaders/GLTFLoader.js');
       const parts=[];
-      for(const file of ['podiums_hd.glb','streets14_hd.glb','chipotle_patio_hd.glb','kclive_hd.glb','main_hd.glb','mainstreet_hd.glb','president_hd.glb','powerlight_hd.glb','hrblock_hd.glb','onelight_hd.glb','threelight_hd.glb','twolight_hd.glb','rows_hd.glb','kclive_court_hd.glb','kcl_storefronts_hd.glb','midland_hd.glb','midland_details_hd.glb','streetcar_ocs_hd.glb','mainstreet_marquee_hd.glb','street_details_hd.glb','tmobile_hd.glb','double_yellow_hd.glb','block1300_hd.glb','plapts_hd.glb','okc_hd.glb']){
-        let decoder;
-        try{
-          const loader=new GLTFLoader();
-          if(renderer && file==='kcl_storefronts_hd.glb'){
-            const {KTX2Loader}=await import('./vendor/tiles.js');
-            decoder=new KTX2Loader().setTranscoderPath('./vendor/basis/').setWorkerLimit(1).detectSupport(renderer);
-            loader.setKTX2Loader(decoder);
-          }
-          const hd=await loader.loadAsync('./assets/'+file);hd.scene.updateMatrixWorld(true);hd.scene.traverse(o=>{if(o.isMesh)parts.push(o);});}
-        catch(error){console.warn('Detail model unavailable:',file,error);}
-        finally{decoder?.dispose();}
-      }
+      await withModels(renderer,async loader=>{
+        for(const file of ['podiums_hd.glb','streets14_hd.glb','chipotle_patio_hd.glb','kclive_hd.glb','main_hd.glb','mainstreet_hd.glb','president_hd.glb','powerlight_hd.glb','hrblock_hd.glb','onelight_hd.glb','threelight_hd.glb','twolight_hd.glb','rows_hd.glb','kclive_court_hd.glb','kcl_storefronts_hd.glb','midland_hd.glb','midland_details_hd.glb','streetcar_ocs_hd.glb','mainstreet_marquee_hd.glb','street_details_hd.glb','tmobile_hd.glb','double_yellow_hd.glb','block1300_hd.glb','plapts_hd.glb','okc_hd.glb']){
+          try{
+            const hd=await loader.loadAsync('./assets/'+file);
+            hd.scene.updateMatrixWorld(true);
+            hd.scene.traverse(o=>{if(o.isMesh)parts.push(o);});
+          }catch(error){console.warn('Detail model unavailable:',file,error);}
+        }
+      });
       for(const o of parts){
         const label=o.name.replace(/_/g,' '),building=label.replace(/^HD /,'').split(' - ')[0];
         const g=o.geometry.clone().applyMatrix4(o.matrixWorld);
@@ -316,7 +312,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
       }
       // Parked cars: generic models (no makes), one instanced mesh per body part, paint colour per car.
       try{
-        const [cars,spots]=await Promise.all([new GLTFLoader().loadAsync(options.high?'./assets/cars_plus.glb':'./assets/cars_hd.glb'),fetch('./assets/parked-cars.json').then(r=>r.json())]);
+        const [cars,spots]=await Promise.all([loadModel(renderer,options.high?'./assets/cars_plus.glb':'./assets/cars_hd.glb'),fetch('./assets/parked-cars.json').then(r=>r.json())]);
         cars.scene.updateMatrixWorld(true);
         const byKind=new Map();cars.scene.traverse(o=>{if(!o.isMesh)return;const [kind,part]=o.name.replace(/_/g,' ').replace(/^car /,'').split(' - ');
           if(!byKind.has(kind))byKind.set(kind,[]);byKind.get(kind).push({o,part});});
@@ -401,8 +397,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
   }
   if(hybrid&&lampSpots.size){
     try{
-      const {GLTFLoader}=await import('./vendor/addons/loaders/GLTFLoader.js');
-      const lamp=await new GLTFLoader().loadAsync('./assets/lamp_hd.glb');lamp.scene.updateMatrixWorld(true);
+      const lamp=await loadModel(renderer,'./assets/lamp_hd.glb');lamp.scene.updateMatrixWorld(true);
       const spots=[...lampSpots.values()];
       // Power & Light district (Baltimore to Grand, 12th to Truman) lamps carry the red district banners.
       const inDistrict=p=>p.x>-300&&p.x<5&&p.z>-110&&p.z<262;

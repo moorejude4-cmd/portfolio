@@ -1,6 +1,7 @@
 const q=new URLSearchParams(location.search);
 const mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
-const quality=['low','medium','high','ultra'].includes(q.get('quality'))?q.get('quality'):mobile?'low':'high';
+const requested=['low','medium','high','ultra'].includes(q.get('quality'))?q.get('quality'):mobile?'low':'high';
+const quality=mobile && requested==='ultra'?'high':requested;
 export const options={time:['day','overcast','golden','blue','night'].includes(q.get('time'))?q.get('time'):'day',quality,mobile,gpu:q.get('renderer')==='webgpu',low:quality==='low',
   high:['high','ultra'].includes(quality),ultra:quality==='ultra',adaptive:q.get('adaptive')!=='off',
   weather:['clear','rain','passing'].includes(q.get('weather'))?q.get('weather'):'clear',

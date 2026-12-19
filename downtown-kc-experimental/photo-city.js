@@ -95,9 +95,10 @@ export function streamCity(scene, renderer, camera, localCity, world, mobile) {
     tiles.parseQueue.maxJobs=1;
   }
   tiles.manager.addHandler(/\.gl(?:tf|b)$/i, new GLTFLoader(tiles.manager).setDRACOLoader(draco).setKTX2Loader(basis).setMeshoptDecoder(MeshoptDecoder));
-  tiles.lruCache.minSize = 900;
-  tiles.lruCache.maxSize = 1600;
-  if ('maxBytesSize' in tiles.lruCache) tiles.lruCache.maxBytesSize = 400 * 1024 * 1024;
+  tiles.lruCache.minSize = mobile ? 338 : 900;
+  tiles.lruCache.maxSize = mobile ? 600 : 1600;
+  if (mobile && "minBytesSize" in tiles.lruCache) tiles.lruCache.minBytesSize = 112.5 * 1024 * 1024;
+  if ('maxBytesSize' in tiles.lruCache) tiles.lruCache.maxBytesSize = (mobile ? 150 : 400) * 1024 * 1024;
   let detailTarget = 6;
   tiles.errorTarget = detailTarget;
   const isIPhone = /iPhone/i.test(navigator.userAgent);

@@ -32,8 +32,13 @@ export class SoftwareView {
       faces.push([idx[k]*3,idx[k+1]*3,idx[k+2]*3,pack(...rgb),pack(...rgb.map(x=>Math.round(x*.74))),Math.max(a.y,b.y,c.y)<.23]);
     }
     let map=mesh.material.map && this.images.get(mesh.material.map.image);
-    if(!map && mesh.material.map){
-      const img=mesh.material.map.image,c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+    const img=mesh.material.map?.image;
+    if(!map && img?.width && img.height && !mesh.material.map.isCompressedTexture &&
+       ((img instanceof HTMLImageElement && img.complete && img.naturalWidth) ||
+        img instanceof HTMLCanvasElement ||
+        (typeof ImageBitmap!=='undefined' && img instanceof ImageBitmap) ||
+        (typeof OffscreenCanvas!=='undefined' && img instanceof OffscreenCanvas))){
+      const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
       const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
       map={w:c.width,h:c.height,bytes:ctx.getImageData(0,0,c.width,c.height).data};this.images.set(img,map);
     }
@@ -60,6 +65,7 @@ export class SoftwareView {
     scene.traverseVisible(o=>{
       if(!o.isMesh||o.material.isShaderMaterial)return;
       if(!o.isInstancedMesh){ordinary.push(o);meshes.push(o);return;}
+      if(!o.boundingSphere)o.computeBoundingSphere();
       if(o.boundingSphere.clone().applyMatrix4(o.matrixWorld).distanceToPoint(camera.position)>65)return;
       let copies=this.instances.get(o);
       if(!copies||o.userData.dynamicStreetInteriors && copies.version!==o.instanceMatrix.version){

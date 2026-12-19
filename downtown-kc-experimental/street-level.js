@@ -1,7 +1,7 @@
 import {curvedFront} from "./daylight.js";
 import {tracks,brickWalk,refuge} from "./main7.js";
 import {mainSignal} from './crossing5.js';
-import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
+import {loadModel} from './asset-loader.js';
 import {displays} from './display14.js';
 import * as T from './vendor/three.module.js';
 import {radial} from './hybrid.js';
@@ -43,7 +43,7 @@ function atlas(labels){
   mat.customProgramCacheKey=()=>'business-street-atlas-v1';
   return {mat,slots};
 }
-export async function streetLevel(city){
+export async function streetLevel(city,renderer){
   const [businesses,details]=await Promise.all(['businesses','street-details'].map(async name=>{
     const r=await fetch('./assets/'+name+'.json');if(!r.ok)throw Error('Missing '+name+' inventory');return r.json();
   }));
@@ -54,7 +54,7 @@ export async function streetLevel(city){
   let basket,cycle;
   const indicators=[];
   try{
-    basket=(await new GLTFLoader().loadAsync('./assets/basket5.glb')).scene.getObjectByName('Basket');
+    basket=(await loadModel(renderer,'./assets/basket5.glb')).scene.getObjectByName('Basket');
   }catch(error){console.warn('Using simple bins',error);}
   const {mat:lettering,slots}=atlas(labels);
   const steel=standard(0x333d41,.45),silver=standard(0x899498,.55),wood=standard(0x846045),
@@ -88,7 +88,7 @@ export async function streetLevel(city){
     return (key,g,m,u,y,v,w,h,d,label='')=>add(key,g,m,x+cs*u+sn*v,base+y,z-sn*u+cs*v,yaw,w,h,d,label);
   }
   const bays=[];
-  const detailed=await displays(city,{box,face,tube,steel,wood,bronze,black,signBack,silver});
+  const detailed=await displays(city,{box,face,tube,steel,wood,bronze,black,signBack,silver},renderer);
   for(const [i,r] of businesses.placed.entries()){
     const b=r.bay,[x,z]=b.center,[nx,nz]=b.normal,yaw=Math.atan2(nx,nz),w=b.width;
     const at=assembly(x,z,yaw),food=['restaurant','pub','bar','cafe','fast_food','nightclub','bakery','pastry'].includes(r.category);

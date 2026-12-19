@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
+import {loadModel} from './asset-loader.js';
 function horizontalRoot(clip){
   return clip.tracks.find(t=>/hips\.position$/i.test(t.name))||
     clip.tracks.find(t=>/root\.position$/i.test(t.name));
@@ -37,8 +37,8 @@ function prepareGait(model,clip,fallback){
   speeds.sort((a,b)=>a-b);const estimate=speeds[Math.floor(speeds.length/2)];
   return {clip:source,speed:estimate>.2?estimate:fallback};
 }
-export async function createCharacter(scene){
-  const file=await new GLTFLoader().loadAsync('./assets/Jude_v7.glb');
+export async function createCharacter(scene,renderer){
+  const file=await loadModel(renderer,'./assets/Jude_v7.glb');
   const model=file.scene,group=new T.Group();
   group.add(model);scene.add(group);
   const floor=new T.Box3().setFromObject(model,true).min.y;
