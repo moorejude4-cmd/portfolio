@@ -246,3 +246,50 @@ Mapillary, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). All 
 | [178531627478963](https://www.mapillary.com/app/?pKey=178531627478963) | aqua07 | 2019-04-08 | main-14th-to-truman |
 | [302396531329507](https://www.mapillary.com/app/?pKey=302396531329507) | aqua07 | 2019-04-08 | main-14th-to-truman |
 | [2578414462454452](https://www.mapillary.com/app/?pKey=2578414462454452) | aqua07 | 2019-04-08 | main-14th-to-truman |
+
+## Phase 11 • Western blocks
+
+Mapillary references and resized comparison frames, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+### Baltimore | 12th to 13th
+
+- [380732823246862](https://www.mapillary.com/app/?pKey=380732823246862) • lvl5 • 2018-09-01
+- [202598738359065](https://www.mapillary.com/app/?pKey=202598738359065) • lvl5 • 2018-09-01
+- [262761658972637](https://www.mapillary.com/app/?pKey=262761658972637) • lvl5 • 2018-09-01
+- [1416381092044250](https://www.mapillary.com/app/?pKey=1416381092044250) • lvl5 • 2018-09-01
+
+### Baltimore | 13th to 14th
+
+- [228957378997337](https://www.mapillary.com/app/?pKey=228957378997337) • lvl5 • 2018-09-01
+- [768613513800605](https://www.mapillary.com/app/?pKey=768613513800605) • lvl5 • 2018-09-01
+- [325647632326773](https://www.mapillary.com/app/?pKey=325647632326773) • lvl5 • 2018-08-25
+- [529602501541838](https://www.mapillary.com/app/?pKey=529602501541838) • lvl5 • 2018-09-01
+- [184447460114670](https://www.mapillary.com/app/?pKey=184447460114670) • lvl5 • 2018-08-25
+- [1653497088372860](https://www.mapillary.com/app/?pKey=1653497088372860) • lvl5 • 2018-09-01
+- [378525936837532](https://www.mapillary.com/app/?pKey=378525936837532) • lvl5 • 2018-08-25
+- [804776360152124](https://www.mapillary.com/app/?pKey=804776360152124) • lvl5 • 2018-09-01
+
+### Baltimore | 14th to Truman
+
+- [745139449498274](https://www.mapillary.com/app/?pKey=745139449498274) • aqua07 • 2019-04-08
+- [159914032744699](https://www.mapillary.com/app/?pKey=159914032744699) • lvl5 • 2018-09-23
+- [3780554772043266](https://www.mapillary.com/app/?pKey=3780554772043266) • aqua07 • 2019-04-08
+- [300632451699539](https://www.mapillary.com/app/?pKey=300632451699539) • lvl5 • 2018-08-21
+- [138412644885301](https://www.mapillary.com/app/?pKey=138412644885301) • aqua07 • 2019-04-08
+- [528213181522819](https://www.mapillary.com/app/?pKey=528213181522819) • lvl5 • 2018-08-21
+
+### 12th | Baltimore to Main
+
+- [1386907595001515](https://www.mapillary.com/app/?pKey=1386907595001515) • lvl5 • 2018-08-25
+- [1366025097439879](https://www.mapillary.com/app/?pKey=1366025097439879) • BigJ • 2024-02-23
+
+### 13th | Baltimore to Main
+
+- [182688723729005](https://www.mapillary.com/app/?pKey=182688723729005) • eric64113 • 2020-01-15
+
+### 14th | Baltimore to Main
+
+- [746122582746597](https://www.mapillary.com/app/?pKey=746122582746597) • lvl5 • 2018-08-21
+- [475022080274838](https://www.mapillary.com/app/?pKey=475022080274838) • aqua07 • 2019-04-10
+- [2867848696798469](https://www.mapillary.com/app/?pKey=2867848696798469) • lvl5 • 2018-08-21
+

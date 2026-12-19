@@ -398,7 +398,9 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
   if(hybrid&&lampSpots.size){
     try{
       const lamp=await loadModel(renderer,'./assets/lamp_hd.glb');lamp.scene.updateMatrixWorld(true);
-      const spots=[...lampSpots.values()];
+      // 2867848696798469 shows the inner pairs hanging from cables. Keep source triangles unchanged.
+      const overhead=new Set([1671,1672,1675,1676,1679,1680,1683,1684].map(i=>"Streetlight 989235"+i));
+      const spots=[...lampSpots].filter(([name])=>!overhead.has(name)).map(([,p])=>p);
       // Power & Light district (Baltimore to Grand, 12th to Truman) lamps carry the red district banners.
       const inDistrict=p=>p.x>-300&&p.x<5&&p.z>-110&&p.z<262;
       const yawGrid=-.055,M=new T.Matrix4(),Q=new T.Quaternion(),S=new T.Vector3(1,1,1),P=new T.Vector3(),Y=new T.Vector3(0,1,0);

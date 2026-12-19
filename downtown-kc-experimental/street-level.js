@@ -1,3 +1,4 @@
+import {baltimore} from './baltimore.js';
 import {curvedFront} from "./daylight.js";
 import {tracks,brickWalk,refuge} from "./main7.js";
 import {mainSignal} from './crossing5.js';
@@ -44,6 +45,7 @@ function atlas(labels){
   return {mat,slots};
 }
 export async function streetLevel(city,renderer){
+  baltimore(city);
   const [businesses,details]=await Promise.all(['businesses','street-details'].map(async name=>{
     const r=await fetch('./assets/'+name+'.json');if(!r.ok)throw Error('Missing '+name+' inventory');return r.json();
   }));
