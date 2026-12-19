@@ -1,3 +1,4 @@
+import {relief,extraSkins,runoff} from "./daylight.js";
 // Main Street upper-window studies. Source photos, crop coordinates and authors
 // are in tools/photo-recipes/{mainstreet,midland}.json and CREDITS.md.
 import * as T from './vendor/three.module.js';
@@ -128,6 +129,7 @@ export function collectFourteenthStreet(batches,building,owner) {
 }
 
 export async function installWindowPhotos(renderer, batches) {
+  extraSkins(batches);
   const {KTX2Loader} = await import('./vendor/tiles.js');
   const loader = new KTX2Loader().setTranscoderPath('./vendor/basis/').setWorkerLimit(1).detectSupport(renderer);
   try {
@@ -136,17 +138,25 @@ export async function installWindowPhotos(renderer, batches) {
       const [map,normalMap,roughnessMap] = await Promise.all(
         ['albedo','normal','roughness'].map(k => loader.loadAsync('./assets/photo-facades/'+name+'/'+k+'.ktx2')));
       const masonry = name === 'mainstreet-masonry';
+      if(masonry){
+        const broad=new T.TextureLoader().load("./assets/daylight/ashlar.webp");broad.flipY=false;broad.colorSpace=T.SRGBColorSpace;broad.anisotropy=8;broad.wrapS=broad.wrapT=T.MirroredRepeatWrapping;
+        broad.repeat.set(.34,.11);batch.weather=broad;
+      }
       if (masonry || name.startsWith('14th-') || name === 'mainstreet-garland' || name === 'midland-entry-stone') for (const texture of [map,normalMap,roughnessMap]) {
         texture.wrapS = texture.wrapT = T.RepeatWrapping;
       }
       map.colorSpace = T.SRGBColorSpace;
       const material = new T.MeshStandardMaterial({map,normalMap,roughnessMap,roughness:1,
         normalScale:new T.Vector2(.3,-.3),polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+      if(batch.weather){material.map=batch.weather;material.color.setRGB(2.5,2.25,1.86)}
       radial(material,'fixture');
       const geom = new T.BufferGeometry();
+      relief(name,batch);
+      if(batch.colors){material.vertexColors=true;geom.setAttribute("color",new T.Float32BufferAttribute(batch.colors,3))}
       geom.setAttribute('position', new T.Float32BufferAttribute(batch.vertices,3));
       geom.setAttribute('uv', new T.Float32BufferAttribute(batch.uv,2));
       geom.computeVertexNormals();
+      if(batch.colors||masonry)runoff(geom,material);
       const mesh = new T.Mesh(geom,material);
       const labels = {'14th-north':'14th Street north awning bays','14th-main-glass':'14th Street Main corner glass','14th-walnut':'14th Street Walnut brick bays','midland-entry':'Midland entrance doors','midland-entry-stone':'Midland entrance stone',
         'midland-pilaster':'Midland fluted pilasters','mainstreet-doors':'Mainstreet corner entrance',

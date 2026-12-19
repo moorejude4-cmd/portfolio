@@ -1,3 +1,4 @@
+import {repair,chipped} from "./street-repairs.js";
 import {look} from './hours.js';
 import {fabric} from './fabric.js';
 import {wear} from './reflections.js';
@@ -70,13 +71,13 @@ export function treatments(city){
     if(o.name.startsWith('Ginkgo leaf'))m.color.set(0xacc4ac);
     if(o.name.includes('lamp_glow'))m.emissiveIntensity=.035+2.55*look.dusk;
     if(id==='warmPane')m.emissiveIntensity=.04+.30*look.dusk;
-    if(id==='asphalt'){m.color.set(0xcccac1);m.normalScale.setScalar(.78);}
-    if(id==='pavement'){m.color.set(0xaca69f);m.normalScale.setScalar(.61);}
+    if(id==='asphalt'){m.color.set(0xbebdb9);m.normalScale.setScalar(.78);}
+    if(id==='pavement'||id==='concrete'){m.color.set(0x969593);m.normalScale.setScalar(.61);}
     if(id==='metal'){m.roughness=.34;m.metalness=.72;}
     if(['glass','pane','green','heritagePane','warmPane'].includes(id)){m.roughness=.17;m.envMapIntensity=1.08;}
-    if(m.userData.paint||o.name==='District double-line crosswalks'){
+    if(o.name.includes('double yellow')||m.userData.paint||o.name==='District double-line crosswalks'){
       m.color.multiplyScalar(.63);
-      m.map=wear;const pos=o.geometry.attributes.position,u=[];
+      m.map=chipped;m.alphaMap=chipped;m.alphaTest=.52;const pos=o.geometry.attributes.position,u=[];
       for(let i=0;i<pos.count;i++)u.push(pos.getX(i)*.22,pos.getZ(i)*.22);
       o.geometry.setAttribute('uv',new T.Float32BufferAttribute(u,2));
     }
@@ -87,9 +88,9 @@ export function treatments(city){
     const previous=m.onBeforeCompile.bind(m),key=m.customProgramCacheKey();
     m.customProgramCacheKey=()=>key+'-weather-'+ground;
     m.onBeforeCompile=(s,r)=>{
-      previous(s,r);s.uniforms.streetField={value:field};s.uniforms.wet=wet;s.uniforms.sSeconds=clock;s.uniforms.wear={value:wear};
+      previous(s,r);s.uniforms.streetField={value:field};s.uniforms.wet=wet;s.uniforms.sSeconds=clock;s.uniforms.repair={value:repair};s.uniforms.wear={value:wear};
       s.vertexShader='varying vec3 site;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsite=position;');
-      s.fragmentShader='uniform sampler2D streetField,wear;varying vec3 site; uniform float wet;uniform float sSeconds;\n'+s.fragmentShader
+      s.fragmentShader='uniform sampler2D streetField,repair,wear;varying vec3 site; uniform float wet;uniform float sSeconds;\n'+s.fragmentShader
         .replace('#include <color_fragment>',`#include <color_fragment>
         vec2 qKC=site.xz+site.y*vec2(.4,.62);
         vec3 sfKC=texture2D(streetField,(site.xz+vec2(350.,140.))*(5./2048.)).rgb;
@@ -98,7 +99,7 @@ export function treatments(city){
         float stainKC=sin(dot(qKC,vec2(.71,1.34))+.6*sin(qKC.y*3.3))*sin(qKC.y*.86+sin(qKC.x*2.11))*.5+.5;
         float poolKC=smoothstep(.38,.74,stainKC);
         float waterKC=wet*smoothstep(0.,1.5,max(abs(site.x+49.)-13.,abs(site.z-101.)-24.));
-        ${id==='asphalt'?'diffuseColor.rgb*=.29+texture2D(wear,site.xz*.1333).r*.94;':''}
+        ${id==='asphalt'?'float mainRoad=1.-smoothstep(7.,9.,abs(site.x+188.+site.z*.055));diffuseColor.rgb=(diffuseColor.rgb*(1.+mainRoad*1.1)+.122*mainRoad)*(.29+texture2D(wear,site.xz*.1333).r*.94)*texture2D(repair,site.xz/32.).rgb;':''}
         diffuseColor.rgb*=(.77+.25*stainKC)*(1.-waterKC*${ground?'.42':'.13'});`)
         .replace('#include <opaque_fragment>',(ground&&look.dusk?'outgoingLight+=glowKC*(diffuseColor.rgb+.024)*'+look.dusk.toFixed(3)+';':'')+'\n#include <opaque_fragment>')
         .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>

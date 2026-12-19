@@ -1,6 +1,0 @@
-68c68
-<   const desired=new T.Vector3(),smoothed=new T.Vector3();let first=true,yaw=Math.PI/2,pitch=.03;
----
->   const desired=new T.Vector3(),smoothed=new T.Vector3();let first=true,yaw=Math.PI/2,pitch=.03;window.__dbg={T,player,world,scene,localCity,camera,setView:(y,p)=>{yaw=y;pitch=p;first=true;}};
-169a170
->     if(window.__cam){const c=window.__cam;camera.position.set(...c.p);camera.lookAt(...c.t);if(camera.fov!==c.fov){camera.fov=c.fov;camera.updateProjectionMatrix();}avatar.root.visible=false;sky.position.copy(camera.position);}

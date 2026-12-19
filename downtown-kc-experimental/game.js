@@ -27,21 +27,22 @@ import {options,retryGL,graphicsPanel,adaptiveResolution} from './options.js';
 async function main(){
   const gpu=options.gpu?await import('./gpu.js'):null;
   let renderer;
-  const gl=gpu||canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance'});
+  const economy=options.mobile&&options.low;
+  const gl=gpu||canvas.getContext('webgl2',{antialias:!economy,powerPreference:economy?'low-power':'high-performance'});
   if(gpu)renderer=await gpu.openGPU(canvas);
-  else if(gl)renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true});
+  else if(gl)renderer=new T.WebGLRenderer({canvas,context:gl,antialias:!economy});
   else {const {SoftwareView}=await import('./software.js');renderer=new SoftwareView(canvas);}
   if(gl&&!gpu)renderer.transmissionResolutionScale=.5;
   renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.toneMapping=T.ACESFilmicToneMapping;
   renderer.toneMappingExposure=lighting.ev;
-  renderer.setPixelRatio(options.ratio);renderer.shadowMap.enabled=true;
+  renderer.setPixelRatio(options.ratio);renderer.shadowMap.enabled=!economy;
   renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
   const scene=new T.Scene();scene.fog=new T.Fog(0xd5e4e8,650,3000);
   const sky=new T.Mesh(new T.SphereGeometry(1300,36,18),gpu?gpu.skyMaterial():skyShader(sunDirection));
   sky.renderOrder=-1000;sky.name="Daytime sky";
   scene.add(sky,new T.HemisphereLight(lighting.upper,lighting.lower,.6));
-  const sun=new T.DirectionalLight(lighting.sun,3.12);sun.castShadow=true;sun.shadow.mapSize.setScalar(options.low?768:options.ultra?2048:1536);
+  const sun=new T.DirectionalLight(lighting.sun,3.12);sun.castShadow=!economy;sun.shadow.mapSize.setScalar(options.low?768:options.ultra?2048:1536);
   Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:220});
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.02;sun.shadow.bias=-.0005;scene.add(sun,sun.target);
   const localCity=new T.Group();scene.add(localCity);
@@ -139,6 +140,12 @@ async function main(){
   let meterStart=0,meterFrames=0;
   if(meter){meter.style.cssText='position:fixed;right:12px;bottom:27px;color:white;background:#14242ee8;padding:5px 9px;font:14px monospace;pointer-events:none';document.body.append(meter);}
   function frame(now){
+    if(economy){
+      if(document.hidden){previous=now;requestAnimationFrame(frame);return;}
+      const moving=stickId!==null||lookId!==null||wantJump||touchRun||keys.size>0||!player.grounded;
+      const interval=1000/(active&&!panel.open?(moving?30:15):8);
+      if(now-previous<interval-1){requestAnimationFrame(frame);return;}
+    }
     if(meter){if(!meterStart)meterStart=now;
       if(++meterFrames && now-meterStart>=2000){meter.textContent=(meterFrames*1000/(now-meterStart)).toFixed(1)+' FPS';meterFrames=0;meterStart=now;}}
 
@@ -172,7 +179,7 @@ async function main(){
     if(localCity.userData.arenaGlass)localCity.userData.arenaGlass.emissiveIntensity=.22*(1-T.MathUtils.smoothstep(sun.intensity,0,.65));
     updateShadows?.(now*.001,active&&(!!f||!!r||!player.grounded));
     audio.update(camera,player,Math.hypot(player.x-oldX,player.z-oldZ),wet.value,active&&!panel.open);
-    adapt?.(elapsed);
+    if(!economy||stickId!==null||lookId!==null||keys.size)adapt?.(elapsed);
     updateStreetLevel(player,sun.intensity,dt);updateTiles?.(now,elapsed,player);drawMap();try{if(pipeline)pipeline.render(elapsed);else renderer.render(scene,camera);}catch(e){if(gpu){console.error(e);return retryGL(e);}throw e;}
     requestAnimationFrame(frame);
   }

@@ -1,3 +1,4 @@
+import {repair} from "./street-repairs.js";
 import {roomMap} from './rooms.js';
 import {look} from './hours.js';
 import {probes,wear} from './reflections.js';
@@ -110,7 +111,8 @@ export function materials(renderer){
       }
       pool=smoothstep(.38,.74,stain);
       const base=m.colorNode||materialColor;
-      m.colorNode=vec4(base.rgb.mul(gain).mul(finish==='asphalt'?N.texture(wear,p.xz.mul(.1333)).r.mul(.94).add(.29):1),base.a);
+      const mainRoad=finish==="asphalt"?smoothstep(7,9,abs(p.x.add(188).add(p.z.mul(.055)))).oneMinus():float(0);
+      m.colorNode=vec4(base.rgb.mul(gain).mul(mainRoad.mul(1.1).add(1)).add(mainRoad.mul(.122)).mul(finish==='asphalt'?N.texture(wear,p.xz.mul(.1333)).r.mul(.94).add(.29).mul(N.texture(repair,p.xz.div(32)).rgb):1),base.a);
       m.roughnessNode=mix(N.materialRoughness,.105,water.mul(road?smoothstep(.38,.74,stain).mul(.47).add(.49):.17));
     }
     const lit=streetGlow?N.output.rgb.add(streetGlow.mul(m.colorNode.rgb.add(.024))):N.output.rgb;

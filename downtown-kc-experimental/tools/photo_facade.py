@@ -84,6 +84,8 @@ def build(recipe, directory, output):
     lum = cv2.cvtColor(color, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255
     low = cv2.GaussianBlur(lum, (0, 0), max(2, min(w, h) / 5))
     gain = np.clip(np.median(low) / np.maximum(low, .03), .75, 1.35)
+    if recipe.get("retain_weathering", False):
+        gain = np.ones_like(low)
     albedo = np.uint8(np.clip(color * gain[:, :, None], 0, 255))
     for v in recipe['views']:
         if 'lit_reference' in v:
@@ -135,9 +137,15 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('recipe', 'photos', 'output'):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--retain-weathering", action="store_true", help="Bypass local luminance normalization and exposure fixes")
     parser.add_argument('--token-file', type=Path, help='Fetch source photos into the photos directory')
     args = parser.parse_args()
     recipe = json.loads(args.recipe.read_text())
+    if args.retain_weathering:
+        recipe["retain_weathering"] = True
+        recipe.pop("canopy_exposure_ev", None)
+        for view in recipe["views"]:
+            view.pop("lit_reference", None)
     if args.token_file:
         fetch_sources(recipe, args.photos, args.token_file)
     build(recipe, args.photos, args.output)

@@ -1,3 +1,5 @@
+import {curvedFront} from "./daylight.js";
+import {tracks,brickWalk,refuge} from "./main7.js";
 import {mainSignal} from './crossing5.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {displays} from './display14.js';
@@ -147,18 +149,7 @@ export async function streetLevel(city){
     if(food && i%3===1)at('shop awnings',box,green,0,2.78,1.02,w*.8,.10,.97);
   }
   for(const [kind,rows] of Object.entries(details)){
-    if(kind==='tram'){
-      for(const pts of rows)for(let i=1;i<pts.length;i++){
-        const [x,z]=pts[i-1],[X,Z]=pts[i],dx=X-x,dz=Z-z,len=Math.hypot(dx,dz);
-        if(len<.015)continue;
-        const at=assembly((x+X)/2,(z+Z)/2,-Math.atan2(dz,dx),.068);
-        for(const side of [-.7175,.7175]){
-          at('rail grooves',box,black,0,.001,side,len+.01,.005,.12);
-          at('streetcar rails',box,rail,0,.006,side+.018,len+.01,.005,.061);
-        }
-      }
-      continue;
-    }
+    if(kind==="tram"){tracks(city,rows);brickWalk(city);refuge(city);curvedFront(city);continue;}
     for(const [x,z,angle,label,source,id,streetAngles] of rows){
       const yaw=-angle,at=assembly(x,z,yaw);
       if(kind==='signal'){

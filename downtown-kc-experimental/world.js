@@ -1,3 +1,4 @@
+import {fittings,garageCut} from "./daylight.js";
 import {stopFaces} from './crossing5.js';
 import {options} from './options.js';
 import {cutParking} from './fourteenth.js';
@@ -288,6 +289,10 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
         const mesh=new T.Mesh(g,m);mesh.name=label;mesh.receiveShadow=true;
         mesh.castShadow=!/interior|soffit|sign|blade|garage/.test(label);
         ((plan[building] || building==='Midland Theatre')?parent(building):scene).add(mesh);meshes.push(mesh);
+        if(renderer)fittings(mesh);
+        if(hybrid&&(/ - (sidewalks?|pavement|walk|curb|plaza paving)$/.test(label)||label==="HD One Kansas City Place - roof"||/ - (road|asphalt)$/.test(label))){
+          mesh.material=finish(/ - (road|asphalt)$/.test(label)?"asphalt":"pavement");mapMeters(g,mesh.material.userData.meters);radial(mesh.material,"surface");
+        }
         if(renderer && (label==='HD Building 14367343 - stone' || label==='HD Building 186583315 - stone'))
           collectFourteenthStreet(photoFaces,building,mesh.parent);
         if(renderer && label==='HD 1300 Main block - yard house brick') collectYardHouse(photoFaces['yard-house'],mesh.parent);
@@ -299,6 +304,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
           collectMidlandArch(photoFaces['midland-arch'],g,mesh.parent);
         if(renderer && label==='HD Midland Theatre - dark glass')
           collectWindowFaces(photoFaces.midland,g,mesh.parent,true);
+        if(renderer && /^HD Midland Theatre - (curb|sidewalk|terra)$/.test(label))mesh.geometry=garageCut(g,label);
         if(/canopy|soffit|interior|sign|blade|garage|rod|pylon/.test(label))continue;
         const pos=g.attributes.position,idx=g.index;const pts=[];
         for(let i=0;i<pos.count;i++)pts.push(new T.Vector3().fromBufferAttribute(pos,i));
@@ -361,6 +367,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
     radial(brick,'surface');
     const pos=[],uv=[],idx=[];
     for(const cl of intersectionClusters){
+      if(cl.some(w=>Math.abs(w.c[0]+201.5)<2&&Math.abs(w.c[1]-248.5)<2))continue; // Truman asphalt, 178531627478963
       const h=hull(cl.flatMap(w=>w.pts));const o=pos.length/3;
       for(const [x,z] of h){pos.push(x,.0641,z);uv.push(x/1.6,z/1.6);}
       for(let i=1;i<h.length-1;i++)idx.push(o,o+i+1,o+i);

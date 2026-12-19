@@ -1,10 +1,10 @@
 const q=new URLSearchParams(location.search);
 const mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
 const quality=['low','medium','high','ultra'].includes(q.get('quality'))?q.get('quality'):mobile?'low':'high';
-export const options={time:['day','golden','blue','night'].includes(q.get('time'))?q.get('time'):'day',quality,mobile,gpu:q.get('renderer')==='webgpu',low:quality==='low',
+export const options={time:['day','overcast','golden','blue','night'].includes(q.get('time'))?q.get('time'):'day',quality,mobile,gpu:q.get('renderer')==='webgpu',low:quality==='low',
   high:['high','ultra'].includes(quality),ultra:quality==='ultra',adaptive:q.get('adaptive')!=='off',
   weather:['clear','rain','passing'].includes(q.get('weather'))?q.get('weather'):'clear',
-  sound:q.get('sound')!=='off',ratio:Math.min(devicePixelRatio,mobile?1.15:quality==='low'?1:quality==='ultra'?2:1.5)};
+  sound:q.get('sound')!=='off',ratio:Math.min(devicePixelRatio,mobile&&quality==='low'?.9:mobile?1.15:quality==='low'?1:quality==='ultra'?2:1.5)};
 export function retryGL(error){
   console.warn('WebGPU unavailable. Restarting with WebGL.',error?.message||error?.reason||'device lost');
   const url=new URL(location.href);url.searchParams.set('renderer','webgl');location.replace(url);
@@ -56,7 +56,7 @@ export function adaptiveResolution(renderer,resize){
     if(seconds<2.2||frames<10)return;
     const fps=frames/seconds,limit=options.mobile?30:60,r=renderer.getPixelRatio();
     fast=fps>limit*.96?fast+1:0;
-    const next=fps<.83*limit?Math.max(Math.min(options.ratio,options.mobile ? .67 : .72),r*.87):fast>=3?Math.min(options.ratio,r*1.075):r;
+    const next=fps<.83*limit?Math.max(Math.min(options.ratio,options.mobile ? .62 : .72),r*.87):fast>=3?Math.min(options.ratio,r*1.075):r;
     if(Math.abs(next-r)>.015){renderer.setPixelRatio(next);resize();fast=0;}
     seconds=frames=0;
   };

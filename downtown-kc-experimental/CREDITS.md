@@ -110,3 +110,139 @@ The four bay names and anchors come from assets/businesses.json, © OpenStreetMa
 ## Phase 5A • Main and Walnut
 
 The eastbound mast and litter basket silhouette reference lvl5, Mapillary [246861377196014](https://www.mapillary.com/app/?pKey=246861377196014), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The accompanying reference sheet uses a crop of the supplied 14th Street R2 board under that license. Original procedural geometry, text, pedestrian icons and timing are approximations. The octagonal stop signs reuse the project's own artwork from build_extras.py. Locations use the bundled OpenStreetMap inventory and earlier HD models. No new downloaded texture or tile imagery.
+
+## Phase 6 daylight pass
+
+The game includes the following new perspective-corrected derivatives in `assets/daylight`. The images retain the original tonal variation. See `tools/daylight.sh` for coordinates.
+
+- Office, mezzanine and cornice from [MidlandTheaterFront.jpg](https://commons.wikimedia.org/wiki/File:MidlandTheaterFront.jpg) by BlueGold73, [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/).
+- Ashlar from [AMCMainStreetFront.jpg](https://commons.wikimedia.org/wiki/File:AMCMainStreetFront.jpg) by Ed Roberts, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/).
+- Silver corner cladding from [cpels23, Mapillary 315400829994476](https://www.mapillary.com/app/?pKey=315400829994476) and awnings from [lvl5, Mapillary 307784887535239](https://www.mapillary.com/app/?pKey=307784887535239). These derivatives are distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). They use the supplied R2 crops.
+- The Phase 6 comparison includes resized street photographs by [cpels23, 521383892230940](https://www.mapillary.com/app/?pKey=521383892230940), [lvl5, 2865351873775447](https://www.mapillary.com/app/?pKey=2865351873775447), [cpels23, 4077661635652652](https://www.mapillary.com/app/?pKey=4077661635652652) and [lvl5, 246861377196014](https://www.mapillary.com/app/?pKey=246861377196014). These extracts from the R1 and R2 sheets remain [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+
+## Phase 7 • Main Street
+
+All 76 supplied Mapillary originals, photographic extracts and the new texture derivatives are distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The original files remain in reference-photos. The comparison sheets resize and crop the originals. The game uses selected original details cropped and resampled by tools/phase7.sh. New sign typography and bulbs are drawn separately.
+
+| Mapillary | Photographer | Date | Reference or adaptation |
+|---|---|---|---|
+| [177422830928975](https://www.mapillary.com/app/?pKey=177422830928975) | aqua07 | 2019-04-10 | mainstreet-14th |
+| [469038644400306](https://www.mapillary.com/app/?pKey=469038644400306) | lvl5 | 2018-08-25 | mainstreet-14th |
+| [2960186977548308](https://www.mapillary.com/app/?pKey=2960186977548308) | lvl5 | 2018-08-21 | mainstreet-14th |
+| [505041097513363](https://www.mapillary.com/app/?pKey=505041097513363) | lvl5 | 2018-08-25 | 14th-north-main-walnut |
+| [473756913702918](https://www.mapillary.com/app/?pKey=473756913702918) | lvl5 | 2018-07-17 | 14th-north-main-walnut |
+| [3032143457019894](https://www.mapillary.com/app/?pKey=3032143457019894) | lvl5 | 2018-08-25 | 14th-north-main-walnut |
+| [496193674907322](https://www.mapillary.com/app/?pKey=496193674907322) | lvl5 | 2018-09-14 | 14th-south-main-walnut |
+| [4447579115308973](https://www.mapillary.com/app/?pKey=4447579115308973) | lvl5 | 2018-08-25 | 14th-south-main-walnut |
+| [266853268474716](https://www.mapillary.com/app/?pKey=266853268474716) | lvl5 | 2018-09-08 | 14th-south-main-walnut |
+| [2928045627413719](https://www.mapillary.com/app/?pKey=2928045627413719) | aqua07 | 2019-04-08 | main-east-side-12-14 |
+| [499978747913835](https://www.mapillary.com/app/?pKey=499978747913835) | aqua07 | 2019-04-08 | main-east-side-12-14 |
+| [465451548013482](https://www.mapillary.com/app/?pKey=465451548013482) | aqua07 | 2019-04-10 | main-east-side-12-14 |
+| [1109030849589092](https://www.mapillary.com/app/?pKey=1109030849589092) | lvl5 | 2018-07-17 | already-used-in-game |
+| [1209723392790411](https://www.mapillary.com/app/?pKey=1209723392790411) | aqua07 | 2019-04-08 | already-used-in-game |
+| [246861377196014](https://www.mapillary.com/app/?pKey=246861377196014) | lvl5 | 2018-08-21 | already-used-in-game |
+| [2792612610991675](https://www.mapillary.com/app/?pKey=2792612610991675) | aqua07 | 2019-04-10 | already-used-in-game |
+| [2865351873775447](https://www.mapillary.com/app/?pKey=2865351873775447) | lvl5 | 2018-08-21 | already-used-in-game |
+| [307784887535239](https://www.mapillary.com/app/?pKey=307784887535239) | lvl5 | 2018-07-17 | already-used-in-game |
+| [315400829994476](https://www.mapillary.com/app/?pKey=315400829994476) | cpels23 | 2018-12-18 | Yard House louver sample and corner proportions |
+| [4077661635652652](https://www.mapillary.com/app/?pKey=4077661635652652) | cpels23 | 2018-12-18 | already-used-in-game |
+| [4447579115308973](https://www.mapillary.com/app/?pKey=4447579115308973) | lvl5 | 2018-08-25 | already-used-in-game |
+| [445530513446232](https://www.mapillary.com/app/?pKey=445530513446232) | lvl5 | 2018-09-01 | already-used-in-game |
+| [467154371037016](https://www.mapillary.com/app/?pKey=467154371037016) | lvl5 | 2018-11-10 | already-used-in-game |
+| [496193674907322](https://www.mapillary.com/app/?pKey=496193674907322) | lvl5 | 2018-09-14 | already-used-in-game |
+| [521383892230940](https://www.mapillary.com/app/?pKey=521383892230940) | cpels23 | 2018-12-18 | Turn arrows, Main Street lane paint and marquee trim |
+| [590387785268824](https://www.mapillary.com/app/?pKey=590387785268824) | cpels23 | 2018-12-18 | already-used-in-game |
+| [610284723263084](https://www.mapillary.com/app/?pKey=610284723263084) | eric64113 | 2020-01-15 | already-used-in-game |
+| [293459507091965](https://www.mapillary.com/app/?pKey=293459507091965) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [308632661866060](https://www.mapillary.com/app/?pKey=308632661866060) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [941792797562280](https://www.mapillary.com/app/?pKey=941792797562280) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [1063219981457648](https://www.mapillary.com/app/?pKey=1063219981457648) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [1576598509820093](https://www.mapillary.com/app/?pKey=1576598509820093) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [2375319712660027](https://www.mapillary.com/app/?pKey=2375319712660027) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [902849904668216](https://www.mapillary.com/app/?pKey=902849904668216) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [272289665904938](https://www.mapillary.com/app/?pKey=272289665904938) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [414034911201125](https://www.mapillary.com/app/?pKey=414034911201125) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [3555822048061372](https://www.mapillary.com/app/?pKey=3555822048061372) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [415031381014657](https://www.mapillary.com/app/?pKey=415031381014657) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [1589663411808685](https://www.mapillary.com/app/?pKey=1589663411808685) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [387464913907036](https://www.mapillary.com/app/?pKey=387464913907036) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [296952266480478](https://www.mapillary.com/app/?pKey=296952266480478) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [3655531924764457](https://www.mapillary.com/app/?pKey=3655531924764457) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [422026510212140](https://www.mapillary.com/app/?pKey=422026510212140) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [1072508317352555](https://www.mapillary.com/app/?pKey=1072508317352555) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [768171598245874](https://www.mapillary.com/app/?pKey=768171598245874) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [368125629434545](https://www.mapillary.com/app/?pKey=368125629434545) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [388936613866722](https://www.mapillary.com/app/?pKey=388936613866722) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [1128824221872708](https://www.mapillary.com/app/?pKey=1128824221872708) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [1114405696647147](https://www.mapillary.com/app/?pKey=1114405696647147) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [1097196154954784](https://www.mapillary.com/app/?pKey=1097196154954784) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [917896779808070](https://www.mapillary.com/app/?pKey=917896779808070) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [945852873717513](https://www.mapillary.com/app/?pKey=945852873717513) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [3760349607623716](https://www.mapillary.com/app/?pKey=3760349607623716) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [843155977569807](https://www.mapillary.com/app/?pKey=843155977569807) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [1151058449398659](https://www.mapillary.com/app/?pKey=1151058449398659) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [744507420985941](https://www.mapillary.com/app/?pKey=744507420985941) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [421174963810504](https://www.mapillary.com/app/?pKey=421174963810504) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [1230281764609720](https://www.mapillary.com/app/?pKey=1230281764609720) | BigJ | 2024-02-23 | 12th-st-2024-north-edge |
+| [195069639119214](https://www.mapillary.com/app/?pKey=195069639119214) | aqua07 | 2019-04-10 | mainstreet-main |
+| [283652850173335](https://www.mapillary.com/app/?pKey=283652850173335) | aqua07 | 2019-04-10 | mainstreet-main |
+| [253361733200413](https://www.mapillary.com/app/?pKey=253361733200413) | aqua07 | 2019-04-10 | mainstreet-main |
+| [325269485833225](https://www.mapillary.com/app/?pKey=325269485833225) | lvl5 | 2018-08-26 | mainstreet-main |
+| [470261554065664](https://www.mapillary.com/app/?pKey=470261554065664) | lvl5 | 2018-08-26 | mainstreet-main |
+| [589516192024364](https://www.mapillary.com/app/?pKey=589516192024364) | lvl5 | 2018-10-13 | mainstreet-main |
+| [1132240377274187](https://www.mapillary.com/app/?pKey=1132240377274187) | aqua07 | 2019-04-08 | Midland canopy and angled base |
+| [220122939543478](https://www.mapillary.com/app/?pKey=220122939543478) | aqua07 | 2019-04-10 | Overcast light, sidewalk tone and lane edge |
+| [523027652029896](https://www.mapillary.com/app/?pKey=523027652029896) | aqua07 | 2019-04-10 | Midland north return and masonry sample |
+| [317891233046983](https://www.mapillary.com/app/?pKey=317891233046983) | lvl5 | 2018-12-04 | Awnings and shopfront |
+| [1102605483483068](https://www.mapillary.com/app/?pKey=1102605483483068) | lvl5 | 2018-09-14 | Midland underside, blade location estimate, rail glare and return glazing sample |
+| [537369033923578](https://www.mapillary.com/app/?pKey=537369033923578) | lvl5 | 2018-08-25 | Canopy silhouette and turn lane |
+| [490899488701321](https://www.mapillary.com/app/?pKey=490899488701321) | aqua07 | 2019-04-10 | yardhouse-main |
+| [160089439387272](https://www.mapillary.com/app/?pKey=160089439387272) | aqua07 | 2019-04-08 | Yard House approach and curb |
+| [490512065427363](https://www.mapillary.com/app/?pKey=490512065427363) | aqua07 | 2019-04-10 | Yard House silver panel sample and recessed joints |
+| [896624970913707](https://www.mapillary.com/app/?pKey=896624970913707) | lvl5 | 2018-10-27 | yardhouse-main |
+| [335278981274399](https://www.mapillary.com/app/?pKey=335278981274399) | lvl5 | 2018-10-27 | yardhouse-main |
+| [340212347514726](https://www.mapillary.com/app/?pKey=340212347514726) | lvl5 | 2018-08-26 | Northbound rail and markings |
+
+## Phase 8 • Main Street corrections
+
+Mapillary originals in reference-photos, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The boards scale the photographs to fit. The game uses modeled interpretations and retains the Phase 7 texture sources.
+
+| Photo | Photographer | Date | Reference |
+|---|---|---|---|
+| [521383892230940](https://www.mapillary.com/app/?pKey=521383892230940) | cpels23 | 2018-12-18 | Southbound road surface and rail contrast |
+| [1132240377274187](https://www.mapillary.com/app/?pKey=1132240377274187) | aqua07 | 2019-04-08 | Southbound stair, rails and marquee silhouette |
+| [523027652029896](https://www.mapillary.com/app/?pKey=523027652029896) | aqua07 | 2019-04-10 | Southbound stair, rails and marquee silhouette |
+| [1102605483483068](https://www.mapillary.com/app/?pKey=1102605483483068) | lvl5 | 2018-09-14 | Northbound brick crossing, paving color and canopy |
+| [160089439387272](https://www.mapillary.com/app/?pKey=160089439387272) | aqua07 | 2019-04-08 | Upper cladding, windows and corner oval |
+| [490512065427363](https://www.mapillary.com/app/?pKey=490512065427363) | aqua07 | 2019-04-10 | Upper cladding, windows and corner oval |
+
+## Phase 9 • Main Street
+
+Mapillary, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). All frames reviewed are listed below. Comparison sheets resize the originals. The perspective-corrected oval in assets/main7/oval9.webp derives from aqua07 160089439387272 and is distributed under the same license. Photo links and capture metadata are indexed in reference-photos/sources.csv.
+
+| Mapillary | Photographer | Date | Reference |
+|---|---|---|---|
+| [523027652029896](https://www.mapillary.com/app/?pKey=523027652029896) | aqua07 | 2019-04-10 | midland-main |
+| [160089439387272](https://www.mapillary.com/app/?pKey=160089439387272) | aqua07 | 2019-04-08 | yardhouse-main |
+| [490512065427363](https://www.mapillary.com/app/?pKey=490512065427363) | aqua07 | 2019-04-10 | yardhouse-main |
+| [305578564427289](https://www.mapillary.com/app/?pKey=305578564427289) | aqua07 | 2019-04-08 | main-12th-to-13th |
+| [930885734152943](https://www.mapillary.com/app/?pKey=930885734152943) | aqua07 | 2019-04-08 | main-12th-to-13th |
+| [216864723270689](https://www.mapillary.com/app/?pKey=216864723270689) | aqua07 | 2019-04-08 | main-12th-to-13th |
+| [328485955570803](https://www.mapillary.com/app/?pKey=328485955570803) | aqua07 | 2019-04-08 | main-12th-to-13th |
+| [367754994668280](https://www.mapillary.com/app/?pKey=367754994668280) | aqua07 | 2019-04-08 | main-12th-to-13th |
+| [301627078120131](https://www.mapillary.com/app/?pKey=301627078120131) | aqua07 | 2019-04-08 | main-12th-to-13th |
+| [3924399834280052](https://www.mapillary.com/app/?pKey=3924399834280052) | aqua07 | 2019-04-08 | main-12th-to-13th |
+| [209942724271811](https://www.mapillary.com/app/?pKey=209942724271811) | aqua07 | 2019-04-08 | main-12th-to-13th |
+| [499528157904257](https://www.mapillary.com/app/?pKey=499528157904257) | aqua07 | 2019-04-08 | main-13th-to-14th |
+| [135884801868266](https://www.mapillary.com/app/?pKey=135884801868266) | aqua07 | 2019-04-08 | main-13th-to-14th |
+| [160341316031058](https://www.mapillary.com/app/?pKey=160341316031058) | aqua07 | 2019-04-08 | main-13th-to-14th |
+| [2975301779261772](https://www.mapillary.com/app/?pKey=2975301779261772) | aqua07 | 2019-04-08 | main-13th-to-14th |
+| [1115573652292762](https://www.mapillary.com/app/?pKey=1115573652292762) | aqua07 | 2019-04-08 | main-13th-to-14th |
+| [2206559206146790](https://www.mapillary.com/app/?pKey=2206559206146790) | aqua07 | 2019-04-10 | main-13th-to-14th |
+| [143091954461073](https://www.mapillary.com/app/?pKey=143091954461073) | aqua07 | 2019-04-08 | main-14th-to-truman |
+| [195249649093059](https://www.mapillary.com/app/?pKey=195249649093059) | aqua07 | 2019-04-10 | main-14th-to-truman |
+| [487703992472105](https://www.mapillary.com/app/?pKey=487703992472105) | aqua07 | 2019-04-08 | main-14th-to-truman |
+| [178531627478963](https://www.mapillary.com/app/?pKey=178531627478963) | aqua07 | 2019-04-08 | main-14th-to-truman |
+| [302396531329507](https://www.mapillary.com/app/?pKey=302396531329507) | aqua07 | 2019-04-08 | main-14th-to-truman |
+| [2578414462454452](https://www.mapillary.com/app/?pKey=2578414462454452) | aqua07 | 2019-04-08 | main-14th-to-truman |
