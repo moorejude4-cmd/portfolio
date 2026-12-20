@@ -1,3 +1,4 @@
+import {details15} from './details15.js';
 import {relief,extraSkins,runoff} from "./daylight.js";
 // Main Street upper-window studies. Source photos, crop coordinates and authors
 // are in tools/photo-recipes/{mainstreet,midland}.json and CREDITS.md.
@@ -171,5 +172,6 @@ export async function installWindowPhotos(renderer, batches) {
         if(oldSign) oldSign.visible=false;
       }
     }
+    if(batches['bal-13-arches'])details15(batches['bal-13-arches'].owner,await loader.loadAsync('./assets/signs15.ktx2'));
   } finally { loader.dispose(); }
 }

@@ -95,6 +95,8 @@ export function installDistrict(scene,data,triangles,drawMaps){
   }
   const edgeCluster=shrub.clone();
   function tree(x,y,z,a){
+    // West of Baltimore, on the office frontage. Skip the planter, tree and their colliders.
+    if(x< -303 && x> -352 && z>157 && z<192){for(let i=0;i<21;i++)rand();return;}
     planter(x,y,z,a);const s=.85+rand()*.30,M=matrix(x,bareBaltimore(x,z)?y:y+.35,z,rand()*Math.PI*2,s);
     // Broader, more varied crowns in the 14th Street photo (lvl5 246861377196014).
     const avenue=x>-183&&x<-18&&Math.abs(z-164.45-(x+139.6)*.055)<7;

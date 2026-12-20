@@ -87,10 +87,10 @@ export function collectBaltimore(owner,batches){
    radial(m,'surface');const o=new T.Mesh(g,m);o.name='Cross street • worn paving';o.renderOrder=3;owner.add(o);
  }
  const th=x=>.058*(x+200);
- face('13-arches',-249.5,-202,x=>th(x)+.31,6.62,21,8);
+ face('13-arches',-249.5,-202,x=>th(x)+.64,6.44,15.44,8);
  face('13-ashlar',-251.4,-201.6,x=>th(x)+.55,3.5,6.03,10);
  face('13-entry',-222.36,-209.22,x=>th(x)+.69,.25,3.07,3,[-222.36,-209.22]);
- face('13-brick',-202.2,-225.3,x=>17.48+.056*(x+225.5),4.38,9.85,5);
+ face('13-brick',-202.2,-241.35,x=>18.07+.058*(x+200),4.38,9.85,9);
  scuffs(-238,7.396,9.75,75,.058,.077,.19);
  const hotel=x=>148.35+.054*(x+283.5);
  face('14-president',-283.4,-251.65,hotel,.23,4.81,7,[-283.4,-277.2,3.83]);
@@ -102,8 +102,8 @@ export function collectBaltimore(owner,batches){
  face('14-course',-222,-251.9,x=>165.64+.07*(x+252),3.65,7.5,7);
  scuffs(-246.5,158.85,6.55,71,.059,.073,.12);
  const north=x=>-152.30+.01745*(x+295.75);
- face('12-shop',-273.4,-234.55,north,.29,4.94,10);
- face('12-spandrel',-273.4,-234.55,north,4.95,6.47,6);
+ face('12-shop',-273.4,-198.1,north,.29,4.94,19);
+ face('12-spandrel',-273.4,-198.1,north,4.95,6.47,12);
  const south=x=>-130.61+.01745*(x+273.4);
  face('12-podium',-202.6,-273.25,south,.24,5.33,15);
  face('12-upper',-202.6,-273.25,south,5.6,9.88,15);
