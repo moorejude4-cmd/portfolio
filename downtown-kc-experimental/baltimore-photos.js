@@ -25,7 +25,7 @@ export function collectBaltimore(owner,batches){
    }
  }
  // Reuse the existing Main Street crack, asphalt repair and oil-stain atlas.
- function wear(a,b,width,offset){
+ function wear(a,b,width,offset,opacity=1){
    const g=new T.PlaneGeometry(width,b-a).rotateX(-Math.PI/2);
    const p=g.attributes.position,v=g.attributes.uv;
    for(let i=0;i<p.count;i++){
@@ -33,7 +33,7 @@ export function collectBaltimore(owner,batches){
      v.setXY(i,(x+offset)/31,z/31);
      p.setXYZ(i,B(z)+x,.078,z);
    }
-   const m=new T.MeshBasicMaterial({map:repair,transparent:true,premultipliedAlpha:true,blending:T.MultiplyBlending,depthWrite:false,toneMapped:false});
+   const m=new T.MeshBasicMaterial({map:repair,opacity,transparent:true,premultipliedAlpha:true,blending:T.MultiplyBlending,depthWrite:false,toneMapped:false});
    radial(m,'surface');
    const road=new T.Mesh(g,m);road.name='Baltimore • surface wear';road.renderOrder=3;owner.add(road);
  }
@@ -46,7 +46,7 @@ export function collectBaltimore(owner,batches){
  band('piers',7.64,-51.75,-6,5.07,10.6,7);
  band('granite',1,-129,-54,4.7,9.91,13,z=>-273.56-.01745*(z+130.52));
  // 13th–14th
- wear(12,148,8,17);
+ wear(12,148,8,17,.055);
  band('apt',-9.1,87,15,4.74,8.15,15,z=>-294.86-.05799*(z-13.59));
  band('tower',-9,146,107,.28,6.83,8,z=>-299.84-.0564*(z-106.84));
  band('store',8.57,60,96,.68,4.12,8);

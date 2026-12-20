@@ -77,7 +77,13 @@ export function installDistrict(scene,data,triangles,drawMaps){
     new T.BoxGeometry(1.8,.45,.028).translate(0,.225,.586),new T.BoxGeometry(1.8,.45,.028).translate(0,.225,-.586),
     new T.BoxGeometry(.028,.45,1.15).translate(.886,.225,0),new T.BoxGeometry(.028,.45,1.15).translate(-.886,.225,0)
   ]);
+  const bareBaltimore=(x,z)=>z>12&&z<148&&Math.abs(x+284.87+.054*z)<6;
   function planter(x,y,z,a){
+    if(bareBaltimore(x,z)){
+      // Four shrubs with four seeded draws each. Preserve all later placements.
+      for(let i=0;i<16;i++)rand();
+      return;
+    }
     instance('Perforated aluminum planters',tub,m.bronze,matrix(x,y,z,a));
     boxAt('Planter soil',m.soil,x,y+.29,z,1.735,.13,1.135,a);
     const base=matrix(x,y,z,a);
@@ -89,7 +95,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
   }
   const edgeCluster=shrub.clone();
   function tree(x,y,z,a){
-    planter(x,y,z,a);const s=.85+rand()*.30,M=matrix(x,y+.35,z,rand()*Math.PI*2,s);
+    planter(x,y,z,a);const s=.85+rand()*.30,M=matrix(x,bareBaltimore(x,z)?y:y+.35,z,rand()*Math.PI*2,s);
     // Broader, more varied crowns in the 14th Street photo (lvl5 246861377196014).
     const avenue=x>-183&&x<-18&&Math.abs(z-164.45-(x+139.6)*.055)<7;
     if(avenue)M.scale(new T.Vector3(1.34+.12*Math.sin(x),1,1.23));

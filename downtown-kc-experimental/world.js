@@ -410,7 +410,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
         const banner=/banner/.test(o.name);
         // Grand Boulevard lamps (arena side and district side) fly navy banners in street photos; the rest of the district flies red.
         const onGrand=p=>p.x>-25&&p.x<25&&p.z>-110&&p.z<262;
-        const groups=banner?[[spots.filter(p=>inDistrict(p)&&!onGrand(p)),o.material],[spots.filter(onGrand),(()=>{const n=o.material.clone();n.color.set(0x1d2f5c);if(n.map)n.map=null;return n;})()]]:[[spots,o.material]];
+        const groups=banner?[[spots.filter(p=>inDistrict(p)&&!onGrand(p)&&p!==lampSpots.get("Streetlight 9896579394")),o.material],[spots.filter(onGrand),(()=>{const n=o.material.clone();n.color.set(0x1d2f5c);if(n.map)n.map=null;return n;})()]]:[[spots,o.material]];
         const g=o.geometry.clone().applyMatrix4(o.matrixWorld);
         for(const [list,m] of groups){
           if(!list.length)continue;

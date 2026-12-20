@@ -309,7 +309,7 @@ Mapillary photographs and derived rectifications, [CC BY-SA 4.0](https://creativ
 
 - [228957378997337](https://www.mapillary.com/app/?pKey=228957378997337) • lvl5 • 2018-09-01 • bal-tower
 - [768613513800605](https://www.mapillary.com/app/?pKey=768613513800605) • lvl5 • 2018-09-01 • visual reference
-- [325647632326773](https://www.mapillary.com/app/?pKey=325647632326773) • lvl5 • 2018-08-25 • bal-loft, bal-store
+- [325647632326773](https://www.mapillary.com/app/?pKey=325647632326773) • lvl5 • 2018-08-25 • bal-loft, bal-store • Visit KC storefront, road finish, curb bowl, lamp banner and basket, and northbound comparison (CC BY-SA 4.0).
 - [529602501541838](https://www.mapillary.com/app/?pKey=529602501541838) • lvl5 • 2018-09-01 • visual reference
 - [184447460114670](https://www.mapillary.com/app/?pKey=184447460114670) • lvl5 • 2018-08-25 • bal-apt
 - [1653497088372860](https://www.mapillary.com/app/?pKey=1653497088372860) • lvl5 • 2018-09-01 • bal-hotel, bal-limestone

@@ -1,3 +1,4 @@
+import {visitKC} from './visit-kc.js';
 // Photo pass, in the original city grid. All additions are visual only.
 import * as T from './vendor/three.module.js';
 import {radial} from './hybrid.js';
@@ -12,6 +13,7 @@ export function baltimore(city){
  function finish(){
   for(const [kind,list] of batches){
    const m=new T.MeshStandardMaterial(kind==='glass'?{metalness:.48,roughness:.24}:{roughness:.86});
+   if(kind==='asphalt')Object.assign(m,{transparent:true,opacity:.94,depthWrite:false});
    if(kind==='paving')Object.assign(m,{transparent:true,opacity:.45,depthWrite:false});
    radial(m,'fixture');
    const o=new T.InstancedMesh(unit,m,list.length);
@@ -77,11 +79,13 @@ export function baltimore(city){
   const o=new T.Mesh(new T.PlaneGeometry(w,h),m);o.rotation.y=yaw;o.position.set(x,y,z);city.add(o);
  }
  // 13th–14th. President's projecting canopy, parking gateway and low red-brick storefront.
- along(0,.068,80,9,.002,136,0x777573,'paving');
+ along(0,.068,80,9,.002,136,0x777a7e,'asphalt');
  along(6.38,4.4,128,4.18,.5,35,0x2a2b30);
  along(4.28,4.62,128,.14,.1,35,0xb69662);
  for(let z=113;z<146;z+=6)along(4.55,2.28,z,.16,4.18,.16,metal);
- along(8.25,4.45,78,2.4,.41,37,0x243844);
+ along(7.62,4.34,78,2.45,.21,37,0x1b3953);
+ along(6.39,4.39,78,.09,.32,37,0x377cb7);
+ visitKC(city,along,B);
  bays(8.73,60,96,8,.7,3.46,0x516063,0x979282);
  for(let z=62;z<96;z+=4.6)along(8.61,2.42,z,.32,3.94,.27,0x977e6b);
  along(-9.2,2.33,94,.31,4.48,10.4,0x272427);
