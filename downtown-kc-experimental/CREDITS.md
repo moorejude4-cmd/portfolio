@@ -363,3 +363,11 @@ Mapillary, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Resi
 - [182688723729005](https://www.mapillary.com/app/?pKey=182688723729005) • eric64113 • 2020-01-15 • Both sides of 13th
 - [1386907595001515](https://www.mapillary.com/app/?pKey=1386907595001515) • lvl5 • 2018-08-25 • 12th
 - [746122582746597](https://www.mapillary.com/app/?pKey=746122582746597) • lvl5 • 2018-08-21 • 14th
+
+## Phase 16 • Westbound facade review
+Mapillary photographs under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Comparisons pair a scaled original with the game view.
+
+- [746122582746597](https://www.mapillary.com/app/?pKey=746122582746597) • lvl5 • 2018-08-21 • Office west of Baltimore
+- [182688723729005](https://www.mapillary.com/app/?pKey=182688723729005) • eric64113 • 2020-01-15 • 13th south storefront and retained bal-13-brick photo layer
+
+The new running-bond albedo and mortar normal map are procedural.

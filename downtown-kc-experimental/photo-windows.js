@@ -172,6 +172,6 @@ export async function installWindowPhotos(renderer, batches) {
         if(oldSign) oldSign.visible=false;
       }
     }
-    if(batches['bal-13-arches'])details15(batches['bal-13-arches'].owner,await loader.loadAsync('./assets/signs15.ktx2'));
+    if(batches['bal-13-arches'])details15(batches['bal-13-arches'].owner,...await Promise.all(['signs15','brick-16','relief-16'].map(id=>loader.loadAsync('./assets/'+id+'.ktx2'))));
   } finally { loader.dispose(); }
 }
