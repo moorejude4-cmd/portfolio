@@ -58,4 +58,54 @@ export function collectBaltimore(owner,batches){
  const podium=z=>-310.62-.0635*(z-172.37);
  band('service',-1,211,195,.22,3.48,2,podium);
  band('screen',-1,222.69,172.48,3.52,10.51,6,podium);
+ // Cross streets. Endpoints follow the facade from the viewer's left.
+ function face(key,x0,x1,zAt,lo,hi,repeats,canopy){
+   const b=batches['bal-'+key]??={owner,vertices:[],uv:[],colors:[]};
+   const len=Math.abs(x1-x0),n=Math.ceil(len*2);
+   const rows=[0,.04,.15,.48,1,hi-lo-1,hi-lo-.35,hi-lo-.1,hi-lo].sort((a,b)=>a-b);
+   function point(i,y){
+     const f=i/n,x=x0+(x1-x0)*f,z=zAt(x),h=lo+y;
+     const damp=.64+.19*Math.sin(.38*x+.2*z)+.17*Math.cos(.75*x-.13*z);
+     const edge=Math.exp(-Math.min(f,1-f)*len*1.5);
+     const ledge=Math.exp((h-hi)*2.4);
+     const shadow=canopy&&x>=canopy[0]&&x<=canopy[1]? .54*Math.exp(-2.4*Math.abs(h-(canopy[2]??hi))):0;
+     const light=(1-.51*damp*Math.exp(-2*(h-.22))-.26*damp*edge-.29*damp*ledge)*(1-shadow);
+     b.vertices.push(x,h,z);b.colors.push(light,light,light);b.uv.push(f*repeats,1-y/(hi-lo));
+   }
+   for(let i=0;i<n;i++)for(let j=1;j<rows.length;j++){
+     const l=rows[j-1],h=rows[j];
+     point(i,h);point(i,l);point(i+1,l);point(i,h);point(i+1,l);point(i+1,h);
+   }
+ }
+ function scuffs(x,z,width,length,slope,height,opacity){
+   const g=new T.PlaneGeometry(length,width).rotateX(-Math.PI/2),p=g.attributes.position,v=g.attributes.uv;
+   for(let i=0;i<p.count;i++){
+     const u=p.getX(i),w=p.getZ(i);
+     p.setXYZ(i,x+u,height,z+w+slope*u);v.setXY(i,(x+u)/34,(z+w)/34);
+   }
+   const m=new T.MeshBasicMaterial({map:repair,opacity,transparent:true,premultipliedAlpha:true,blending:T.MultiplyBlending,depthWrite:false,toneMapped:false});
+   radial(m,'surface');const o=new T.Mesh(g,m);o.name='Cross street • worn paving';o.renderOrder=3;owner.add(o);
+ }
+ const th=x=>.058*(x+200);
+ face('13-arches',-249.5,-202,x=>th(x)+.31,6.62,21,8);
+ face('13-ashlar',-251.4,-201.6,x=>th(x)+.55,3.5,6.03,10);
+ face('13-entry',-222.36,-209.22,x=>th(x)+.69,.25,3.07,3,[-222.36,-209.22]);
+ face('13-brick',-202.2,-225.3,x=>17.48+.056*(x+225.5),4.38,9.85,5);
+ scuffs(-238,7.396,9.75,75,.058,.077,.19);
+ const hotel=x=>148.35+.054*(x+283.5);
+ face('14-president',-283.4,-251.65,hotel,.23,4.81,7,[-283.4,-277.2,3.83]);
+ face('14-relief',-283.4,-251.65,hotel,5.05,7.12,7);
+ face('14-arch',-283.4,-251.65,hotel,7.13,11.58,7);
+ const shop=x=>151.38+.055*(x+231);
+ face('14-painted',-222.8,-216.5,shop,3.79,6.57,1);
+ face('14-bays',-230.9,-223.21,shop,.25,3.88,2,[-231,-223]);
+ face('14-course',-222,-251.9,x=>165.64+.07*(x+252),3.65,7.5,7);
+ scuffs(-246.5,158.85,6.55,71,.059,.073,.12);
+ const north=x=>-152.30+.01745*(x+295.75);
+ face('12-shop',-273.4,-234.55,north,.29,4.94,10);
+ face('12-spandrel',-273.4,-234.55,north,4.95,6.47,6);
+ const south=x=>-130.61+.01745*(x+273.4);
+ face('12-podium',-202.6,-273.25,south,.24,5.33,15);
+ face('12-upper',-202.6,-273.25,south,5.6,9.88,15);
+ scuffs(-236,-140.83,12.4,80,.01745,.079,.14);
 }

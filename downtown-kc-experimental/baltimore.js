@@ -102,6 +102,9 @@ export function baltimore(city){
  along(0,.076,164.6,9.7,.006,.28,0xdedbcf,'paint');
  box(-280.68,4.27,149.6,6.8,.86,2.5,0xefe0bc,-.058);
  box(-280.68,4.8,149.64,6.85,.19,2.54,0x825445,-.058);
+ const bulbs=new T.InstancedMesh(new T.SphereGeometry(.073,8,6),new T.MeshBasicMaterial({color:0xffda91}),24);
+ for(let i=0;i<24;i++){const u=(i%12-5.5)*.55;bulbs.setMatrixAt(i,new T.Matrix4().makeTranslation(-280.68+u,3.824,149.04+Math.floor(i/12)*1.56+.058*u))}
+ bulbs.name="President • canopy lamps";radial(bulbs.material,"fixture");city.add(bulbs);
  for(const x of [-283.51,-277.96])box(x,2,150.47,.23,3.8,.23,0xbba98b);
  function mast(x,z,dir){
   box(x,3.28,z,.21,6.22,.21,metal);

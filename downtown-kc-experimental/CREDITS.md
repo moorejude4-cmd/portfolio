@@ -325,3 +325,33 @@ Mapillary photographs and derived rectifications, [CC BY-SA 4.0](https://creativ
 - [138412644885301](https://www.mapillary.com/app/?pKey=138412644885301) • aqua07 • 2019-04-08 • visual reference
 - [528213181522819](https://www.mapillary.com/app/?pKey=528213181522819) • lvl5 • 2018-08-21 • visual reference
 
+
+### Phase 14 • 13th Street, Baltimore to Main
+
+- [182688723729005](https://www.mapillary.com/app/?pKey=182688723729005) • eric64113 • 2020-01-15 • Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) • rectified for bal-13-arches
+- [182688723729005](https://www.mapillary.com/app/?pKey=182688723729005) • eric64113 • 2020-01-15 • Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) • rectified for bal-13-ashlar
+- [182688723729005](https://www.mapillary.com/app/?pKey=182688723729005) • eric64113 • 2020-01-15 • Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) • rectified for bal-13-brick
+- [182688723729005](https://www.mapillary.com/app/?pKey=182688723729005) • eric64113 • 2020-01-15 • Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) • rectified for bal-13-entry
+
+## Phase 14 • Review frames
+Mapillary, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Review images pair a resized original with a game render. Derived bands retain this license.
+
+- [325647632326773](https://www.mapillary.com/app/?pKey=325647632326773) • lvl5 • 2018-08-25 • Baltimore verification
+- [475022080274838](https://www.mapillary.com/app/?pKey=475022080274838) • aqua07 • 2019-04-10 • Eastbound intersection orientation
+
+### Phase 14 • 14th Street, Baltimore to Main
+
+- [746122582746597](https://www.mapillary.com/app/?pKey=746122582746597) • lvl5 • 2018-08-21 • Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) • rectified for bal-14-arch
+- [2867848696798469](https://www.mapillary.com/app/?pKey=2867848696798469) • lvl5 • 2018-08-21 • Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) • rectified for bal-14-bays
+- [2867848696798469](https://www.mapillary.com/app/?pKey=2867848696798469) • lvl5 • 2018-08-21 • Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) • rectified for bal-14-course
+- [2867848696798469](https://www.mapillary.com/app/?pKey=2867848696798469) • lvl5 • 2018-08-21 • Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) • rectified for bal-14-painted
+- [746122582746597](https://www.mapillary.com/app/?pKey=746122582746597) • lvl5 • 2018-08-21 • Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) • rectified for bal-14-president
+- [746122582746597](https://www.mapillary.com/app/?pKey=746122582746597) • lvl5 • 2018-08-21 • Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) • rectified for bal-14-relief
+- [1366025097439879](https://www.mapillary.com/app/?pKey=1366025097439879) • BigJ • 2024-02-23 • Mapillary CC BY-SA 4.0 • 12th at Main orientation only
+
+### Phase 14 • 12th Street, Baltimore to Main
+
+- [1386907595001515](https://www.mapillary.com/app/?pKey=1386907595001515) • lvl5 • 2018-08-25 • Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) • rectified for bal-12-podium
+- [1386907595001515](https://www.mapillary.com/app/?pKey=1386907595001515) • lvl5 • 2018-08-25 • Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) • rectified for bal-12-shop
+- [1386907595001515](https://www.mapillary.com/app/?pKey=1386907595001515) • lvl5 • 2018-08-25 • Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) • rectified for bal-12-spandrel
+- [1386907595001515](https://www.mapillary.com/app/?pKey=1386907595001515) • lvl5 • 2018-08-25 • Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) • rectified for bal-12-upper

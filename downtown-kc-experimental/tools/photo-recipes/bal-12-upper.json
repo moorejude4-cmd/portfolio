@@ -1,0 +1,40 @@
+{
+  "name": "bal-12-upper",
+  "metres": [
+    4,
+    3
+  ],
+  "pixels_per_metre": 20,
+  "retain_weathering": true,
+  "views": [
+    {
+      "file": "1386907595001515.jpg",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "corners": [
+        [
+          1455,
+          35
+        ],
+        [
+          1526,
+          5
+        ],
+        [
+          1526,
+          99
+        ],
+        [
+          1455,
+          134
+        ]
+      ],
+      "source": "district-streets/12th-baltimore-to-main/2018-08-25_eastbound_1386907595001515.jpg"
+    }
+  ],
+  "credit": [
+    "[1386907595001515](https://www.mapillary.com/app/?pKey=1386907595001515) \u2022 lvl5 \u2022 2018-08-25 \u2022 Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)"
+  ]
+}

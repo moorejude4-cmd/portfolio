@@ -1,0 +1,40 @@
+{
+  "name": "bal-13-entry",
+  "metres": [
+    4.5,
+    2.7
+  ],
+  "pixels_per_metre": 48,
+  "retain_weathering": true,
+  "views": [
+    {
+      "file": "182688723729005.jpg",
+      "source_size": [
+        2048,
+        1536
+      ],
+      "corners": [
+        [
+          1563,
+          693
+        ],
+        [
+          1727,
+          609
+        ],
+        [
+          1727,
+          884
+        ],
+        [
+          1563,
+          870
+        ]
+      ],
+      "source": "district-streets/13th-baltimore-to-main/2020-01-15_westbound_182688723729005.jpg"
+    }
+  ],
+  "credit": [
+    "[182688723729005](https://www.mapillary.com/app/?pKey=182688723729005) \u2022 eric64113 \u2022 2020-01-15 \u2022 Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)"
+  ]
+}
