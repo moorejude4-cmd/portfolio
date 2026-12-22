@@ -41,7 +41,7 @@ summary: Every project in Jude Moore's portfolio, by collection and by theme.
       <li>
         <span class="theme-name">{{ t[1] }}</span>
         {% for e in hits %}<a href="{{ e.url | relative_url }}">{{ e.entry }}</a>{% endfor %}
-        {% if hits.size > 1 %}<button class="filter" type="button" data-kind="theme" data-value="{{ key }}" aria-pressed="false" style="margin-left:0.6rem;padding:0.3rem 0.55rem;font-size:0.5rem">Show</button>{% endif %}
+        {% if hits.size > 1 %}<button class="filter" type="button" data-kind="theme" data-value="{{ key }}" aria-pressed="false" style="margin-left:0.6rem;padding:0.3rem 0.55rem;font-size:11px">Show</button>{% endif %}
       </li>
       {% endif %}
     {% endfor %}

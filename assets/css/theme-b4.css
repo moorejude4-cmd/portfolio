@@ -80,3 +80,9 @@ body { font-size: 1.02rem; }
 }
 .hero-sub, .entry-subtitle { color: rgba(237, 232, 223, 0.9); }
 .conviction blockquote { font-weight: 400; }
+
+/* ---------- Readability fixes ---------- */
+.layer-top .label { color: var(--on-light-dim); }
+.section-lede, .reflection p { max-width: 38rem; }
+p { text-wrap: pretty; }
+h1, h2, h3 { text-wrap: balance; }
