@@ -371,3 +371,21 @@ Mapillary photographs under [CC BY-SA 4.0](https://creativecommons.org/licenses/
 - [182688723729005](https://www.mapillary.com/app/?pKey=182688723729005) • eric64113 • 2020-01-15 • 13th south storefront and retained bal-13-brick photo layer
 
 The new running-bond albedo and mortar normal map are procedural.
+
+## Phase 17 • Street reference and review
+Mapillary originals and derived bands under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Review boards pair scaled originals with game renders.
+- [746122582746597](https://www.mapillary.com/app/?pKey=746122582746597) • lvl5 • 2018-08-21 • 14th Street office
+
+### Walnut • 13th-to-14th
+
+- [1241689849560927](https://www.mapillary.com/app/?pKey=1241689849560927) • lvl5 • 2018-09-14 • wal-corner
+- [807650479873923](https://www.mapillary.com/app/?pKey=807650479873923) • lvl5 • 2018-09-14 • wal-corner, Country Road sign
+- [136360858532115](https://www.mapillary.com/app/?pKey=136360858532115) • lvl5 • 2018-09-14 • wal-lobby, wal-stone, wal-bay, projecting blade
+- [466838081063121](https://www.mapillary.com/app/?pKey=466838081063121) • lvl5 • 2018-09-14 • wal-grille, wal-stone, wal-bay
+
+### Walnut • 14th to Truman
+
+- [836163956986607](https://www.mapillary.com/app/?pKey=836163956986607) • lvl5 • 2018-08-25 • wal-entry, wal-limestone, wal-mark, wal-brickwing, wal-pub, wal-overhead, wal-mural, one-way sign
+- [892900181255673](https://www.mapillary.com/app/?pKey=892900181255673) • lvl5 • 2018-09-08 • layout reference
+- [196753368935236](https://www.mapillary.com/app/?pKey=196753368935236) • lvl5 • 2018-09-08 • layout reference
+- [154298829994844](https://www.mapillary.com/app/?pKey=154298829994844) • lvl5 • 2018-08-21 • wal-entry, wal-limestone, wal-red, wal-vent, wal-overhead

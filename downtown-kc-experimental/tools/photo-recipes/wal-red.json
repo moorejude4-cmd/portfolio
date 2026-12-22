@@ -1,0 +1,40 @@
+{
+  "name": "wal-red",
+  "metres": [
+    3,
+    4
+  ],
+  "pixels_per_metre": 30,
+  "retain_weathering": true,
+  "views": [
+    {
+      "file": "154298829994844.jpg",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "corners": [
+        [
+          1644,
+          432
+        ],
+        [
+          1746,
+          411
+        ],
+        [
+          1746,
+          726
+        ],
+        [
+          1644,
+          720
+        ]
+      ],
+      "source": "district-streets/walnut-14th-to-truman/2018-08-21_southbound_154298829994844.jpg"
+    }
+  ],
+  "credit": [
+    "[154298829994844](https://www.mapillary.com/app/?pKey=154298829994844) \u2022 lvl5 \u2022 2018-08-21 \u2022 Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)"
+  ]
+}

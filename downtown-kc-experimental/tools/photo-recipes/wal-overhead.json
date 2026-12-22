@@ -1,0 +1,67 @@
+{
+  "name": "wal-overhead",
+  "metres": [
+    5,
+    4.6
+  ],
+  "pixels_per_metre": 30,
+  "retain_weathering": true,
+  "views": [
+    {
+      "file": "154298829994844.jpg",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "corners": [
+        [
+          345,
+          462
+        ],
+        [
+          450,
+          483
+        ],
+        [
+          450,
+          675
+        ],
+        [
+          345,
+          687
+        ]
+      ],
+      "source": "district-streets/walnut-14th-to-truman/2018-08-21_southbound_154298829994844.jpg"
+    },
+    {
+      "file": "836163956986607.jpg",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "corners": [
+        [
+          1398,
+          333
+        ],
+        [
+          1452,
+          315
+        ],
+        [
+          1452,
+          516
+        ],
+        [
+          1398,
+          510
+        ]
+      ],
+      "source": "district-streets/walnut-14th-to-truman/2018-08-25_northbound_836163956986607.jpg"
+    }
+  ],
+  "credit": [
+    "[154298829994844](https://www.mapillary.com/app/?pKey=154298829994844) \u2022 lvl5 \u2022 2018-08-21 \u2022 Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)",
+    "[836163956986607](https://www.mapillary.com/app/?pKey=836163956986607) \u2022 lvl5 \u2022 2018-08-25 \u2022 Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)"
+  ]
+}

@@ -133,26 +133,16 @@ export function details15(city,map,clay,normal){
  const office=(x,y,t,w,h,d,c)=>box(x,y,street(x)+t,w,h,d,c,-.065);
  office(-342,10.12,.92,64.93,20,.14,0x293439);
  mason(-342,1.99,0,64.8,3.86,.22,street(-342),-.065);
- // Carry the same courses back to the surveyed podium behind the corner.
- const back=167.37;
- const side=(y,x,h,w,c)=>box(x,y,back,w,h,10.9,c);
- mason(-310.4,1.99,0,10.9,3.86,.22,back,Math.PI/2);
- side(10.12,-311.1,20,.14,0x293439);
  const edge=0xcfc4a9,rail=0xadafa8;
  for(const end of [-373.96,-310.04])office(end,10.1,.34,1.22,20.2,1.05,edge);
- side(19.92,-310.52,.65,.77,edge);
  office(-342,19.92,.34,64.98,.65,1.05,edge);
  for(let row=0;row<5;row++){
    const y=3.94+row*3.13;
-   office(-342,y+.54,-.075,62.94,1.08,.16,0x788384);
+   office(-342,y+.54,-.075,62.94,1.08,.16,0x88918a);
    put(panes,-342,y+2.1,street(-342)-.16,62.94,2.06,1,0x819a9f,Math.PI-.065);
-   side(y+.54,-310.37,1.08,.16,0x788384);
-   put(panes,-310.28,y+2.1,back,10.9,2.06,1,0x819a9f,Math.PI/2);
-   for(const h of [0,1.08])side(y+h,-310.22,.087,.125,rail);
-   for(const h of [0,1.08])office(-342,y+h,-.21,63,.087,.125,rail);
+   for(const h of [0,1.08])office(-342,y+h,-.21,63,.123,.19,rail);
  }
- for(let i=0;i<=44;i++)office(-373.35+i*62.7/44,11.76,-.21,.056,15.7,.13,rail);
- for(let j=0;j<=8;j++)box(-310.21,11.76,back-5.44+j*1.36,.13,15.7,.056,rail);
+ for(let i=0;i<=24;i++)office(-373.35+i*62.7/24,11.76,-.19,.026,15.7,.065,0x868e8e);
  const red=new T.MeshStandardMaterial({map:clay,normalMap:normal,normalScale:new T.Vector2(.58,.58),roughness:.87});
  radial(red,'fixture');
  const facade=new T.Mesh(mergeGeometries(masonry),red);
