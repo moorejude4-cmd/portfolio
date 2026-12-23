@@ -1,3 +1,4 @@
+import {onPlatform} from './platforms.js';
 import {baltimore} from './baltimore.js';
 import {curvedFront} from "./daylight.js";
 import {tracks,brickWalk,refuge} from "./main7.js";
@@ -152,6 +153,7 @@ export async function streetLevel(city,renderer){
   for(const [kind,rows] of Object.entries(details)){
     if(kind==="tram"){tracks(city,rows);brickWalk(city);refuge(city);curvedFront(city);continue;}
     for(const [x,z,angle,label,source,id,streetAngles] of rows){
+      if(['bin','meter','rack','bench','news','bollard','hydrant'].includes(kind)&&onPlatform(x,z,.6))continue;
       const yaw=-angle,at=assembly(x,z,yaw);
       if(kind==='signal'){
         if(x===-96.972&&z===163.697)continue; // Four stop signs in street_details_hd.
@@ -196,6 +198,7 @@ export async function streetLevel(city,renderer){
       }else if(kind==='hydrant'){
         at('hydrant body',tube,hydrantBody,0,.36,0,.25,.71,.25);at('hydrant bonnet',tube,hydrantCap,0,.74,0,.32,.14,.32);
         at('hydrant branches',box,hydrantBody,0,.47,0,.49,.16,.16);
+      }else if(kind==='shelter'&&label==='Power and Light'){continue; // platforms.js
       }else if(kind==='shelter'||kind==='stop'){
         if(kind==='shelter'){
           at('shelter roofs',box,silver,0,2.60,0,4.25,.13,1.58);

@@ -10,6 +10,7 @@ import {options} from './options.js';
 import {sunDirection} from './live-render.js';
 import {createTraffic,KINDS} from './traffic.js';
 import {buildSignals,clock} from './signals.js';
+import {tramFleet} from './tram.js';
 const ROAD=.062,WHEEL=.34;
 
 function paintAll(g,hex){const c=new T.Color(hex),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([c.r,c.g,c.b],i*3);g.setAttribute('color',new T.BufferAttribute(a,3));return g;}
@@ -80,6 +81,7 @@ export async function trafficView(city,world,renderer){
   }
   const B=busParts();meshes.bus={rest:inst('Moving buses',B.body,mixed,8),glass:inst('Moving bus glass',B.glass,M({color:0xffffff,vertexColors:true,roughness:.14,metalness:.35}),8)};
   lamps.bus={front:6.17,back:-6.13,h:.74,t:1.12,z:.95};hull.bus=[[6.0,3.0,1.2],[-6.0,3.0,1.2]];KINDS.bus.side=1.145;
+  const trams=tramFleet(city,4);lamps.tram={};hull.tram=[[11.7,2.2,.7],[-11.7,2.2,.7],[9.6,3.5,1.2],[-9.6,3.5,1.2]];
   const wheels=inst('Moving wheels',wheel,mixed,CAP*4);
   const lampBox=new T.BoxGeometry(.05,.12,.34),glowing=(name,hex,power,n=CAP*4)=>{const o=inst(name,lampBox,M({color:0x181818,emissive:hex,emissiveIntensity:power,roughness:.4}),n);return o;};
   const bright=glowing('Moving brake lights',0xff1c10,2.3+1.2*look.dusk),dim=glowing('Moving tail lights',0xff1c10,.65),amber=glowing('Moving turn signals',0xff9a1a,2.6),white=glowing('Moving headlights',0xfff1dc,look.dusk>.1?3.4:1.5);
@@ -107,17 +109,17 @@ export async function trafficView(city,world,renderer){
   function draw(camera){
     camera.getWorldDirection(forward);budget=1;near.length=0;
     const all=[wheels,bright,dim,amber,white,under,beams,...Object.values(meshes).flatMap(Object.values)].filter(Boolean);for(const o of all)o.count=0;
-    let k=0;const blink=clock.t%.8<.42;
+    let k=0,slot=0;const blink=clock.t%.8<.42;
     for(const c of sim.cars){
       const [x,z,yaw]=sim.pose(c),L=lamps[c.kind],bus=c.kind==='bus';c.x=x;c.z=z;c.yaw=yaw;c.cos=Math.cos(yaw);c.sin=Math.sin(yaw);
       spot.set(x,1,z).applyMatrix4(gridToLocal);const dx=spot.x-camera.position.x,dz=spot.z-camera.position.z,d=Math.hypot(dx,dz);
-      c.wx=spot.x;c.wz=spot.z;c.d=d;if(d<45)near.push(c);
-      if(d>reach||d>22&&(dx*forward.x+dz*forward.z)<-12)continue;
-      q.setFromAxisAngle(Y,yaw);v.set(x,ROAD,z);mat.compose(v,q,one);
-      const set=meshes[c.kind];if(set.rest.count>=set.rest.instanceMatrix.count)continue;
+      c.wx=spot.x;c.wz=spot.z;c.d=d;if(d<(c.kind==='tram'?75:45))near.push(c);
+      if(d>reach||d>32&&(dx*forward.x+dz*forward.z)<-12)continue;
+      q.setFromAxisAngle(Y,yaw);v.set(x,ROAD,z);mat.compose(v,q,one);const rail=c.kind==='tram';if(rail){if(slot<4)trams.place(sim,c,slot++,ROAD+.02);}
+      const set=rail?{}:meshes[c.kind];if(!rail&&set.rest.count>=set.rest.instanceMatrix.count)continue;
       for(const o of Object.values(set)){if(o===set.paint)o.setColorAt(o.count,color.setRGB(...c.color,T.SRGBColorSpace));o.setMatrixAt(o.count++,mat);}
       under.setMatrixAt(under.count++,mat.compose(v.set(x,ROAD+.008,z),q,size.set(c.k.len*1.12,1,c.k.wide*1.3)));
-      if(d<130){
+      if(d<130&&!rail){
         const half=c.k.base/2,front=sim.along(c,half+.5),back=sim.along(c,half-.5),steer=Math.max(-.6,Math.min(.6,(Math.atan2(-(front[1]-back[1]),front[0]-back[0])-yaw+Math.PI*3)%(2*Math.PI)-Math.PI))*1.25,r=bus?.48:WHEEL;
         for(const a of [1,-1])for(const s of [1,-1]){
           v.set(a*half*c.cos+s*c.k.side*c.sin+x,ROAD+r,-a*half*c.sin+s*c.k.side*c.cos+z);
@@ -126,21 +128,22 @@ export async function trafficView(city,world,renderer){
         }
       }
       const e=c.edge,link=e.kind==='link'?e:e.len-c.s<34?c.link:null,turn=link?.turn||0;
-      for(const s of [1,-1]){
+      if(!rail)for(const s of [1,-1]){
         const side=turn&&s===turn;if(side&&blink){lamp(amber,c,L.back,L.t,s*L.z);lamp(amber,c,L.front,L.h-.02,s*(L.z+.02),.9);}
         else if(c.brake)lamp(bright,c,L.back,L.t,s*L.z);else if(look.dusk>.1)lamp(dim,c,L.back,L.t,s*L.z);
         if(!(side&&blink)&&(look.dusk>.1||c.id%5<2))lamp(white,c,L.front,L.h,s*L.z,.95);
       }
-      if(c.brake&&!bus)lamp(bright,c,c.kind==='sedan'?-1.55:L.back+.12,c.kind==='sedan'?1.12:c.kind==='suv'?1.62:1.36,0,.7);
+      if(c.brake&&!bus&&!rail)lamp(bright,c,c.kind==='sedan'?-1.55:L.back+.12,c.kind==='sedan'?1.12:c.kind==='suv'?1.62:1.36,0,.7);
       if(beams&&d<140){const l=11,o=c.k.len/2+l/2-.6;beams.setMatrixAt(beams.count++,mat.compose(v.set(x+c.cos*o,ROAD+.012,z-c.sin*o),q,size.set(l,1,6.4)));}
       if(strength){
         const w=lit(x,z);c.sunny??=w??1;c.sunny+=((w??c.sunny)-c.sunny)*.12;
         if(c.sunny>.03&&k<CAP&&d<170){
-          const P=[],ex=-sunSite.x/sunSite.y,ez=-sunSite.z/sunSite.y;for(const [a,h,b] of hull[c.kind])for(const s of [1,-1]){const X=a*c.cos+s*b*c.sin+x,Zz=-a*c.sin+s*b*c.cos+z;P.push([X+ex*h,Zz+ez*h]);if(h<1||bus)P.push([X+ex*.15,Zz+ez*.15]);}
+          const P=[],ex=-sunSite.x/sunSite.y,ez=-sunSite.z/sunSite.y;for(const [a,h,b] of hull[c.kind])for(const s of [1,-1]){const X=a*c.cos+s*b*c.sin+x,Zz=-a*c.sin+s*b*c.cos+z;P.push([X+ex*h,Zz+ez*h]);if(h<1||bus||rail)P.push([X+ex*.15,Zz+ez*.15]);}
           const H=convex(P);for(let i=0;i<HULL;i++){const p=H[Math.min(i,H.length-1)],o=k*HULL+i;sp.set([p[0],ROAD+.006,p[1]],o*3);sc.set([.02,.022,.03,strength*c.sunny],o*4);}k++;
         }
       }
     }
+    trams.hide(slot);
     sunny.setDrawRange(0,k*(HULL-2)*3);cast.visible=k>0;if(k){sunny.attributes.position.needsUpdate=sunny.attributes.color.needsUpdate=true;}
     for(const o of all){o.visible=o.count>0;if(o.count){o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true;}}
   }

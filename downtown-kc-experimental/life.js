@@ -4,6 +4,7 @@ import * as T from './vendor/three.module.js';
 import {loadModel} from './asset-loader.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {gridToLocal} from './geo-frame.js';
+import {PLATFORMS,mainNB,mainSB} from './traffic.js';
 import {radial} from './hybrid.js';
 import {options} from './options.js';
 import {seeded} from './district-materials.js';
@@ -109,12 +110,17 @@ export async function streetLife(scene,city,world,renderer){
     [-40,51.0,2],[-30,70.8,2],[26,55.0,2],[54,57.2,3],[73,76,2],[48,-13,3],[53,-21,4],[40.6,-17,3],
     [57,-14,2],[49,-24,3],[50,6,3],[54,12,2],[42,-9,2]];
   const actors=Array.from({length:6},()=>[]);
-  for(const [x,z,k] of groups){
+  // Riders on the streetcar platforms, kept behind the tactile strip.
+  for(const p of PLATFORMS)for(const [u,d,k] of [[-6.8,2.75,2],[5.2,2.95,3],[8.4,2.7,1]]){const z=p.z+u,v=new T.Vector3((p.side<0?mainSB:mainNB)(z)+p.side*(d+.35),0,z).applyMatrix4(gridToLocal);groups.push([v.x,v.z,k]);}
+  for(const g of groups){
+    // Some older groups stood in the road before Main was measured. Walk them back to the sidewalk.
+    if(g[0]<-92)for(let i=0;i<14;i++){let road=false;for(const [a,b] of [[.8,0],[-.8,0],[0,.8],[0,-.8]])road||=!(world.floor(g[0]+a,g[1]+b,.6)>.15);if(!road)break;g[0]-=.5;}
+    const [x,z,k]=g;
     const phase=rand()*6.28,j=Math.floor(rand()*6);
     for(let i=0;i<k;i++){
       const a=phase+i*2*Math.PI/k,r=.62+rand()*.2,X=x+Math.sin(a)*r,Z=z+Math.cos(a)*r;
-      const y=world.floor(X,Z,.4);
-      if(!Number.isFinite(y)||y<0||y>.35)continue;
+      const y=world.floor(X,Z,.5);
+      if(!Number.isFinite(y)||y<0||y>.45)continue;
       const clear=world.push(X,Z,y,.32);
       if(Math.hypot(clear.x-X,clear.z-Z)>.03)continue;
       const s=.907+.13*rand();

@@ -1,5 +1,6 @@
 import {gradeWest,nearWest} from './west-corners.js';
-import {mainNB,walnut,balt,truN} from './traffic.js';
+import {mainNB,mainSB,walnut,balt,truN} from './traffic.js';
+import {onPlatform,platformTriangles,buildPlatforms} from './platforms.js';
 import {options} from './options.js';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
@@ -153,9 +154,9 @@ export function installDistrict(scene,data,triangles,drawMaps){
     }
   }
   function tree(x,y,z,a){
-    if(nearWest(x,z)){for(let i=0;i<21;i++)rand();return;}
+    if(nearWest(x,z)||onPlatform(x,z,1.1)){for(let i=0;i<21;i++)rand();return;}
     // Keep planters off the northbound track and Walnut's southbound lane.
-    if(z>20&&z<256){const e=mainNB(z)+2.0,w=walnut(z)-3.35;if(x>mainNB(z)-1.2&&x<e)x=e;if(x>w&&x<walnut(z))x=w;}
+    if(z>20&&z<256){const e=mainNB(z)+2.65,w=walnut(z)-3.35;if(x>mainNB(z)-1.2&&x<e)x=e;if(x>w&&x<walnut(z))x=w;}
     // West of Baltimore, on the office frontage. Skip the planter, tree and their colliders.
     if(x< -303 && x> -352 && z>157 && z<192){for(let i=0;i<21;i++)rand();return;}
     // Open patio frontage without trees on the north side, 186668873321441.
@@ -189,6 +190,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
     collider('Ginkgo trunk',matrix(x,y+2.8*s,z,0,.23*s,5.6*s,.23*s));
   }
   // Two trees beside the Chipotle terrace move 32 cm toward the curb so the walk stays open.
+  platformTriangles((name,pts,material)=>triangles.push({name,points:pts,material,collision:true}));buildPlatforms(scene);
   for(const [x,z,a] of data.trees)tree(x,.224,z+(x>-131&&x<-112&&z>158&&z<160.5?.32:0),a);
   for(const [x,z,y] of data.otherTrees)tree(x,y,z,0);
   // Event closure planters stay out of the driving lanes.
@@ -196,7 +198,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
   for(const [x,z,a] of data.parking){
     if(x>-84&&x<-26&&Math.abs(z-163.8-(x+81)*.063)<.6)continue; // no curb parking on the north side here
     // Photos show no curb parking beside the northbound track or on Walnut's west side.
-    if(z>13&&z<246&&(Math.abs(x-mainNB(z))<2.4||z>24&&x<walnut(z)-1.2&&x>walnut(z)-4.4))continue;
+    if(z>13&&z<246&&(Math.abs(x-mainNB(z))<2.4||onPlatform(x,z,1)||z>24&&x<walnut(z)-1.2&&x>walnut(z)-4.4))continue;
     const M=matrix(x,0,z,a);
     for(const u of [-3.08,3.08]){
       for(const side of [-1,1]){

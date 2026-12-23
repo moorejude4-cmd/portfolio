@@ -19,6 +19,7 @@ import {installDistrict} from './district.js';
 import {carveGrand,cutsGrand,clearGrand} from './grand-street.js';
 import {carveOak} from './oak-street.js';
 import {carveTwelfth,inTwelfth} from './twelfth-street.js';
+import {mainNB,mainSB,trackShift} from './traffic.js';
 import {carveWest,carveWestGeometry} from './west-corners.js';
 
 export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=null}={}) {
@@ -82,7 +83,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
   const triangles=[];
   const lampSpots=new Map(),crosswalkPoints=new Map();
   // Photo-based podium rebuilds (assets/podiums_hd.glb) replace these original pieces in the live renderer.
-  const HD_REPLACED=new Set(['Three Light - seven-level parking podium','Two Light - seven-level parking podium',
+  const HD_REPLACED=new Set(['Building 1189226232','Building 1189226232 - supports','Building 1189226233','Building 1189226233 - supports','Three Light - seven-level parking podium','Two Light - seven-level parking podium',
     ...Array.from({length:9},(_,i)=>'Three Light - garage screen '+(i+1)),
     // Hilton President HD rebuild (assets/president_hd.glb) replaces the base and all five tower parts.
     'Hilton President Kansas City',...[2,3,4,5,6].map(i=>'Building part 134643161'+i),
@@ -294,7 +295,9 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
         const m=o.material;m.side=T.DoubleSide;
         if(label==='HD District street details - stop sign')stopFaces(g);
         if(label==='HD Road markings - double yellow canopy'||label==='HD District street details - disc screen sign'||label==='HD District street details - sign pole')clearGrand(g);
-        if(label==='HD Road markings - double yellow canopy')clearGrand(g,inTwelfth);
+        if(label==='HD Road markings - double yellow canopy'){clearGrand(g,inTwelfth);clearGrand(g,(x,z)=>z>14&&z<246&&Math.abs(x-(mainSB(z)+mainNB(z))/2)<5.4);} // main7.js redraws this stretch
+        if(/^HD Streetcar - /.test(label))continue; // platforms.js
+        if(/^HD Streetcar overhead - (wire|insulators)/.test(label)){const p=g.attributes.position;for(let i=0;i<p.count;i++){const z=p.getZ(i);if(p.getX(i)>(mainSB(z)+mainNB(z))/2)p.setX(i,p.getX(i)-trackShift(z));}}
         const mesh=new T.Mesh(g,m);mesh.name=label;mesh.receiveShadow=true;
         mesh.castShadow=!/interior|soffit|sign|blade|garage/.test(label);
         ((plan[building] || building==='Midland Theatre')?parent(building):scene).add(mesh);meshes.push(mesh);

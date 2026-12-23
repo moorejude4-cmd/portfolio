@@ -514,3 +514,7 @@ Reference for modelled geometry, colors and road markings. No photo pixels are u
 ## Phase 23 • Traffic and signals
 
 No new photos. Signal masts, lane directions and vehicles follow frames already credited above, listed in PHASE_23.md. Car bodies are the existing generic models. The bus, wheels, signal heads and walk symbols are drawn in code.
+
+## Phase 24 • The streetcar
+
+No new photos are included. The stops follow Mapillary frames already credited above, listed in PHASE_24.md. The vehicle is drawn in code. Its shape and colors were checked by eye against KC_Streetcar_(26813012241).jpg on Wikimedia Commons, which is not included or copied.

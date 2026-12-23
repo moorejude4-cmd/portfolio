@@ -3,11 +3,14 @@
 // Drawing coordinates are in the unrotated city grid. No collision changes.
 import * as T from './vendor/three.module.js';
 import {radial} from './hybrid.js';
+import {mainNB,mainSB} from './traffic.js';
 export function tracks(city,tram){
   // Inventory's west track terminates at 13th. Visual continuation through
   // the north block follows the southbound rail between the lane stripes.
   const west=[[-175.57,-290],[-184.04,-136],[-185.62,-109],[-186.45,-84],[-187.2,-64],[-188.12,-48],[-189.12,-31],[-190.24,-14],[-191.14,6],tram[5][0]];
-  const east=[[-169.35,-290],[-177.82,-136],tram[2][tram[2].length-1]];
+  // The northbound line eases off the curb between 13th and Truman, see traffic.js.
+  const east=[];for(let z=-290;z<520;z+=4)east.push([mainNB(z),z]);east.push([mainNB(520),520]);
+  tram=tram.slice(3);
   const beds=[],steel=[],stripe=[],shine=[];
   function quad(a,b,left,right,y,out){
     const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);
@@ -28,6 +31,8 @@ export function tracks(city,tram){
   mark([[-187.02,-83],[-188.73,-62],[-189.84,-44],[-190.86,-29],[-191.78,-12],[-192.39,1]]);
   mark([[-184.96,-30],[-185.63,-15],[-186.05,-4],[-186.38,1.69]]);
   mark([[-194.24,33],[-195.21,50],[-196.08,65]]);
+  // Double yellow left of the southbound track. 2206559206146790, 160341316031058.
+  const gold=[];for(const [a,b] of [[20,109],[121.5,150.8],[172.6,243.4]])for(const o of [1.83,2.09])for(let z=a;z<b;z+=4){const e=Math.min(b,z+4);quad([mainSB(z)+o,z],[mainSB(e)+o,e],-.052,.052,.0725,gold);}
   mark([[-198.1,100],[-199.1,117],[-200.4,141]]);
   function arrow(x,z,sign,turn=1){
     const p=(u,v)=>[x+sign*(turn*u-.059*v),z+sign*(v+.059*turn*u)];
@@ -52,10 +57,10 @@ export function tracks(city,tram){
   quad([-210.1,245.45],[-201.55,245.95],-.16,.16,.073,stripe);
   for(const [data,name,color,metalness,roughness,emissive] of [
     [beds,'Flangeways',0x191918,.12,.82,0],[steel,'Steel rail heads',0xc2c4c1,.77,.19,0x484842],
-    [shine,'Polished running edges',0xf3eee5,.54,.13,0x99978b],[stripe,'Main lane lines and turns',0xf9f7ea,0,.86,0]]){
+    [shine,'Polished running edges',0xf3eee5,.54,.13,0x99978b],[stripe,'Main lane lines and turns',0xf9f7ea,0,.86,0],[gold,'Main center line',0xe6b93a,0,.8,0]]){
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(data,3));g.computeVertexNormals();
     const m=new T.MeshStandardMaterial({color,roughness,metalness,emissive,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-.18,polygonOffsetUnits:-1});
-    if(data===stripe)m.userData.paint=true;
+    if(data===stripe||data===gold)m.userData.paint=true;
     radial(m,'surface');const o=new T.Mesh(g,m);o.name=name;o.receiveShadow=true;city.add(o);
   }
 }
