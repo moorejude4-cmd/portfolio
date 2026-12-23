@@ -7,6 +7,7 @@ import {look} from './hours.js';
 import {options} from './options.js';
 import {seeded} from './district-materials.js';
 import {mapMeters} from './finishes.js';
+import {buildGrand} from './grand.js';
 
 const BRICK=[.80,.81,.76],RED=[1.0,1.0,.92],DEEP=[.62,.63,.62],LIME=[.83,.80,.72],TAN=[.76,.69,.53];
 const noise=(a,b)=>.5+.27*Math.sin(a*.61+b*.37)+.23*Math.sin(a*.217-b*1.13+1.9);
@@ -96,7 +97,7 @@ export function crossBlocks(owner,clay,relief){
     M.position.set(x,y,z);M.rotation.set(tilt,yaw,0,'YXZ');M.scale.set(w,h,d);M.updateMatrix();
     lists.get(kind).push([M.matrix.clone(),new T.Color(c)]);
   }
-  const quads={},pots=[];
+  const quads={},pots=[],extra={};
   function quad(kind,p,n,uv,col){
     const q=quads[kind]??={v:[],n:[],u:[],c:[]};
     const e=(i,j)=>p[j].map((v,k)=>v-p[i][k]),a=e(0,1),b=e(0,2);
@@ -209,7 +210,10 @@ export function crossBlocks(owner,clay,relief){
   market();copaken();
   clearBlock();countyRoad();panels();hooley();retail();markers();evergreens();
   overhead([-86,-74.6,-63.2,-51.8,-40.4,-29],x=>168+(x+79.4)*.063,-.063,'Walnut to Grand');
-  crossing([[-8.75,167.75],[3.3,168.1],[2.9,177.25],[-9.15,177.0]],'14th and Grand • concrete center');
+  // Lit colors for signals and neon trim.
+  for(const [k,c,e] of [['lampr',0xff3a28,1.2],['lampg',0x4dff8e,1.1],['neon',0xff2c38,.75]])mats[k]=new T.MeshStandardMaterial({color:0xffffff,roughness:.5,emissive:c,emissiveIntensity:e+1.2*look.dusk});
+  const steel=new T.MeshStandardMaterial({color:0xaeb3b5,roughness:.4,metalness:.6,side:T.DoubleSide});radial(steel,'fixture');
+  buildGrand({box,quad,front,wall,side,glazing,awning,lettering,cull,beam,extra,canvas,owner,clay,relief,steel,kit:gardenKit});
   finish();
 
   // The rest of the 14th and Walnut brick buildings used oversized, near-black
@@ -700,12 +704,13 @@ export function crossBlocks(owner,clay,relief){
       panel:new T.MeshStandardMaterial({map:panelMap(),roughness:.42,metalness:.35}),
       frit:new T.MeshStandardMaterial({color:0xd9dddc,metalness:.1,roughness:.24,map:flat})
     };
+    Object.assign(surface,extra);
     for(const k of ['shop','dining']){surface[k].emissiveMap=surface[k].map;surface[k].emissiveIntensity=.22+.7*look.dusk;}
     for(const [k,q] of Object.entries(quads)){
       const g=new T.BufferGeometry(),m=surface[k];m.vertexColors=true;
       g.setAttribute('position',new T.Float32BufferAttribute(q.v,3));g.setAttribute('normal',new T.Float32BufferAttribute(q.n,3));
       g.setAttribute('uv',new T.Float32BufferAttribute(q.u,2));g.setAttribute('color',new T.Float32BufferAttribute(q.c,3));
-      radial(m,'fixture');const o=new T.Mesh(g,m);o.name='Cross blocks • '+k;o.castShadow=k!=='glass'&&k!=='shop'&&k!=='dining';o.receiveShadow=true;owner.add(o);
+      radial(m,m.userData.ground?'surface':'fixture');const o=new T.Mesh(g,m);o.name='Cross blocks • '+k;o.castShadow=!['glass','shop','dining','deck','pave','mark','decal'].includes(k);o.receiveShadow=true;owner.add(o);
     }
     for(const [k,l] of lists){
       const m=mats[k];radial(m,'fixture');const o=new T.InstancedMesh(cube,m,l.length);

@@ -3,6 +3,8 @@ import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {districtMaterials,seeded} from './district-materials.js';
 import {gardenKit,petals,solids} from './crossblocks.js';
+import {gradeGrand} from './grand-street.js';
+import {grandSolids} from './grand.js';
 
 const up=new T.Vector3(0,1,0),unit=new T.Vector3(1,1,1);
 function matrix(x,y,z,yaw=0,sx=1,sy=sx,sz=sx){
@@ -42,6 +44,7 @@ function geometry(pos,index,uv){
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();return g;
 }
 export function installDistrict(scene,data,triangles,drawMaps){
+  gradeGrand(data);
   const m=districtMaterials(drawMaps),rand=seeded(1492),batches=new Map(),meshes=[];
   const box=new T.BoxGeometry(),shrub=mergeGeometries(Array.from({length:6},(_,i)=>new T.PlaneGeometry(1.96,2.34).rotateX(-.6+.22*i).rotateY(i*2.40))),[wood,leaves]=ginkgo();
   // The software path also uses indexed geometry.
@@ -94,7 +97,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
     }
     collider('District planter',matrix(x,y+.225,z,a,1.8,.45,1.2));
   }
-  if(drawMaps)for(const [x0,z0,x1,z1,side,out,h] of solids){
+  if(drawMaps)for(const [x0,z0,x1,z1,side,out,h] of [...solids,...grandSolids]){
     const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz),k=out/2*side;
     collider('Cross block face',matrix((x0+x1)/2-dz/l*k,h/2+.05,(z0+z1)/2+dx/l*k,Math.atan2(-dz,dx),l,h,out));
   }
@@ -136,7 +139,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
     if(x< -303 && x> -352 && z>157 && z<192){for(let i=0;i<21;i++)rand();return;}
     // Open patio frontage without trees on the north side, 186668873321441.
     if(x>-66 && x<-20 && z>160 && z<167.5){for(let i=0;i<21;i++)rand();return;}
-    planter(x,y,z,a);const s=.85+rand()*.30,M=matrix(x,bareBaltimore(x,z)?y:y+.35,z,rand()*Math.PI*2,s);
+    planter(x,y,z,a);const s=(.85+rand()*.30)*(x>-21&&x<20&&z>30?.8:1),M=matrix(x,bareBaltimore(x,z)?y:y+.35,z,rand()*Math.PI*2,s);
     // Broader, more varied crowns in the 14th Street photo (lvl5 246861377196014).
     const avenue=x>-183&&x<-18&&Math.abs(z-164.45-(x+139.6)*.055)<7;
     if(avenue&&(x<-114||x>-89)&&drawMaps)garden(x,y,z,a);
@@ -181,7 +184,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
     }
   }
   // Buildings rebuilt in HD with their own ground floors (assets/*_hd.glb) keep their real base, not generic glazing.
-  const HD_GROUND=[[-285,-247.5,106,151.5],[-283,-199,12,104],[-342,-293,10,104],[-182,-127.4,1,6],[-129,-104,20,26],[-115,-110,177.5,212],[-94,-90,181,216],[-124,-111,176,180],[-111.5,-108.8,143.8,152],[-88.5,-15,157,163]]; // Hilton President stone ground floor; 1300 Main block and P&L Apartments (block1300_hd.glb, plapts_hd.glb)
+  const HD_GROUND=[[-285,-247.5,106,151.5],[-283,-199,12,104],[-342,-293,10,104],[-182,-127.4,1,6],[-129,-104,20,26],[-115,-110,177.5,212],[-94,-90,181,216],[-124,-111,176,180],[-111.5,-108.8,143.8,152],[-88.5,-15,157,163],[-20,-5,31,163],[-71,-5,27,33],[-21.5,-16.2,182.5,221],[-77,-4,-90,13.4],[20,97,28,66]]; // Hilton President stone ground floor; 1300 Main block and P&L Apartments (block1300_hd.glb, plapts_hd.glb)
   // The raised Chipotle glazing replaces the four display bays facing 14th
   // and the first Walnut bay. Their old entrance canopies would cut the glass.
   const chipotlePatio=scene.getObjectByName('HD Building 195846019 - Chipotle glass');
@@ -198,7 +201,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
     }
   }
   // 14th & Main SE: the real thing is the silver kiosk in street_details_hd.glb (Mapillary 2019), not a lantern tower.
-  const TOWERS_REMOVED=[[-188,169],[-94,174]]; // no lantern at 14th and Walnut in 278205684040075 or 583983445915653
+  const TOWERS_REMOVED=[[-188,169],[-94,174],[0,16]]; // no lantern at 14th and Walnut in 278205684040075 or 583983445915653
   for(const [x,z] of data.towers){
     if(TOWERS_REMOVED.some(([a,b])=>Math.hypot(x-a,z-b)<3))continue;
     boxAt('Corner tower plinth',m.frame,x,1.95,z,.94,3.46,.94);

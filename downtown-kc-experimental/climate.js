@@ -79,7 +79,14 @@ const roadKC=`float wearKC=texture2D(wear,site.xz*.1333).r;vec3 repairKC=texture
         diffuseColor.rgb=mix(diffuseColor.rgb,concrete,slab);
         }
         float road13=(1.-smoothstep(7.,8.,abs(site.z-12.6-(site.x+150.)*.054)))*step(-181.,site.x)*step(site.x,-101.);
-        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.75+.045,road13*(1.-slab));`;
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.75+.045,road13*(1.-slab));
+        // Weathered gray asphalt on Grand and 13th east of Walnut. 207954181141556, 474104443824335, 272410944608725.
+        float grC=site.x-(7.4-.0573*(site.z-12.)),onGr=(1.-smoothstep(12.,13.,abs(grC)))*step(-140.,site.z)*step(site.z,262.);
+        float on13=(1.-smoothstep(7.,8.,abs(site.z-20.8-(site.x+5.)*.056)))*step(-92.,site.x)*step(site.x,60.);
+        float grey=max(onGr,on13);
+        vec3 aged=vec3(.150,.149,.145)*(.62+.50*wearKC)*mix(vec3(1.),repairKC,.6);
+        aged*=1.-.16*(1.-smoothstep(.1,.9,abs(abs(grC)-3.8)))*onGr;
+        diffuseColor.rgb=mix(diffuseColor.rgb,aged,grey);`;
 // Independent low-frequency patches over the existing, licensed metre-scale scans.
 export function treatments(city){
   const seen=new Set();

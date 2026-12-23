@@ -16,6 +16,7 @@ import {finishes,mapMeters} from './finishes.js';
 import {radial} from './hybrid.js';
 import {gridToLocal} from './geo-frame.js';
 import {installDistrict} from './district.js';
+import {carveGrand,cutsGrand,clearGrand} from './grand-street.js';
 
 export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=null}={}) {
   const photoFaces = {'14th-north':{vertices:[],uv:[]},'14th-main-glass':{vertices:[],uv:[]},'14th-walnut':{vertices:[],uv:[]},'yard-house':{vertices:[],uv:[]},mainstreet:{vertices:[],uv:[]},midland:{vertices:[],uv:[]},'mainstreet-masonry':{vertices:[],uv:[]},'midland-arch':{vertices:[],uv:[]},'mainstreet-garland':{vertices:[],uv:[]},
@@ -101,8 +102,10 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
     const cl=xClusters.find(cl=>{const cx=cl.reduce((a,o)=>a+o.c[0],0)/cl.length,cz=cl.reduce((a,o)=>a+o.c[1],0)/cl.length;return Math.hypot(cx-w.c[0],cz-w.c[1])<24;});
     cl?cl.push(w):xClusters.push([w]);
   }
-  const intersectionClusters=xClusters.filter(cl=>cl.some(a=>cl.some(b=>crossing(a,b))));
-  for(const cl of intersectionClusters)for(const w of cl)intersectionWalks.add(w.name);
+  const allIntersections=xClusters.filter(cl=>cl.some(a=>cl.some(b=>crossing(a,b))));
+  for(const cl of allIntersections)for(const w of cl)intersectionWalks.add(w.name);
+  // Grand at 13th and 14th is drawn at its real width in grand.js.
+  const intersectionClusters=allIntersections.filter(cl=>!cl.some(w=>w.c[0]>0&&w.c[0]<22));
   for (const node of gltf.nodes) {
     if(node.name.startsWith('Street and rooftop trees -'))continue;
     if(hybrid && HD_REPLACED.has(node.name))continue;
@@ -123,6 +126,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
       if(hybrid&&['Concrete sidewalks','Roadside curbs','Lane dividers'].includes(node.name)){
         [pos,norm,uv,idx]=cutParking(pos,norm,uv,idx);
       }
+      if(hybrid&&cutsGrand(node.name))[pos,norm,uv,idx]=carveGrand(pos,norm,uv,idx,node.name);
       if(lampNode){
         // Ornamental lamp model replaces the plain pole visually; the original triangles stay for collision.
         let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,y0=1e9;
@@ -283,6 +287,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
         const g=o.geometry.clone().applyMatrix4(o.matrixWorld);
         const m=o.material;m.side=T.DoubleSide;
         if(label==='HD District street details - stop sign')stopFaces(g);
+        if(label==='HD Road markings - double yellow canopy'||label==='HD District street details - disc screen sign'||label==='HD District street details - sign pole')clearGrand(g);
         const mesh=new T.Mesh(g,m);mesh.name=label;mesh.receiveShadow=true;
         mesh.castShadow=!/interior|soffit|sign|blade|garage/.test(label);
         ((plan[building] || building==='Midland Theatre')?parent(building):scene).add(mesh);meshes.push(mesh);
@@ -308,6 +313,8 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
         const n=idx?idx.count:pos.count;
         for(let j=0;j<n;j+=3){
           const tri=idx?[idx.getX(j),idx.getX(j+1),idx.getX(j+2)]:[j,j+1,j+2];
+          // Patio rails on the Grand and 13th frontages are gone from the picture, so drop their collision too.
+          if(label==='HD Building 186583444 - rail'&&pts[tri[0]].x>-50&&(pts[tri[0]].z<34||pts[tri[0]].x>-15))continue;
           triangles.push({name:label,points:tri.map(i=>pts[i]),material:'Building gray',building:true,collision:true});
         }
       }
@@ -419,7 +426,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
           if(!list.length)continue;
           const inst=new T.InstancedMesh(g,m,list.length);inst.name='Ornamental streetlights '+o.name;
           list.forEach((p,i)=>{const turn=((Math.round(p.x*7+p.z*3)%2)+2)%2?Math.PI/2:0;Q.setFromAxisAngle(Y,yawGrid+turn);
-            M.compose(P.set(p.x,p.y,p.z),Q,S);inst.setMatrixAt(i,M);});
+            M.compose(P.set(p.x,p.y,p.z),Q,onGrand(p)?S.setScalar(1.22):S.setScalar(1));inst.setMatrixAt(i,M);});
           inst.castShadow=!/glow/.test(o.name);inst.receiveShadow=true;radial(m,'fixture');
           scene.add(inst);meshes.push(inst);
         }
