@@ -526,3 +526,7 @@ No new photos are included. The two buildings follow Mapillary frames already cr
 ## Phase 26 • Three Light, theater, vehicles
 
 No new photos are included. The Three Light base and the theater's taller block were checked by eye against the architect's project photo at hcmdesign.com, which is not included or copied. Vehicles are generic shapes drawn in code.
+
+## Phase 27 • Street trees
+
+No new photos are included. Tree shapes, bark and leaves are drawn in code. Forms and positions follow Mapillary frames already credited above, listed in PHASE_27.md.

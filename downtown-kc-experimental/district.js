@@ -3,6 +3,7 @@ import {mainNB,mainSB,walnut,balt,truN} from './traffic.js';
 import {southSolids} from './main-south.js';
 import {onPlatform,platformTriangles,buildPlatforms} from './platforms.js';
 import {options} from './options.js';
+import {plantTrees,treePlan} from './street-trees.js';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {districtMaterials,seeded} from './district-materials.js';
@@ -154,6 +155,25 @@ export function installDistrict(scene,data,triangles,drawMaps){
       if(t&&!options.low)for(let k=0;k<3;k++)place('Elephant ears',kit.ear,kit.earMat,(k-1)*.72+(bed()-.5)*.3,-street*(.08+bed()*.2),-.12,.72+bed()*.62,[0xffffff,0xe6f0d8,0xf6f3d2][(bed()*3)|0]);
     }
   }
+  // Phase 27: a flat steel grate in the walk instead of a planter box, 807650479873923, or a planter with
+  // clipped boxwood, 154298829994844.
+  const planted=[];let boxwood=null;
+  function pit(kind,x,y,z,a){
+    if(kind==='grate'){
+      boxAt('Tree pit slabs',m.concrete,x,y+.002,z,1.72,.012,1.72,a);boxAt('Tree pit grates',m.frame,x,y+.008,z,1.26,.012,1.26,a);
+      const c=Math.cos(a),s=Math.sin(a);for(let k=-3;k<4;k++)boxAt('Tree pit soil',m.soil,x+c*k*.165,y+.012,z-s*k*.165,.045,.012,1.12,a);
+      boxAt('Tree pit soil',m.soil,x,y+.013,z,.42,.012,.42,a);return;
+    }
+    if(!boxwood){
+      const g=new T.BoxGeometry(1,1,1,9,3,6),p=g.attributes.position,r=seeded(2790),c=document.createElement('canvas');c.width=c.height=256;const q=c.getContext('2d');q.fillStyle='#2b3c20';q.fillRect(0,0,256,256);
+      for(let i=0;i<2600;i++){q.fillStyle=['#3f5a2c','#4d6b35','#5c7c3f','#33482a','#6b8a49'][r()*5|0];q.beginPath();q.ellipse(r()*256,r()*256,2+r()*2.4,1.2+r()*1.4,r()*3.1,0,6.3);q.fill();}
+      const n=new Map();for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(3)).join();if(!n.has(k))n.set(k,1+(r()-.5)*.09);const f=n.get(k);p.setXYZ(i,p.getX(i)*f,p.getY(i)*(p.getY(i)>0?f:1),p.getZ(i)*f);}g.computeVertexNormals();
+      const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;const mat=new T.MeshStandardMaterial({map,roughness:.95});boxwood={g,mat};
+    }
+    instance('Perforated aluminum planters',tub,m.bronze,matrix(x,y,z,a,1.42,1.05,1.08));boxAt('Planter soil',m.soil,x,y+.34,z,2.45,.13,1.2,a);
+    instance('Clipped boxwood',boxwood.g,boxwood.mat,matrix(x,y+.55,z,a,2.36,.44,1.10),new T.Color(1,1,1),true);
+    collider('District planter',matrix(x,y+.25,z,a,2.55,.5,1.3));
+  }
   function tree(x,y,z,a){
     if(nearWest(x,z)||onPlatform(x,z,1.1)||x<-202&&x>-212&&z>172&&z<246||x>-193&&x<-190&&z>172&&z<179||x>-196&&x<-188&&z>209&&z<249||x>-190&&x<-112&&z>251.5&&z<257){for(let i=0;i<21;i++)rand();return;} // no trees on the theater side, 325269485833225, or along Three Light in the architect's photo
     // Keep planters off the northbound track and Walnut's southbound lane.
@@ -162,6 +182,16 @@ export function installDistrict(scene,data,triangles,drawMaps){
     if(x< -303 && x> -352 && z>157 && z<192){for(let i=0;i<21;i++)rand();return;}
     // Open patio frontage without trees on the north side, 186668873321441.
     if(x>-66 && x<-20 && z>160 && z<167.5){for(let i=0;i<21;i++)rand();return;}
+    const plan=drawMaps?treePlan(x,z):null;
+    if(drawMaps){
+      if(!plan){for(let i=0;i<21;i++)rand();return;}
+      const raised=plan.pit!=='grate'&&!bareBaltimore(x,z);
+      if(plan.pit==='grate'||plan.pit==='hedge'){pit(plan.pit,x,y,z,a);for(let i=0;i<16;i++)rand();}else planter(x,y,z,a);
+      for(let i=0;i<5;i++)rand();
+      if(x>-183&&x<-18&&Math.abs(z-164.45-(x+139.6)*.055)<7&&(x<-114||x>-89))garden(x,y,z,a);
+      if(x>-225&&x<-160&&z>-110&&z<256){const d=Math.min(Math.abs(x-mainNB(z)),Math.abs(x-mainSB(z)));plan.room=d-1.75;} // kept clear of the streetcar
+      planted.push([x,raised&&x<150?y+.35:y+.02,z,a,plan]);collider('Ginkgo trunk',matrix(x,y+2.8,z,0,.27,5.6,.27));return;
+    }
     planter(x,y,z,a);const s=(.85+rand()*.30)*(z<-105?(z<-138&&x>-78&&x<-38?1.35:.66):x>-21&&x<20&&z>30||x>180?.8:1),M=matrix(x,bareBaltimore(x,z)?y:y+.35,z,rand()*Math.PI*2,s);
     // Broader, more varied crowns in the 14th Street photo (lvl5 246861377196014).
     const avenue=x>-183&&x<-18&&Math.abs(z-164.45-(x+139.6)*.055)<7;
@@ -194,6 +224,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
   platformTriangles((name,pts,material)=>triangles.push({name,points:pts,material,collision:true}));buildPlatforms(scene);
   for(const [x,z,a] of data.trees)tree(x,.224,z+(x>-131&&x<-112&&z>158&&z<160.5?.32:0),a);
   for(const [x,z,y] of data.otherTrees)tree(x,y,z,0);
+  if(drawMaps)meshes.push(...plantTrees(scene,planted));
   // Event closure planters stay out of the driving lanes.
   for(const [x,z,a] of data.barriers)if(!(z>20&&z<246&&(Math.abs(x-mainNB(z))<2.2||x>walnut(z)-3.6&&x<walnut(z)+3.9)))planter(x,.065,z,a);
   for(const [x,z,a] of data.parking){

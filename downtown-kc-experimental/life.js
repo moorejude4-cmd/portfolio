@@ -1,5 +1,6 @@
 // Local metres. Measured against double_yellow_hd and the existing street inventory.
 // Historical placement evidence and estimates are documented in build_street_life.py.
+import {trees} from './street-trees.js';
 import * as T from './vendor/three.module.js';
 import {loadModel} from './asset-loader.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
@@ -212,7 +213,7 @@ export async function streetLife(scene,city,world,renderer){
   const tipRest=tips?.array.slice();
   let prev=-1,clock=0,last=-1;
   return (cam,t)=>{
-    lod(cam);
+    lod(cam);trees.update?.(cam,t);
     clock+=last<0?0:Math.min(.08,t-last);last=t;
     contacts.count=0;
     for(const walk of walkers)walk(cam,clock);
