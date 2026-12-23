@@ -1,3 +1,4 @@
+import {nightWindows} from './skyline.js';
 import {theaterShading} from './recess.js';
 import {localLights} from './pools.js';
 import {glazing} from './rooms.js';
@@ -54,11 +55,11 @@ async function main(){
   alignCity(localCity,triangles);
   const world=new CollisionWorld(triangles,footprints),spawn=streetSpawn(world),player=new Player(world,spawn.x,spawn.z);
   const avatar=await createCharacter(scene,gl?renderer:null);avatar.root.rotation.y=Math.PI/2;
-  const camera=new T.PerspectiveCamera(52,1,.07,2000),ray=new T.Raycaster();
+  const camera=new T.PerspectiveCamera(52,1,.07,3600),ray=new T.Raycaster();
   const weather=gl?climate(scene,sun,camera):null;
   const life=gl?await streetLife(scene,localCity,world,renderer):null;
   const traffic=await trafficView(localCity,world,gl?renderer:null).catch(e=>{console.warn('Traffic unavailable:',e);return null;});localCity.userData.traffic=traffic;
-  if(gl){treatments(localCity);await Promise.all([reflections(localCity,wet),theaterShading(localCity)]);glazing(localCity);}
+  if(gl){treatments(localCity);await Promise.all([reflections(localCity,wet),theaterShading(localCity)]);glazing(localCity);nightWindows(localCity);}
   const pools=gl?localLights(scene,localCity):null;
   if(gpu){renderer.kcPrepare=gpu.materials(renderer);scene.traverse(renderer.kcPrepare);}
   let updateTiles=null;

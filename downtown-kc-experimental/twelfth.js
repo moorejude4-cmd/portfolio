@@ -10,6 +10,7 @@ import {seeded} from './district-materials.js';
 import {curbW,curbE} from './grand-street.js';
 import {oakW,oakE} from './oak-street.js';
 import {streetLamps} from './oak.js';
+import {buildSkyline} from './skyline.js';
 import {S,N,yaw12,mainE,walW,walE,mcW,mcE,RECESS} from './twelfth-street.js';
 
 const INK=0x17191a,GRAN=[.80,.77,.70],GRANITE=[.55,.54,.51],CREAM=[.80,.74,.60],TERRA=[.62,.50,.35],ORANGE=[.72,.20,.12],BROWN=[.42,.32,.24],WHITE=[.86,.85,.80],ROSE=[.60,.54,.49],RED=[.86,.58,.50],LIME=[.86,.80,.68];
@@ -67,15 +68,6 @@ export function buildTwelfth(K){
   // The Grand: white fins, blue-green glass, gray spandrels. 938586514509530, 744507420985941.
   skin('fin',(g,s,lit,r)=>{for(let f=0;f<4;f++)for(let b=0;b<4;b++){const x=b*128,y=f*128;if(lit){glow(g,r,x+14,y+6,100,72);continue;}
     const v=r();g.fillStyle='#a9b0ae';g.fillRect(x,y,128,128);g.fillStyle=`rgb(${66+v*70|0},${104+v*70|0},${112+v*66|0})`;g.fillRect(x+12,y+4,104,76);g.fillStyle='#8e9695';g.fillRect(x+12,y+80,104,5);g.fillStyle='#eceae2';g.fillRect(x,y,12,128);g.fillStyle='#bdbbb2';g.fillRect(x+12,y,3,128);}});
-  // 1201 Walnut: rose-gray granite with paired dark windows. 1072508317352555.
-  skin('rose',(g,s,lit,r)=>{for(let f=0;f<4;f++)for(let b=0;b<4;b++){const x=b*128,y=f*128;if(lit){glow(g,r,x+20,y+20,88,76);continue;}
-    const v=r();g.fillStyle=`rgb(${186+v*8|0},${176+v*8|0},${165+v*8|0})`;g.fillRect(x,y,128,128);g.fillStyle='rgba(80,70,64,.35)';g.fillRect(x,y,128,2);g.fillRect(x,y,2,128);g.fillStyle='#23303a';g.fillRect(x+18,y+18,92,80);g.fillStyle=v>.6?'#5b7a92':'#324654';g.fillRect(x+22,y+22,40,72);g.fillRect(x+66,y+22,40,72);}});
-  // 1111 Main: pale stone grid and green glass, seen over its base in 3555822048061372.
-  skin('jade',(g,s,lit,r)=>{for(let f=0;f<4;f++)for(let b=0;b<4;b++){const x=b*128,y=f*128;if(lit){glow(g,r,x+10,y+16,108,80);continue;}
-    const v=r();g.fillStyle='#b9bcb6';g.fillRect(x,y,128,128);g.fillStyle=`rgb(${58+v*44|0},${88+v*46|0},${94+v*46|0})`;g.fillRect(x+9,y+14,110,86);g.fillStyle='#8f9c99';g.fillRect(x+62,y+14,4,86);}},{metalness:.35,roughness:.32});
-  // City Hall and other limestone: vertical window slots.
-  skin('slot',(g,s,lit,r)=>{for(let f=0;f<4;f++)for(let b=0;b<4;b++){const x=b*128,y=f*128;if(lit){glow(g,r,x+38,y+14,52,78);continue;}
-    const v=r();g.fillStyle=`rgb(${198+v*8|0},${188+v*8|0},${166+v*8|0})`;g.fillRect(x,y,128,128);g.fillStyle='#6f6c62';g.fillRect(x+36,y,56,128);g.fillStyle='#2c363c';g.fillRect(x+40,y+12,48,82);}},{roughness:.8,metalness:0});
   const clad=(F,k,a,b,y0,y1,d,bw,fh,tint=[1,1,1])=>quad(k,[F.at(a,y0,d),F.at(b,y0,d),F.at(b,y1,d),F.at(a,y1,d)],[F.n[0],0,F.n[1]],[[0,0],[(b-a)/bw/4,0],[(b-a)/bw/4,(y1-y0)/fh/4],[0,(y1-y0)/fh/4]],four(tint));
   // Half-round trim around an arch.
   const ring=(F,m,cy,r0,r1,d,color,n=18)=>{const k=new T.Color(color),c=[k.r,k.g,k.b];for(let i=0;i<n;i++){const t=i/n*Math.PI,u=(i+1)/n*Math.PI,P=(q,R,o)=>F.at(m-Math.cos(q)*R,cy+Math.sin(q)*R,o);
@@ -94,7 +86,7 @@ export function buildTwelfth(K){
 
   markings();lamps();signals();furniture();
   pavilion();skywalk();boley();park();palace();theGrand();argyle();oakGarage();
-  bank();chambers();walnutTower();bonfils();lot();dispensary();lawn();skyline();
+  bank();chambers();walnutTower();bonfils();lot();dispensary();lawn();buildSkyline(owner);
   {const k=kit();radial(k.leafMat,'fixture');const O=new T.Object3D(),col=new T.Color();for(const [id,on] of [['west',l=>l[0]<-60],['east',l=>l[0]>=-60]]){const L=leaves.filter(on),o=new T.InstancedMesh(k.leafy,k.leafMat,L.length);
     L.forEach(([x,y,z,s,c],i)=>{O.position.set(x,y,z);O.rotation.set(0,rnd()*6.28,0);O.scale.setScalar(s*1.25);O.updateMatrix();o.setMatrixAt(i,O.matrix);o.setColorAt(i,col.set(c));});
     o.name='12th • shrubs '+id;o.receiveShadow=true;owner.add(o);eastDetail.push({o,box:id==='west'?[-75,-240,40,-222]:[40,-240,340,-222],r:120});}}
@@ -254,15 +246,14 @@ export function buildTwelfth(K){
 
   // ---- The Grand, former Traders National Bank, 73.5 m. 938586514509530, 744507420985941, 1230281764609720. ----
   function theGrand(){
-    const Q=mass(31,NB(31),79,NB(79),18,-1),P=16.2,H=73.5;
+    const Q=mass(31,NB(31),79,NB(79),18,-1),P=16.2,H=86;
     for(const [F,n] of [[Q.F,8],[Q.L,3]]){const L=F.len,p=L/n,h=[];
       for(let i=0;i<n;i++){const a=i*p+.55,b=(i+1)*p-.55;h.push([a,b,1.7,4.7,3,.62],[a,b,5.9,8.3,3,.42],[a,b,9.6,11.9,3],[a,b,12.9,15.2,3]);}
       face(F,'terra',0,P,.2,WHITE,h,{reveal:.55,ledges:[],seed:n,scale:4});
       for(let i=0;i<=n;i++)F.bar(Math.min(L,Math.max(0,i*p)),P/2,.45,.85,P,.7,0xdedbd1);F.bar(L/2,5.3,.32,L,.9,.3,0xd2cec2);F.bar(L/2,.35,.3,L,.7,.35,0x2a2c2d);F.bar(L/2,1.2,.28,L,1.0,.2,0xc7bca8);
       if(F===Q.F)for(const y of [1.0,1.35,1.7])F.bar(p*1.9,y,.75,p*3.7,.05,.05,0x9aa0a2,'metal');
-      clad(F,'fin',0,L,P,H,.15,F===Q.F?1.5:1.42,3.37);for(let s=0;s<=L+.01;s+=p/4)F.bar(Math.min(L,s),(P+H)/2,.28,.24,H-P,.3,0xe9e7df);F.bar(L/2,H+.4,.2,L+.6,1.3,.6,0xdedbd1);}
+      clad(F,'fin',0,L,P,H,.15,F===Q.F?1.5:1.42,3.67);for(let s=0;s<=L+.01;s+=p/4)F.bar(Math.min(L,s),(P+H)/2,.28,.24,H-P,.3,0xe9e7df);F.bar(L/2,H+.4,.2,L+.6,1.3,.6,0xdedbd1);}
     for(const g of [Q.R,Q.B]){wall(g,'conc',0,g.len,0,H,.05,[.80,.74,.63],{ledges:[],step:6,scale:4});}roof(Q,H);
-    const c=Q.F.at(24,0,-9);box(c[0],H+3,c[2],26,6,10,0xc9c4b6,yaw12);
     const e=Q.F,s=e.len*(4.05/8);e.bar(s,6.0,1.1,7.6,2.3,1.7,0x1a1c1e);sign('THE GRAND',e,s+.5,6.0,2.0,4.8,.62,'#c98a45',.5);e.bar(s-2.9,6.0,1.98,1.15,1.15,.05,0xb67a3c,'metal');e.bar(s-2.9,6.0,2.01,.85,.85,.05,0x1a1c1e);glazing(e,s-1.2,s+1.2,.15,3.2,.35,2,[.8],0xb9bdbd,{kind:'dining'});
     {const w=Q.L,q=w.len*.2;w.bar(q,4.6,1.0,5.6,2.4,1.5,0x1a1c1e);sign('THE GRAND',w,q,4.6,1.8,4.2,.6,'#c98a45',.5);}
     // Beige brick wing with the dark wall panel, then the white parking decks.
@@ -349,13 +340,10 @@ export function buildTwelfth(K){
     const zf=x=>-122.7+.0575*(x+69.5),Q=mass(-74.8,zf(-74.8),-35.8,zf(-35.8),48.6,1),H=126,B=15.5;
     const u=(F,a,b)=>{};
     const F=Q.F,W=Q.L,L=F.len;
-    // Upper shaft. The Walnut corner is a chamfered glass bay from the fourth floor up.
-    for(const G of [F,W,Q.B,Q.R]){const l=G.len,c=4.2,a=G===F?0:G===W?c:0,b=G===F?l-c:l;clad(G,'rose',a,b,B,H,.1,3.1,4.05);G.bar((a+b)/2,B,.35,b-a,.8,.6,0x9a8e83);G.bar((a+b)/2,H-.4,.3,b-a,1.2,.5,0x9a8e83);
-      for(let s=a;s<=b+.1;s+=(b-a)/Math.round((b-a)/9.3))G.bar(s,(B+H)/2,.25,.9,H-B,.35,0xa79b90);}
-    const P=F.at(L-4.2,0,.1),R=W.at(4.2,0,.1),C=front([P[0],P[2]],[R[0],R[2]],1);clad(C,'jade',0,C.len,11.4,H,0,1.5,4.05,[.62,.74,.95]);C.bar(C.len/2,11.4,.1,C.len,1.4,.4,0xa79b90);for(const q of [0,C.len])C.bar(q,13.5,.12,.7,5,.7,0xa79b90);
+    // The glass shaft over the lobby floors is in skyline.js.
+    for(const G of [F,W,Q.B,Q.R])G.bar(G.len/2,B,.35,G.len-(G===F||G===W?4.2:0),.8,.6,0x9a8e83);
+    const P=F.at(L-4.2,0,.1),R=W.at(4.2,0,.1),C=front([P[0],P[2]],[R[0],R[2]],1);clad(C,'fin',0,C.len,11.4,B+.4,0,1.5,4.05,[.42,.50,.66]);C.bar(C.len/2,11.4,.1,C.len,1.4,.4,0xa79b90);for(const q of [0,C.len])C.bar(q,13.5,.12,.7,5,.7,0xa79b90);
     wall(F,'stone',L-7,L-4.1,11.2,B+.3,.4,ROSE,{ledges:[],step:3});wall(W,'stone',4.1,9.2,11.2,B+.3,.4,ROSE,{ledges:[],step:3});
-    // Setback crown.
-    const c0=Q.F.at(L/2,0,-24);box(c0[0],H+3.4,c0[2],28,7,36,0xa79b90,yaw12);box(c0[0],H+8,c0[2],18,3,24,0x8d8379,yaw12);
     // Street level along 12th: broad granite piers with dark glass between, drive opening at the east end.
     const s=x=>(-35.8-x)*1.0015,open=s(-47.8),n=4,a0=open+1,a1=L-6.6,p=(a1-a0)/n;
     const holes=[[1.4,open-.6,.05,4.9]];for(let i=0;i<n;i++)holes.push([a0+i*p+.7,a0+(i+1)*p-.7,1.0,13.2]);wall(F,'stone',0,a1+.5,0,B,.4,ROSE,{holes,ledges:[],seed:12,scale:3,reveal:.8,step:2});
@@ -371,7 +359,7 @@ export function buildTwelfth(K){
     {const q=C.at(.4,0,.9);box(q[0],1.9,q[2],.5,3.4,1.3,0x15181a,.6);}
     // Walnut side.
     const k=9,w0=9,pw=(W.len-w0)/k,wh=[];for(let i=0;i<k;i++)wh.push([w0+i*pw+.7,w0+(i+1)*pw-.7,1.0,13.2]);wall(W,'stone',w0-.6,W.len,0,B,.4,ROSE,{holes:wh,ledges:[],seed:15,scale:3,reveal:.8,step:3});for(const [a,b] of wh)glazing(W,a,b,1,13.2,-.3,3,[.25,.5,.75],0x1b1e20,{tint:[.22,.27,.32],bar:.08});for(let i=0;i<=k;i++){W.bar(Math.min(W.len-.6,w0+i*pw),B/2,.75,1.2,B,.8,0x8e8177);W.bar(Math.min(W.len-.6,w0+i*pw),1.7,.8,1.4,3.4,.95,0x6a5349);}
-    for(const G of [Q.B,Q.R])wall(G,'stone',0,G.len,0,B,.05,ROSE,{ledges:[],step:5});roof(Q,H-.6);
+    for(const G of [Q.B,Q.R])wall(G,'stone',0,G.len,0,B,.05,ROSE,{ledges:[],step:5});roof(Q,B-.1);
   }
 
   // ---- Bonfils Building, 1925, on 12th. Cream arches over a dark storefront. 735163922162423, 917896779808070. ----
@@ -423,18 +411,4 @@ export function buildTwelfth(K){
     const F=front([150,S(150)+10],[209,S(209)+10],-1);F.bar(F.len/2,.34,0,F.len,.26,.25,0xaaa79d);
   }
 
-  // ---- Skyline past the frontages, simple shapes at listed heights. ----
-  function skyline(){
-    const tower=(x0,z0,x1,z1,dep,y0,y1,k,bw,fh,t)=>{const Q=mass(x0,z0,x1,z1,dep,-1);for(const F of [Q.F,Q.L,Q.R,Q.B]){clad(F,k,0,F.len,y0,y1,0,bw,fh,t);F.bar(F.len/2,y1,.1,F.len+.3,.8,.5,0xb9b7ad);}roof(Q,y1-.1);return Q;};
-    // 1111 Main, 180 m, stepped top.
-    tower(-160,-156,-112,-153.5,46,12,150,'jade',3,4.6);tower(-155,-160,-117,-158,38,150,166,'jade',3,4.6);tower(-150,-165,-122,-163.5,28,166,180,'jade',3,4.6,[.9,.95,.95]);
-    // Lightwell, 1100 Main, over its modelled base.
-    tower(-254,-172,-207,-169.5,38,14,123,'jade',3,4,[.62,.66,.74]);
-    // City Hall, 135 m, stepped limestone.
-    tower(238.5,-172,313,-168,48,0,22,'slot',4,4.4);tower(252,-178,300,-175.5,38,22,88,'slot',3.4,4.4);tower(257,-181,295,-179,32,88,118,'slot',3.2,4.4);tower(263,-184,289,-182.6,25,118,135,'slot',3,4.4);
-    // Block past Locust, closing the view east. 1063782598181773.
-    tower(322,-131,356,-129,30,0,24,'slot',3.6,4,[.62,.50,.36]);
-    // Block-scale neighbours up Walnut, Grand and McGee.
-    tower(128,-176,204,-172,60,0,38,'slot',4,4,[.82,.74,.62]);tower(-34,-172,-3,-170,40,0,46,'rose',3.4,3.9,[.95,.86,.72]);tower(-88+14,-212,-42,-210.4,30,0,58,'rose',3.4,3.9,[.92,.84,.70]);
-  }
 }

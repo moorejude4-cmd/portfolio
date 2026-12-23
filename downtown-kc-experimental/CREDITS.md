@@ -530,3 +530,7 @@ No new photos are included. The Three Light base and the theater's taller block 
 ## Phase 27 • Street trees
 
 No new photos are included. Tree shapes, bark and leaves are drawn in code. Forms and positions follow Mapillary frames already credited above, listed in PHASE_27.md.
+
+## Phase 28 • Skyline
+
+No new photos are included. Tower shapes, window patterns and rooftop letters are drawn in code. Forms, edges and heights follow Mapillary frames already credited above, listed in PHASE_28.md. Published heights: Council on Tall Buildings and Urban Habitat, and Wikipedia's list of tallest buildings in Kansas City.
