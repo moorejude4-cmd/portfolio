@@ -10,6 +10,8 @@ import {seeded} from './district-materials.js';
 import {mapMeters} from './finishes.js';
 import {buildGrand} from './grand.js';
 import {buildOak} from './oak.js';
+import {buildMainSouth} from './main-south.js';
+import {buildThreeLight} from './three-light.js';
 
 const BRICK=[.80,.81,.76],RED=[1.0,1.0,.92],DEEP=[.62,.63,.62],LIME=[.83,.80,.72],TAN=[.76,.69,.53];
 const noise=(a,b)=>.5+.27*Math.sin(a*.61+b*.37)+.23*Math.sin(a*.217-b*1.13+1.9);
@@ -216,7 +218,7 @@ export function crossBlocks(owner,clay,relief){
   for(const [k,c,e] of [['lampr',0xff3a28,1.2],['lampg',0x4dff8e,1.1],['neon',0xff2c38,.75]])mats[k]=new T.MeshStandardMaterial({color:0xffffff,roughness:.5,emissive:c,emissiveIntensity:e+1.2*look.dusk});
   const steel=new T.MeshStandardMaterial({color:0xaeb3b5,roughness:.4,metalness:.6,side:T.DoubleSide});radial(steel,'fixture');
   const kitGrand={box,quad,front,wall,side,glazing,awning,lettering,cull,beam,extra,canvas,owner,clay,relief,steel,kit:gardenKit};
-  buildGrand(kitGrand);buildOak(kitGrand);buildTwelfth(kitGrand);
+  buildGrand(kitGrand);buildOak(kitGrand);buildTwelfth(kitGrand);buildMainSouth(kitGrand);buildThreeLight(kitGrand);
   finish();
 
   // The rest of the 14th and Walnut brick buildings used oversized, near-black
@@ -710,8 +712,8 @@ export function crossBlocks(owner,clay,relief){
     Object.assign(surface,extra);
     for(const k of ['shop','dining']){surface[k].emissiveMap=surface[k].map;surface[k].emissiveIntensity=.22+.7*look.dusk;}
     // Oak and 12th get their own meshes, so they drop out of the frame when the camera looks elsewhere.
-    const zone=(x,z)=>x>EAST?z<60?' • Oak north':' • Oak south':z<-100&&x>-174?x<-60?' • 12th west':' • 12th east':'';
-    const hide={' • Oak north':{x:70},' • Oak south':{x:70},' • 12th west':{box:[-75,-300,40,-205],r:140},' • 12th east':{box:[40,-300,212,-205],r:140}};
+    const zone=(x,z)=>x>EAST?z<60?' • Oak north':' • Oak south':z<-100&&x>-174?x<-60?' • 12th west':' • 12th east':x<-163.6&&z>160&&z<256?' • Main south':'';
+    const hide={' • Oak north':{x:70},' • Oak south':{x:70},' • 12th west':{box:[-75,-300,40,-205],r:140},' • 12th east':{box:[40,-300,212,-205],r:140},' • Main south':{box:[-160,55,-62,150],r:210}};
     for(const [k,all] of Object.entries(quads)){
       const m=surface[k],parts=new Map();m.vertexColors=true;radial(m,m.userData.ground?'surface':'fixture');
       const push=(to,from,a,b)=>{for(let i=a;i<b;i++)to.push(from[i]);};
@@ -721,7 +723,7 @@ export function crossBlocks(owner,clay,relief){
         const g=new T.BufferGeometry();
         g.setAttribute('position',new T.Float32BufferAttribute(q.v,3));g.setAttribute('normal',new T.Float32BufferAttribute(q.n,3));
         g.setAttribute('uv',new T.Float32BufferAttribute(q.u,2));g.setAttribute('color',new T.Float32BufferAttribute(q.c,3));
-        const o=new T.Mesh(g,m);o.name='Cross blocks • '+k+side;o.castShadow=!['glass','shop','dining','deck','pave','mark','decal','strip','turf','pane','bridge'].includes(k);o.receiveShadow=true;owner.add(o);}
+        const o=new T.Mesh(g,m);o.name='Cross blocks • '+k+side;o.castShadow=!['glass','dull','core','slab','lot','shop','dining','deck','pave','mark','decal','strip','turf','pane','bridge'].includes(k);o.receiveShadow=true;owner.add(o);}
     }
     for(const [k,all] of lists){
       const m=mats[k],parts=new Map();radial(m,'fixture');

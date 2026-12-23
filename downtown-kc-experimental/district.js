@@ -1,5 +1,6 @@
 import {gradeWest,nearWest} from './west-corners.js';
 import {mainNB,mainSB,walnut,balt,truN} from './traffic.js';
+import {southSolids} from './main-south.js';
 import {onPlatform,platformTriangles,buildPlatforms} from './platforms.js';
 import {options} from './options.js';
 import * as T from './vendor/three.module.js';
@@ -116,7 +117,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
     }
     collider('District planter',matrix(x,y+.225,z,a,1.8,.45,1.2));
   }
-  if(drawMaps)for(const [x0,z0,x1,z1,side,out,h] of [...solids,...grandSolids,...oakSolids,...twelfthSolids]){
+  if(drawMaps)for(const [x0,z0,x1,z1,side,out,h] of [...solids,...grandSolids,...oakSolids,...twelfthSolids,...southSolids]){
     const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz),k=out/2*side;
     collider('Cross block face',matrix((x0+x1)/2-dz/l*k,h/2+.05,(z0+z1)/2+dx/l*k,Math.atan2(-dz,dx),l,h,out));
   }
@@ -154,7 +155,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
     }
   }
   function tree(x,y,z,a){
-    if(nearWest(x,z)||onPlatform(x,z,1.1)){for(let i=0;i<21;i++)rand();return;}
+    if(nearWest(x,z)||onPlatform(x,z,1.1)||x<-202&&x>-212&&z>172&&z<246||x>-193&&x<-190&&z>172&&z<179||x>-196&&x<-188&&z>209&&z<249||x>-190&&x<-112&&z>251.5&&z<257){for(let i=0;i<21;i++)rand();return;} // no trees on the theater side, 325269485833225, or along Three Light in the architect's photo
     // Keep planters off the northbound track and Walnut's southbound lane.
     if(z>20&&z<256){const e=mainNB(z)+2.65,w=walnut(z)-3.35;if(x>mainNB(z)-1.2&&x<e)x=e;if(x>w&&x<walnut(z))x=w;}
     // West of Baltimore, on the office frontage. Skip the planter, tree and their colliders.
@@ -198,7 +199,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
   for(const [x,z,a] of data.parking){
     if(x>-84&&x<-26&&Math.abs(z-163.8-(x+81)*.063)<.6)continue; // no curb parking on the north side here
     // Photos show no curb parking beside the northbound track or on Walnut's west side.
-    if(z>13&&z<246&&(Math.abs(x-mainNB(z))<2.4||onPlatform(x,z,1)||z>24&&x<walnut(z)-1.2&&x>walnut(z)-4.4))continue;
+    if(z>13&&z<246&&(Math.abs(x-mainNB(z))<2.4||onPlatform(x,z,1)||x<-199&&x>-208&&z>170||z>24&&x<walnut(z)-1.2&&x>walnut(z)-4.4))continue;
     const M=matrix(x,0,z,a);
     for(const u of [-3.08,3.08]){
       for(const side of [-1,1]){
@@ -210,7 +211,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
     }
   }
   // Buildings rebuilt in HD with their own ground floors (assets/*_hd.glb) keep their real base, not generic glazing.
-  const HD_GROUND=[[-285,-247.5,106,151.5],[-283,-199,12,104],[-342,-293,10,104],[-182,-127.4,1,6],[-129,-104,20,26],[-115,-110,177.5,212],[-94,-90,181,216],[-124,-111,176,180],[-111.5,-108.8,143.8,152],[-88.5,-15,157,163],[-20,-5,31,163],[-71,-5,27,33],[-21.5,-16.2,182.5,221],[-77,-4,-90,13.4],[20,97,28,66]]; // Hilton President stone ground floor; 1300 Main block and P&L Apartments (block1300_hd.glb, plapts_hd.glb)
+  const HD_GROUND=[[-214,-206.5,172,229],[-189,-185,177,211],[-285,-247.5,106,151.5],[-283,-199,12,104],[-342,-293,10,104],[-182,-127.4,1,6],[-129,-104,20,26],[-115,-110,177.5,212],[-94,-90,181,216],[-124,-111,176,180],[-111.5,-108.8,143.8,152],[-88.5,-15,157,163],[-20,-5,31,163],[-71,-5,27,33],[-21.5,-16.2,182.5,221],[-77,-4,-90,13.4],[20,97,28,66]]; // Hilton President stone ground floor; 1300 Main block and P&L Apartments (block1300_hd.glb, plapts_hd.glb)
   // The raised Chipotle glazing replaces the four display bays facing 14th
   // and the first Walnut bay. Their old entrance canopies would cut the glass.
   const chipotlePatio=scene.getObjectByName('HD Building 195846019 - Chipotle glass');

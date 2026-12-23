@@ -5,7 +5,7 @@ import {stopFaces} from './crossing5.js';
 import {options} from './options.js';
 import {cutParking} from './fourteenth.js';
 import {addMidlandEntrance,addMainstreetEntrance} from './theater-entrances.js';
-import {collectFourteenthStreet,collectYardHouse,collectRotundaGarland,collectMidlandArch,collectWindowFaces,collectMainstreetMasonry,installWindowPhotos} from './photo-windows.js';
+import {collectFourteenthStreet,collectYardHouse,collectRotundaGarland,collectMidlandArch,collectWindowFaces,installWindowPhotos} from './photo-windows.js';
 import {alignBrickFaces} from './facade-uv.js';
 // Static glTF 2.0 reader for this project's indexed GLB with embedded image textures.
 // Grouping by material saves draw calls while preserving source names in collision data.
@@ -20,6 +20,8 @@ import {carveGrand,cutsGrand,clearGrand} from './grand-street.js';
 import {carveOak} from './oak-street.js';
 import {carveTwelfth,inTwelfth} from './twelfth-street.js';
 import {mainNB,mainSB,trackShift} from './traffic.js';
+import {southMain} from './main-south.js';
+import {parkedCars,carSize} from './car-fleet.js';
 import {carveWest,carveWestGeometry} from './west-corners.js';
 
 export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=null}={}) {
@@ -129,6 +131,10 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
       let pos=accessor(part.attributes.POSITION), norm=accessor(part.attributes.NORMAL), idx=accessor(part.indices), uv=accessor(part.attributes.TEXCOORD_0);
       if(hybrid&&['Concrete sidewalks','Roadside curbs','Lane dividers'].includes(node.name)){
         [pos,norm,uv,idx]=cutParking(pos,norm,uv,idx);
+      }
+      if(hybrid&&node.name==='Lane dividers'){ // no lane dashes between the streetcar rails
+        const keep=[];for(let i=0;i<idx.length;i+=3){const t=[idx[i],idx[i+1],idx[i+2]],x=t.reduce((a,v)=>a+pos[3*v],0)/3,z=t.reduce((a,v)=>a+pos[3*v+2],0)/3;if(!(z>-130&&z<250&&(Math.abs(x-mainSB(z))<1.35||Math.abs(x-mainNB(z))<1.35)))keep.push(...t);}
+        idx=new idx.constructor(keep);
       }
       if(hybrid&&cutsGrand(node.name)){
         [pos,norm,uv,idx]=carveGrand(pos,norm,uv,idx,node.name);idx=carveWest(pos,norm,uv,carveTwelfth(pos,norm,uv,carveOak(pos,norm,uv,idx)));
@@ -243,10 +249,6 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
         const packed=new Uint16Array(windows,offset,count*3),pos=new Float32Array(packed.length);
         for(let i=0;i<pos.length;i++)pos[i]=packed[i]*.01+origin[i%3];
         const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.computeVertexNormals();
-        if(renderer && group.name==='1400 Main Street' && (role==='pane'||role==='warm'))
-          collectWindowFaces(photoFaces.mainstreet,g,owner,false);
-        if(renderer && group.name==='1400 Main Street' && role==='body')
-          collectMainstreetMasonry(photoFaces['mainstreet-masonry'],g,owner);
         let surface=kind;
         if(role==='pane')surface=kind==='heritage'?'heritagePane':'pane';
         else if(role==='warm')surface='warmPane';
@@ -296,8 +298,9 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
         if(label==='HD District street details - stop sign')stopFaces(g);
         if(label==='HD Road markings - double yellow canopy'||label==='HD District street details - disc screen sign'||label==='HD District street details - sign pole')clearGrand(g);
         if(label==='HD Road markings - double yellow canopy'){clearGrand(g,inTwelfth);clearGrand(g,(x,z)=>z>14&&z<246&&Math.abs(x-(mainSB(z)+mainNB(z))/2)<5.4);} // main7.js redraws this stretch
-        if(/^HD Streetcar - /.test(label))continue; // platforms.js
-        if(/^HD Streetcar overhead - (wire|insulators)/.test(label)){const p=g.attributes.position;for(let i=0;i<p.count;i++){const z=p.getZ(i);if(p.getX(i)>(mainSB(z)+mainNB(z))/2)p.setX(i,p.getX(i)-trackShift(z));}}
+        if(/^HD Streetcar - /.test(label)||label==='HD 1400 Main Street - roof')continue; // platforms.js; the roof strips hung in the air
+        if(label==='HD Streetcar overhead - poles'||label==='HD Streetcar overhead - arms canopy'){m.color.set(0x1b1e20);m.map=null;m.metalness=.4;m.roughness=.55;clearGrand(g,(x,z)=>z>158&&z<171&&x<-180);} // black in every photo; none stands in the junction
+        if(/^HD Streetcar overhead - (wire|insulators)/.test(label)){const p=g.attributes.position;for(let i=0;i<p.count;i++){const z=p.getZ(i);if(p.getX(i)>(mainSB(z)+mainNB(z))/2)p.setX(i,p.getX(i)-trackShift(z));}if(/insulators/.test(label))clearGrand(g,(x,z)=>z>158&&z<171&&x<-180);}
         const mesh=new T.Mesh(g,m);mesh.name=label;mesh.receiveShadow=true;
         mesh.castShadow=!/interior|soffit|sign|blade|garage/.test(label);
         ((plan[building] || building==='Midland Theatre')?parent(building):scene).add(mesh);meshes.push(mesh);
@@ -330,22 +333,11 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
       }
       // Parked cars: generic models (no makes), one instanced mesh per body part, paint colour per car.
       try{
-        const [cars,spots]=await Promise.all([loadModel(renderer,options.high?'./assets/cars_plus.glb':'./assets/cars_hd.glb'),fetch('./assets/parked-cars.json').then(r=>r.json())]);
-        cars.scene.updateMatrixWorld(true);
-        const byKind=new Map();cars.scene.traverse(o=>{if(!o.isMesh)return;const [kind,part]=o.name.replace(/_/g,' ').replace(/^car /,'').split(' - ');
-          if(!byKind.has(kind))byKind.set(kind,[]);byKind.get(kind).push({o,part});});
-        const M4=new T.Matrix4(),Q4=new T.Quaternion(),Y4=new T.Vector3(0,1,0),S4=new T.Vector3(1,1,1),P4=new T.Vector3(),C4=new T.Color();
-        for(const [kind,list] of byKind){
-          const every=spots.filter(s=>s[3]===kind);
-          for(const [mine,east] of [[every.filter(s=>s[0]<=EAST),0],[every.filter(s=>s[0]>EAST),1]])if(mine.length)for(const {o,part} of list){
-            const g=o.geometry.clone().applyMatrix4(o.matrixWorld),m=o.material;
-            const inst=new T.InstancedMesh(g,m,mine.length);inst.name='Parked cars '+kind+' '+part;inst.castShadow=true;inst.receiveShadow=true;
-            mine.forEach(([x,z,yaw,k,col],i)=>{M4.compose(P4.set(x,.06,z),Q4.setFromAxisAngle(Y4,yaw),S4);inst.setMatrixAt(i,M4);
-              if(part==='paint')inst.setColorAt(i,C4.setRGB(col[0],col[1],col[2],T.SRGBColorSpace));});
-            radial(m,'fixture');scene.add(inst);meshes.push(inst);if(east)eastDetail.push({o:inst,x:70});
-          }
-          for(const [x,z,yaw] of every){                                   // simple collision box per car
-            const c=Math.cos(yaw),s=Math.sin(yaw),hl=kind==='hatchback'?2.12:2.4,hw=.93,h=kind==='suv'?1.75:1.45;
+        const spots=await fetch('./assets/parked-cars.json').then(r=>r.json());
+        meshes.push(...parkedCars(scene,spots));
+        {
+          for(const [x,z,yaw,kind] of spots){                              // simple collision box per car
+            const c=Math.cos(yaw),s=Math.sin(yaw),k=carSize(kind),hl=k.len/2-.06,hw=k.wide/2,h=kind==='pickup'||kind==='cargo'?1.9:k.h-.05;
             const corner=(u,v,y)=>new T.Vector3(x+c*u+s*v,y,z-s*u+c*v);
             const b=[corner(-hl,-hw,.1),corner(hl,-hw,.1),corner(hl,hw,.1),corner(-hl,hw,.1)],t=b.map(p=>p.clone().setY(h));
             for(let i=0;i<4;i++){const j=(i+1)%4;
@@ -419,7 +411,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
       const lamp=await loadModel(renderer,'./assets/lamp_hd.glb');lamp.scene.updateMatrixWorld(true);
       // 2867848696798469 shows the inner pairs hanging from cables. Keep source triangles unchanged.
       const overhead=new Set([1671,1672,1675,1676,1679,1680,1683,1684].map(i=>"Streetlight 989235"+i));
-      const spots=[...lampSpots].filter(([name])=>!overhead.has(name)).map(([,p])=>p);
+      const spots=[...lampSpots].filter(([name])=>!overhead.has(name)).map(([,p])=>p).filter(p=>!southMain(p.x,p.z)); // main-south.js draws its own black lamps there
       // Power & Light district (Baltimore to Grand, 12th to Truman) lamps carry the red district banners.
       const inDistrict=p=>p.x>-300&&p.x<5&&p.z>-110&&p.z<262;
       const yawGrid=-.055,M=new T.Matrix4(),Q=new T.Quaternion(),S=new T.Vector3(1,1,1),P=new T.Vector3(),Y=new T.Vector3(0,1,0);

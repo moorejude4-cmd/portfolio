@@ -150,7 +150,10 @@ export function buildNetwork(){
 }
 
 // ---- Vehicles ----
-export const KINDS={sedan:{len:4.94,wide:1.9,base:2.95},suv:{len:4.9,wide:1.98,base:2.95},hatchback:{len:4.4,wide:1.84,base:2.4},bus:{len:12.3,wide:2.6,base:7.0},tram:{len:23.67,wide:2.65,base:14}};
+// Mix by body style from Missouri registrations: cars 29.6%, utility vehicles 36.4%, pickups 25.4%,
+// vans 6.3% (Alliance for Automotive Innovation, Missouri page). The split inside each group is my estimate.
+const MIX={sedan:.22,hatchback:.076,suv:.22,bigsuv:.144,pickup:.254,van:.043,cargo:.02};
+export const KINDS={sedan:{len:4.90,wide:1.84,base:2.83},hatchback:{len:4.32,wide:1.79,base:2.64},suv:{len:4.62,wide:1.87,base:2.69},bigsuv:{len:5.15,wide:2.02,base:3.05},pickup:{len:5.90,wide:2.03,base:3.69},van:{len:5.17,wide:2.0,base:3.09},cargo:{len:5.98,wide:2.06,base:3.75},bus:{len:12.3,wide:2.6,base:7.0},tram:{len:23.67,wide:2.65,base:14}};
 const PAINT=[[.93,.93,.92,24],[.09,.09,.10,21],[.42,.43,.45,18],[.66,.67,.69,13],[.10,.19,.36,9],[.52,.07,.07,8],[.20,.23,.26,4],[.36,.31,.25,2],[.13,.24,.17,1]];
 // Real service is every 10 to 15 minutes. The game runs one each way about every four.
 const TRAM_GAP=230;
@@ -161,9 +164,9 @@ export function createTraffic({density=1,seed=7,max=110,trams=true}={}){
   const share=(c,e)=>c.kind==='bus'||c.kind==='tram'?(e.turn?0:1):e.turn?(e.turn>0?.17:.13)*(e.to.lane.street==='mcgee'||e.to.lane.street==='14'?.6:1):1;
   const choose=c=>{const n=c.edge.next.filter(e=>c.kind!=='bus'&&c.kind!=='tram'||!e.turn);c.link=n.length?pick(n,e=>share(c,e)+1e-6):null;};
   function spawn(e,tram){
-    const bus=e.lane.bus,kind=tram?'tram':bus?'bus':pick(['sedan','suv','hatchback'],k=>({sedan:.38,suv:.47,hatchback:.15})[k]),k=KINDS[kind],at=k.len/2;
+    const bus=e.lane.bus,kind=tram?'tram':bus?'bus':pick(Object.keys(MIX),k=>MIX[k]),k=KINDS[kind],at=k.len/2;
     const last=[...e.cars.map(c=>c.s-c.k.len/2),...e.next.flatMap(n=>n.cars.map(c=>e.len+c.s-c.k.len/2))].reduce((m,v)=>Math.min(m,v),1e9);if(last<at+k.len/2+7)return false;
-    const c={id:uid++,kind,k,edge:e,prev:null,s:at,v:Math.min(9.5,Math.max(1,(last-k.len)*.5)),a:0,color:pick(PAINT,p=>p[3]).slice(0,3),cruise:tram?9.2:10.4*(.9+.18*rnd()),wait:0,gap:1.7+rnd()*1.1,head:1.15+rnd()*.5,granted:null,turned:0,brake:false,dwell:0,spin:0};
+    const c={id:uid++,kind,k,edge:e,prev:null,s:at,v:Math.min(9.5,Math.max(1,(last-k.len)*.5)),a:0,color:kind==='cargo'?[.93,.93,.92]:pick(PAINT,p=>p[3]).slice(0,3),cruise:tram?9.2:10.4*(.9+.18*rnd()),wait:0,gap:1.7+rnd()*1.1,head:1.15+rnd()*.5,granted:null,turned:0,brake:false,dwell:0,spin:0};
     if(tram){c.stops=PLATFORMS.filter(p=>p.lane===e.lane.id).map(p=>({...p,left:15+rnd()*9})).sort((p,q)=>(p.z-q.z)*(e.lane.dir==='S'?1:-1));c.dir=e.lane.id;}
     choose(c);e.cars.push(c);cars.push(c);return true;
   }

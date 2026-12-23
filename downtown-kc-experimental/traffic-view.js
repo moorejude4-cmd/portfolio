@@ -2,7 +2,8 @@
 // a fixed handful of draws. Vehicle shapes are generic: no makes, plates, route numbers or logos.
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {loadModel} from './asset-loader.js';
+import {carMaterials,parked,NEAR} from './car-fleet.js';
+import {carModel,CAR_KINDS} from './car-models.js';
 import {gridToLocal} from './geo-frame.js';
 import {radial} from './hybrid.js';
 import {look} from './hours.js';
@@ -15,15 +16,6 @@ const ROAD=.062,WHEEL=.34;
 
 function paintAll(g,hex){const c=new T.Color(hex),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([c.r,c.g,c.b],i*3);g.setAttribute('color',new T.BufferAttribute(a,3));return g;}
 const plain=g=>{const o=g.index?g.toNonIndexed():g;for(const k of Object.keys(o.attributes))if(!['position','normal','color'].includes(k))o.deleteAttribute(k);return o;};
-
-// One wheel, axle along Z, outer face at +Z: tire, dark barrel, ten slim spokes, rim lip and hub.
-function alloyWheel(){
-  const list=[],W=.12,tire=new T.LatheGeometry([[.23,-W],[.315,-W],[.34,-W*.72],[.34,W*.72],[.315,W],[.25,W]].map(([r,y])=>new T.Vector2(r,y)),28).rotateX(Math.PI/2);
-  list.push(paintAll(plain(tire),0x17181a),paintAll(plain(new T.CylinderGeometry(.25,.25,.02,24).rotateX(Math.PI/2).translate(0,0,W-.055)),0x1b1d1f));
-  list.push(paintAll(plain(new T.TorusGeometry(.246,.013,6,28).translate(0,0,W-.004)),0xc3c6c9),paintAll(plain(new T.CylinderGeometry(.052,.06,.05,12).rotateX(Math.PI/2).translate(0,0,W-.025)),0xb4b7ba));
-  for(let i=0;i<10;i++){const a=(i/10)*Math.PI*2+(i%2?-.09:.09);list.push(paintAll(plain(new T.BoxGeometry(.2,.026,.03).translate(.142,0,W-.026).rotateZ(a)),0xb9bcbf));}
-  return mergeGeometries(list);
-}
 
 // Low-floor city bus: 12.2 m body, dark glass band, red front and roof over gray, as on 12th in 2024.
 function busParts(){
@@ -54,35 +46,21 @@ function busParts(){
 export async function trafficView(city,world,renderer){
   const sim=createTraffic({density:(options.low?.2:.4)*(options.time==='night'?.65:1),max:options.low?44:92,seed:2026}),signals=buildSignals(city,sim.net.edges.filter(e=>e.kind==='lane'));
   clock.t=0;for(let i=0;i<1500;i++)sim.step(.066);
-  const model=await loadModel(renderer,options.high?'./assets/cars_plus.glb':'./assets/cars_hd.glb');model.scene.updateMatrixWorld(true);
-  const parts={};model.scene.traverse(o=>{if(!o.isMesh)return;const [kind,part]=o.name.replace(/_/g,' ').replace(/^car /,'').split(' - ');(parts[kind]??={})[part]={g:o.geometry.clone().applyMatrix4(o.matrixWorld),m:o.material};});
-  for(const P of Object.values(parts))for(const k of ['paint','glass'])radial(P[k].m,'fixture');
   const CAP=options.low?44:92,meshes={},M=(o,mode='fixture')=>{const m=new T.MeshStandardMaterial(o);radial(m,mode);return m;};
   const inst=(name,g,m,n=CAP)=>{const o=new T.InstancedMesh(g,m,n);o.name=name;o.frustumCulled=false;o.receiveShadow=true;o.count=0;o.instanceMatrix.setUsage(T.DynamicDrawUsage);city.add(o);return o;};
   const mixed=M({color:0xffffff,vertexColors:true,roughness:.52,metalness:.12});
-  const hexOf=m=>m.color?m.color.getHex():0x222222;const wheel=alloyWheel(),lamps={},hull={};
-  for(const kind of ['sedan','suv','hatchback']){
-    const P=parts[kind],axle=(()=>{P.tire.g.computeBoundingBox();return P.tire.g.boundingBox.max.x-WHEEL;})(),rest=[];
-    KINDS[kind].base=axle*2;
-    const side=(()=>P.tire.g.boundingBox.max.z)();
-    for(const part of ['tire','rim','trim','head','tail']){
-      const g=plain(P[part].g),p=g.attributes.position,n=g.attributes.normal,keep=[],norm=[];
-      for(let i=0;i<p.count;i+=3){
-        let on=part!=='head'&&part!=='tail';for(let k=0;k<3&&on;k++)on=Math.hypot(Math.abs(p.getX(i+k))-axle,p.getY(i+k)-WHEEL)<(part==='tire'?WHEEL+.01:.27)&&Math.abs(p.getZ(i+k))>.55;if(on)continue; // alloyWheel() replaces them
-        for(let k=0;k<3;k++){keep.push(p.getX(i+k),p.getY(i+k),p.getZ(i+k));norm.push(n.getX(i+k),n.getY(i+k),n.getZ(i+k));}
-      }
-      if(keep.length){const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(keep,3));q.setAttribute('normal',new T.Float32BufferAttribute(norm,3));rest.push(paintAll(q,hexOf(P[part].m)));}
-    }
-    const box=g=>{g.computeBoundingBox();return g.boundingBox;},t=box(P.tail.g),b=box(P.paint.g);
-    lamps[kind]={front:b.max.x+.035,back:b.min.x-.035,h:kind==='suv'?.86:.70,t:kind==='suv'?.90:.74,z:t.max.z-.2};
-    const c=box(P.glass.g);hull[kind]=[[b.max.x-.1,.62,.88],[b.min.x+.1,.8,.88],[c.max.x-.5,c.max.y,.68],[c.min.x+.35,c.max.y,.68]];
-    KINDS[kind].side=side-.12;
-    meshes[kind]={paint:inst('Parked cars moving '+kind+' paint',P.paint.g,P.paint.m),glass:inst('Parked cars moving '+kind+' glass',P.glass.g,P.glass.m),rest:inst('Moving cars '+kind+' details',mergeGeometries(rest),mixed)};
+  const lamps={},hull={},mats=carMaterials();
+  for(const kind of CAR_KINDS){
+    const near=carModel(kind,true),far=carModel(kind,false),g=near.lamp,k=KINDS[kind];
+    Object.assign(k,{base:near.size.base,side:near.wheel.z,r:near.wheel.r,axle:(near.wheel.front+near.wheel.rear)/2});
+    lamps[kind]={front:g.front+.005,back:g.back-.012,h:g.h,t:g.t,z:g.fz,zb:g.bz,high:g.high};hull[kind]=near.hull;
+    const set=(m,tag)=>({paint:inst(`Parked cars moving ${kind}${tag} paint`,m.paint,mats.paint),glass:inst(`Parked cars moving ${kind}${tag} glass`,m.glass,mats.glass),rest:inst(`Moving cars ${kind}${tag} details`,m.rest,mats.rest)});
+    meshes[kind]=set(near,'');meshes[kind+' far']=set(far,' far');
   }
   const B=busParts();meshes.bus={rest:inst('Moving buses',B.body,mixed,8),glass:inst('Moving bus glass',B.glass,M({color:0xffffff,vertexColors:true,roughness:.14,metalness:.35}),8)};
   lamps.bus={front:6.17,back:-6.13,h:.74,t:1.12,z:.95};hull.bus=[[6.0,3.0,1.2],[-6.0,3.0,1.2]];KINDS.bus.side=1.145;
   const trams=tramFleet(city,4);lamps.tram={};hull.tram=[[11.7,2.2,.7],[-11.7,2.2,.7],[9.6,3.5,1.2],[-9.6,3.5,1.2]];
-  const wheels=inst('Moving wheels',wheel,mixed,CAP*4);
+  const wheels=inst('Moving wheels',mats.wheel,mixed,CAP*4);
   const lampBox=new T.BoxGeometry(.05,.12,.34),glowing=(name,hex,power,n=CAP*4)=>{const o=inst(name,lampBox,M({color:0x181818,emissive:hex,emissiveIntensity:power,roughness:.4}),n);return o;};
   const bright=glowing('Moving brake lights',0xff1c10,2.3+1.2*look.dusk),dim=glowing('Moving tail lights',0xff1c10,.65),amber=glowing('Moving turn signals',0xff9a1a,2.6),white=glowing('Moving headlights',0xfff1dc,look.dusk>.1?3.4:1.5);
   // Soft contact shade under each car, plus a sun shadow drawn as one flat outline per car.
@@ -116,24 +94,24 @@ export async function trafficView(city,world,renderer){
       c.wx=spot.x;c.wz=spot.z;c.d=d;if(d<(c.kind==='tram'?75:45))near.push(c);
       if(d>reach||d>32&&(dx*forward.x+dz*forward.z)<-12)continue;
       q.setFromAxisAngle(Y,yaw);v.set(x,ROAD,z);mat.compose(v,q,one);const rail=c.kind==='tram';if(rail){if(slot<4)trams.place(sim,c,slot++,ROAD+.02);}
-      const set=rail?{}:meshes[c.kind];if(!rail&&set.rest.count>=set.rest.instanceMatrix.count)continue;
+      const close=bus||d<NEAR,set=rail?{}:meshes[close?c.kind:c.kind+' far'];if(!rail&&set.rest.count>=set.rest.instanceMatrix.count)continue;
       for(const o of Object.values(set)){if(o===set.paint)o.setColorAt(o.count,color.setRGB(...c.color,T.SRGBColorSpace));o.setMatrixAt(o.count++,mat);}
       under.setMatrixAt(under.count++,mat.compose(v.set(x,ROAD+.008,z),q,size.set(c.k.len*1.12,1,c.k.wide*1.3)));
-      if(d<130&&!rail){
-        const half=c.k.base/2,front=sim.along(c,half+.5),back=sim.along(c,half-.5),steer=Math.max(-.6,Math.min(.6,(Math.atan2(-(front[1]-back[1]),front[0]-back[0])-yaw+Math.PI*3)%(2*Math.PI)-Math.PI))*1.25,r=bus?.48:WHEEL;
+      if(!rail&&(bus?d<130:close)){
+        const half=c.k.base/2,front=sim.along(c,half+.5),back=sim.along(c,half-.5),steer=Math.max(-.6,Math.min(.6,(Math.atan2(-(front[1]-back[1]),front[0]-back[0])-yaw+Math.PI*3)%(2*Math.PI)-Math.PI))*1.25,r=bus?.48:c.k.r,mid=c.k.axle||0;
         for(const a of [1,-1])for(const s of [1,-1]){
-          v.set(a*half*c.cos+s*c.k.side*c.sin+x,ROAD+r,-a*half*c.sin+s*c.k.side*c.cos+z);
+          v.set((mid+a*half)*c.cos+s*c.k.side*c.sin+x,ROAD+r,-(mid+a*half)*c.sin+s*c.k.side*c.cos+z);
           q2.setFromAxisAngle(Y,yaw+(a>0?steer:0)+(s<0?Math.PI:0));q2.multiply(new T.Quaternion().setFromAxisAngle(Z,-c.spin*WHEEL/r*s));
           wheels.setMatrixAt(wheels.count++,mat.compose(v,q2,size.set(r/WHEEL,r/WHEEL,bus?1.3:1)));
         }
       }
       const e=c.edge,link=e.kind==='link'?e:e.len-c.s<34?c.link:null,turn=link?.turn||0;
       if(!rail)for(const s of [1,-1]){
-        const side=turn&&s===turn;if(side&&blink){lamp(amber,c,L.back,L.t,s*L.z);lamp(amber,c,L.front,L.h-.02,s*(L.z+.02),.9);}
-        else if(c.brake)lamp(bright,c,L.back,L.t,s*L.z);else if(look.dusk>.1)lamp(dim,c,L.back,L.t,s*L.z);
+        const side=turn&&s===turn;if(side&&blink){lamp(amber,c,L.back,L.t,s*(L.zb||L.z));lamp(amber,c,L.front,L.h-.02,s*(L.z+.02),.9);}
+        else if(c.brake)lamp(bright,c,L.back,L.t,s*(L.zb||L.z));else if(look.dusk>.1)lamp(dim,c,L.back,L.t,s*(L.zb||L.z));
         if(!(side&&blink)&&(look.dusk>.1||c.id%5<2))lamp(white,c,L.front,L.h,s*L.z,.95);
       }
-      if(c.brake&&!bus&&!rail)lamp(bright,c,c.kind==='sedan'?-1.55:L.back+.12,c.kind==='sedan'?1.12:c.kind==='suv'?1.62:1.36,0,.7);
+      if(c.brake&&!bus&&!rail)lamp(bright,c,L.high[0],L.high[1],0,.7);
       if(beams&&d<140){const l=11,o=c.k.len/2+l/2-.6;beams.setMatrixAt(beams.count++,mat.compose(v.set(x+c.cos*o,ROAD+.012,z-c.sin*o),q,size.set(l,1,6.4)));}
       if(strength){
         const w=lit(x,z);c.sunny??=w??1;c.sunny+=((w??c.sunny)-c.sunny)*.12;
@@ -158,6 +136,6 @@ export async function trafficView(city,world,renderer){
   return {sim,near,update(dt,camera,player){
     seat.set(player.x,0,player.z).applyMatrix4(toLocal);sim.setPlayer(player.y<1.2?[seat.x,seat.z]:null);
     for(let left=Math.min(dt,.25);left>1e-4;){const h=Math.min(left,.034);sim.step(h);clock.t=sim.time;left-=h;}
-    signals();draw(camera);keepClear(player);
+    signals();draw(camera);parked.update?.(camera);keepClear(player);
   }};
 }

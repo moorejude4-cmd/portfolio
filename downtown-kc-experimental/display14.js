@@ -23,7 +23,12 @@ export async function displays(city,shapes,renderer){
       rooms[id]=new T.MeshStandardMaterial({color:0x292629,map:tex,roughness:1,
         emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.43+look.dusk*.26});
     })]);
-    letters.scene.traverse(o=>{if(o.isMesh){o.material=ink;o.receiveShadow=true;}});
+    letters.scene.updateMatrixWorld(true);letters.scene.traverse(o=>{if(o.isMesh){
+      // main-south.js letters the corner building itself.
+      const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(),p=g.attributes.position,v=new T.Vector3(),keep=[];
+      for(let i=0;i<p.count;i+=3){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);if(!(v.x<-170&&v.x>-190))keep.push(i,i+1,i+2);}
+      if(keep.length<p.count){g.setIndex(keep);o.geometry=g;}
+      o.material=ink;o.receiveShadow=true;}});
     radial(ink,'fixture');city.add(letters.scene);
   }catch(e){console.warn('14th display assets unavailable',e);return ()=>false;}
   return (row,at)=>{

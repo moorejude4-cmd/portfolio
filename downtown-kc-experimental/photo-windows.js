@@ -118,8 +118,7 @@ export function collectYardHouse(batch,owner) {
 export function collectFourteenthStreet(batches,building,owner) {
   const walls=building==='Building 14367343'
     ? [['14th-north',[-186.04,151.88],[-159.37,153.50],5.10,9.45,6]]
-    : [['14th-main-glass',[-171.65,175.39],[-185.49,176.81],5.10,9.45,4],
-       ['14th-walnut',[-111.89,178.32],[-123.07,177.65],.55,3.88,3]];
+    : [['14th-walnut',[-111.89,178.32],[-123.07,177.65],.55,3.88,3]];
   for(const [name,left,right,bottom,top,repeats] of walls) {
     const batch=batches[name];
     batch.owner=owner;

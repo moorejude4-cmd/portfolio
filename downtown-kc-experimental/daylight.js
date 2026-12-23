@@ -100,12 +100,8 @@ function board(kind){
     g.textAlign='center';g.textBaseline='middle';g.fillStyle=color;g.fillText(s,x,y);
   }
   if(kind==='led'){
-    for(let i=0;i<4;i++){
-      const x=512+i*1024;
-      type(i%2?'Saturday Night':'Friday Night',x,105,105);
-      type('NOW SHOWING      7:15     •     9:30',x,207,36,'#ed735a');
-      g.fillStyle='#ddce98';g.fillRect(x-507,28,5,150);
-    }
+    // The theater closed in March 2026 and has no tenant, so the screen carries no showtimes.
+    const b=g.createLinearGradient(0,0,0,h);b.addColorStop(0,'#1d2329');b.addColorStop(.5,'#262e35');b.addColorStop(1,'#171b20');g.fillStyle=b;g.fillRect(0,0,w,h);
     g.fillStyle='#120e1166';for(let i=0;i<w;i+=5)g.fillRect(i,0,1,h);
     for(let i=0;i<h;i+=5)g.fillRect(0,i,w,1);
   }else if(kind==='title'){

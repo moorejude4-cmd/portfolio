@@ -32,7 +32,11 @@ export function tracks(city,tram){
   mark([[-184.96,-30],[-185.63,-15],[-186.05,-4],[-186.38,1.69]]);
   mark([[-194.24,33],[-195.21,50],[-196.08,65]]);
   // Double yellow left of the southbound track. 2206559206146790, 160341316031058.
-  const gold=[];for(const [a,b] of [[20,109],[121.5,150.8],[172.6,243.4]])for(const o of [1.83,2.09])for(let z=a;z<b;z+=4){const e=Math.min(b,z+4);quad([mainSB(z)+o,z],[mainSB(e)+o,e],-.052,.052,.0725,gold);}
+  const gold=[];const run=(f,a,b)=>{for(let z=a;z<b;z+=4){const e=Math.min(b,z+4);quad([f(z),z],[f(e),e],-.052,.052,.0725,gold);}};
+  for(const [a,b] of [[20,109],[121.5,150.8],[172.6,187]])for(const o of [1.83,2.09])run(z=>mainSB(z)+o,a,b);
+  // South of 14th the center line swaps sides behind three posts, with a left turn lane at each end.
+  // 325269485833225, 470261554065664, 195069639119214 and 302396531329507.
+  run(z=>mainSB(z)+1.83,187,243.4);run(z=>mainSB(z)+2.09,221,243.4);for(const o of [-1.75,-2.01])run(z=>mainNB(z)+o,201.5,243.4);
   mark([[-198.1,100],[-199.1,117],[-200.4,141]]);
   function arrow(x,z,sign,turn=1){
     const p=(u,v)=>[x+sign*(turn*u-.059*v),z+sign*(v+.059*turn*u)];
@@ -52,14 +56,16 @@ export function tracks(city,tram){
   quad([-195.28,1.1],[-189.3,1.46],-.16,.16,.073,stripe);
   // 160341316031058 and 195249649093059.
   mark([[-198.65,111],[-198.9,115.9],[-199.2,121]]);
-  mark([[-204.42,206],[-205.3,222],[-206.77,246]]);
-  arrow(-203.78,232,1,-1);
+  const mid=z=>(mainSB(z)+mainNB(z))/2;
+  mark([[-205.75,229],[-206.77,246]]);mark([[-202.5,174],[-203.2,193]]);
+  for(let z=173;z<186;z+=4.6)mark([[mainNB(z)-1.75,z],[mainNB(z+2.6)-1.75,z+2.6]]);
+  arrow(mid(180)+.3,180,-1,-1);arrow(mid(211)-.3,211,1,-1);arrow(mid(236)-.3,236,1,-1);
   quad([-210.1,245.45],[-201.55,245.95],-.16,.16,.073,stripe);
   for(const [data,name,color,metalness,roughness,emissive] of [
     [beds,'Flangeways',0x191918,.12,.82,0],[steel,'Steel rail heads',0xc2c4c1,.77,.19,0x484842],
     [shine,'Polished running edges',0xf3eee5,.54,.13,0x99978b],[stripe,'Main lane lines and turns',0xf9f7ea,0,.86,0],[gold,'Main center line',0xe6b93a,0,.8,0]]){
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(data,3));g.computeVertexNormals();
-    const m=new T.MeshStandardMaterial({color,roughness,metalness,emissive,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-.18,polygonOffsetUnits:-1});
+    const m=new T.MeshStandardMaterial({color,roughness,metalness,emissive,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1.4,polygonOffsetUnits:-2});
     if(data===stripe||data===gold)m.userData.paint=true;
     radial(m,'surface');const o=new T.Mesh(g,m);o.name=name;o.receiveShadow=true;city.add(o);
   }
@@ -87,7 +93,7 @@ export function brickWalk(city){
 
 // Main midblock crossing. Slim reflective posts, instanced by material.
 export function refuge(city){
-  const places=[99,102,105,108,111,116.4,119.4,122.4].map(z=>[-192.63-.057*(z-78),z]);
+  const places=[99,102,105,108,111,116.4,119.4,122.4].map(z=>[-192.63-.057*(z-78),z]).concat([[mainSB(188)+2.05,188],[(mainSB(194.5)+mainNB(194.5))/2,194.5],[mainNB(201)-1.95,201]]);
   for(const [r,h,y,color] of [[.145,.055,.102,0xe8a32e],[.044,.99,.60,0xffba24],[.046,.12,.93,0xfff9d8]]){
     const mat=new T.MeshStandardMaterial({color});radial(mat,'fixture');
     const o=new T.InstancedMesh(new T.CylinderGeometry(r,r,h,8),mat,places.length);

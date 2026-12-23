@@ -14,6 +14,12 @@ export function localLights(scene,city){
      coords.push({p,power:94,color:0xffdfb4});
    }
  }
+ // The black lamps on Oak, 12th and south Main: use the walk lamp on each pole.
+ city.traverse(o=>{
+   if(!o.isInstancedMesh||!/ lamps.* lens$/.test(o.name))return;
+   o.updateWorldMatrix(true,false);const m=new T.Matrix4();
+   for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);const p=new T.Vector3().applyMatrix4(m);if(p.y<6.2)coords.push({p:p.applyMatrix4(o.matrixWorld),power:94,color:0xffdfb4});}
+ });
  for(const [x,z,h] of [[-97,-136,4],[-108,62,3.9],[-99,-77,3.4],[-78,51,3.2],[-68,68,3.2],[41,-13,4],[59,-14,4],[50,-24,4]]){
     coords.push({p:new T.Vector3(x,h,z),power:55,color:0xffc084});
  }

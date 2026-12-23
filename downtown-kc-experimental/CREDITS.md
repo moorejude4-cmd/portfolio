@@ -518,3 +518,11 @@ No new photos. Signal masts, lane directions and vehicles follow frames already 
 ## Phase 24 • The streetcar
 
 No new photos are included. The stops follow Mapillary frames already credited above, listed in PHASE_24.md. The vehicle is drawn in code. Its shape and colors were checked by eye against KC_Streetcar_(26813012241).jpg on Wikimedia Commons, which is not included or copied.
+
+## Phase 25 • Main, 14th to Truman
+
+No new photos are included. The two buildings follow Mapillary frames already credited above, listed in PHASE_25.md. All surfaces and lettering are drawn in code.
+
+## Phase 26 • Three Light, theater, vehicles
+
+No new photos are included. The Three Light base and the theater's taller block were checked by eye against the architect's project photo at hcmdesign.com, which is not included or copied. Vehicles are generic shapes drawn in code.

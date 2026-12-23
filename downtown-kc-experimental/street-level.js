@@ -13,7 +13,7 @@ const box=new T.BoxGeometry(),tube=new T.CylinderGeometry(.5,.5,1,8);
 const face=new T.PlaneGeometry();
 const frame=new T.Object3D();
 // These storefronts and their signs are modelled in crossblocks.js.
-const facades19=new Set(['Blue Sushi Sake Grill','KC Hooley House','Rally House','County Road Ice House','Johnny\'s Tavern','Pizza Bar','McFadden\'s Sports Saloon','KC Live!','Shark Bar','No Other Pub','PBR Big Sky','Howl at the Moon','Power Life Yoga Barre Fitness']);
+const facades19=new Set(['Blue Sushi Sake Grill','KC Hooley House','Rally House','County Road Ice House','Johnny\'s Tavern','Pizza Bar','McFadden\'s Sports Saloon','KC Live!','Shark Bar','No Other Pub','PBR Big Sky','Howl at the Moon','Power Life Yoga Barre Fitness','BRGR Kitchen + Bar','Chase Bank']);
 function standard(color,metalness=0,roughness=.75){
   return new T.MeshStandardMaterial({color,metalness,roughness});
 }

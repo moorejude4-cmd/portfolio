@@ -16,7 +16,6 @@ Chase Bank | OSM node/12073660386 (Chase) | 1467 Main Street | 39.096666, -94.58
 Chipotle | OSM node/2476115344 (Chipotle) | 1370 Walnut Street | 39.097362, -94.582452 | Building 195846019 facing Walnut Street
 Cosentino's Market Downtown | OSM node/2915807116 (Cosentino's Downtown Market) | 10 East 13th Street | 39.098709, -94.583068 | Building 193222145 facing East 13th Street
 Guy Fieri's Dive & Taco Joint | OSM node/4176772189 (Guy Fieri's Dive & Taco Joint) | 1333 Walnut Street | 39.097928, -94.581912 | Building 186583444 facing Walnut Street
-Howl at the Moon | OSM node/2474765250 (Howl at the Moon) | 1334 Grand Boulevard | 39.098204, -94.581346 | Building 186583444 facing Grand Boulevard
 Insomnia Cookies | OSM node/4672459377 (Insomnia Cookies) | 54 East 14th Street | 39.097396, -94.582799 | Building 14367343 facing East 14th Street
 Johnny's Tavern | OSM node/4176795814 (Johnny's Tavern) | 1310 Grand Boulevard | 39.098259, -94.581346 | Building 186583444 facing Grand Boulevard
 KC Hooley House | OSM node/2291592092 (KC Hooley House) | 170 East 14th Street | 39.097387, -94.581391 | Building 1084359213 facing East 14th Street
@@ -40,7 +39,6 @@ Shark Bar | OSM node/2291592093 (Shark Bar) | address untagged | 39.097879, -94.
 
 Outside district
 1587 Prime | OSM node/13250830565 (1587 Prime) | 1500 Baltimore Avenue | 39.095734, -94.584915 | Loews Kansas City Hotel facing Baltimore Avenue
-Anton's | OSM node/2902283759 (Anton's) | 1610 Main Street | 39.094126, -94.583692 | 1610 Main Street facing Main Street
 From the Earth Dispensary | OSM node/12399039337 (From the Earth Dispensary) | 1222 McGee Street | 39.099022, -94.580047 | From The Earth Dispensary - 1222 McGee facing McGee Street
 Hilti | OSM node/12379437814 (Hilti) | 1510 Walnut Street | 39.095241, -94.582533 | 1510 Walnut Street facing Walnut Street
 Homeslice Pizza & Pints | OSM node/4931240856 (Homeslice Pizza & Pints) | 1501 Grand Boulevard | 39.095585, -94.580933 | 1501 Grand Boulevard facing Grand Boulevard
@@ -94,3 +92,14 @@ shelter: 4 (OSM)
 sign: 19 (OSM)
 signal: 16 (OSM)
 Tram alignments: 6 clipped polylines. Intersection and signal pole positions are shifted to modeled curbs. Streetcar shelters use mapped platform locations.
+
+
+Added in Phase 26 (names and street numbers from the district directory and news, December 2026):
+Paris Baguette | 1360 Main Street
+The Residence | 1380 Main Street (listed as coming soon)
+CardVault by Tom Brady | 1310 Main Street
+Modern Market | 1347 Main Street
+Palm Tree Club KC | 14 East 14th Street
+Made in KC and Rainy Day Books | 161 East 14th Street
+
+Removed in Phase 26 (closed): Howl at the Moon, 1334 Grand; Anton's, 1610 Main.

@@ -18,7 +18,6 @@ export function screenPieces(name,geom){
   geom.computeBoundingBox();const {min,max}=geom.boundingBox;
   const result=[screen(name,[min.x,min.z+.14],[max.x,max.z-.14],min.y,max.y,false,true)];
   if(name.endsWith(' 1')){
-    result.push(screen('Three Light - garage screen west',[-187.54,210.30],[-189.90,246.30],5,21,true,false));
     result.push(screen('Three Light - garage screen east',[-114.45,213.75],[-116.46,251.0],5,21,false,false));
   }
   return result;
