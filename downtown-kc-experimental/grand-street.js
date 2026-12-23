@@ -13,14 +13,16 @@ export const GAPS_W=[[-47.6,-38],[-16.2,-6.4],[14.6,26.9],[167.6,177.4],[225.4,2
 const inside=(x,z,m=0)=>z>Z0&&z<Z1&&x>curbW(z)-BAND-m&&x<curbE(z)+BAND+m;
 
 // Subtract the corridor from an indexed mesh. arrays: [[values,stride]], first one holds x and z.
-function subtract(arrays,ix,iz,idx){
+const GRAND=[];for(let k=1;k<KNOTS.length;k++)GRAND.push([KNOTS[k-1],KNOTS[k],WEST[k-1]-BAND,WEST[k]-BAND,EAST[k-1]+BAND,EAST[k]+BAND]);
+const subtract=(arrays,ix,iz,idx)=>subtractCells(arrays,ix,iz,idx,GRAND,[-19,27]);
+// Cells are [z0,z1,west at z0,west at z1,east at z0,east at z1]. Span is a quick x reject.
+export function subtractCells(arrays,ix,iz,idx,cells,span){
   const P=arrays[0][0],s0=arrays[0][1],out=[];
   const put=(i,j,t)=>{const n=P.length/s0;for(const [a,s] of arrays)for(let k=0;k<s;k++)a.push(a[i*s+k]*(1-t)+a[j*s+k]*t);return n;};
-  const cells=[];for(let k=1;k<KNOTS.length;k++)cells.push([KNOTS[k-1],KNOTS[k],WEST[k-1]-BAND,WEST[k]-BAND,EAST[k-1]+BAND,EAST[k]+BAND]);
   for(let j=0;j<idx.length;j+=3){
     let polys=[[idx[j],idx[j+1],idx[j+2]]];
     const xs=polys[0].map(i=>P[i*s0+ix]),zs=polys[0].map(i=>P[i*s0+iz]);
-    if(Math.max(...zs)>Z0&&Math.min(...zs)<Z1&&Math.max(...xs)>-19&&Math.min(...xs)<27)for(const [a,b,wa,wb,ea,eb] of cells){
+    if(Math.max(...zs)>cells[0][0]&&Math.min(...zs)<cells.at(-1)[1]&&Math.max(...xs)>span[0]&&Math.min(...xs)<span[1])for(const [a,b,wa,wb,ea,eb] of cells){
       const mw=(wb-wa)/(b-a),me=(eb-ea)/(b-a);
       polys=polys.flatMap(poly=>{
         const kept=[];

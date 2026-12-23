@@ -13,10 +13,11 @@ import * as T from './vendor/three.module.js';
 
 import {screenPieces} from './garage-screens.js';
 import {finishes,mapMeters} from './finishes.js';
-import {radial} from './hybrid.js';
+import {radial,EAST,eastDetail} from './hybrid.js';
 import {gridToLocal} from './geo-frame.js';
 import {installDistrict} from './district.js';
 import {carveGrand,cutsGrand,clearGrand} from './grand-street.js';
+import {carveOak} from './oak-street.js';
 
 export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=null}={}) {
   const photoFaces = {'14th-north':{vertices:[],uv:[]},'14th-main-glass':{vertices:[],uv:[]},'14th-walnut':{vertices:[],uv:[]},'yard-house':{vertices:[],uv:[]},mainstreet:{vertices:[],uv:[]},midland:{vertices:[],uv:[]},'mainstreet-masonry':{vertices:[],uv:[]},'midland-arch':{vertices:[],uv:[]},'mainstreet-garland':{vertices:[],uv:[]},
@@ -126,7 +127,9 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
       if(hybrid&&['Concrete sidewalks','Roadside curbs','Lane dividers'].includes(node.name)){
         [pos,norm,uv,idx]=cutParking(pos,norm,uv,idx);
       }
-      if(hybrid&&cutsGrand(node.name))[pos,norm,uv,idx]=carveGrand(pos,norm,uv,idx,node.name);
+      if(hybrid&&cutsGrand(node.name)){
+        [pos,norm,uv,idx]=carveGrand(pos,norm,uv,idx,node.name);idx=carveOak(pos,norm,uv,idx);
+      }
       if(lampNode){
         // Ornamental lamp model replaces the plain pole visually; the original triangles stay for collision.
         let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,y0=1e9;
@@ -326,15 +329,15 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
           if(!byKind.has(kind))byKind.set(kind,[]);byKind.get(kind).push({o,part});});
         const M4=new T.Matrix4(),Q4=new T.Quaternion(),Y4=new T.Vector3(0,1,0),S4=new T.Vector3(1,1,1),P4=new T.Vector3(),C4=new T.Color();
         for(const [kind,list] of byKind){
-          const mine=spots.filter(s=>s[3]===kind);if(!mine.length)continue;
-          for(const {o,part} of list){
+          const every=spots.filter(s=>s[3]===kind);
+          for(const [mine,east] of [[every.filter(s=>s[0]<=EAST+100),0],[every.filter(s=>s[0]>EAST+100),1]])if(mine.length)for(const {o,part} of list){
             const g=o.geometry.clone().applyMatrix4(o.matrixWorld),m=o.material;
             const inst=new T.InstancedMesh(g,m,mine.length);inst.name='Parked cars '+kind+' '+part;inst.castShadow=true;inst.receiveShadow=true;
             mine.forEach(([x,z,yaw,k,col],i)=>{M4.compose(P4.set(x,.06,z),Q4.setFromAxisAngle(Y4,yaw),S4);inst.setMatrixAt(i,M4);
               if(part==='paint')inst.setColorAt(i,C4.setRGB(col[0],col[1],col[2],T.SRGBColorSpace));});
-            radial(m,'fixture');scene.add(inst);meshes.push(inst);
+            radial(m,'fixture');scene.add(inst);meshes.push(inst);if(east)eastDetail.push({o:inst,x:70});
           }
-          for(const [x,z,yaw] of mine){                                   // simple collision box per car
+          for(const [x,z,yaw] of every){                                   // simple collision box per car
             const c=Math.cos(yaw),s=Math.sin(yaw),hl=kind==='hatchback'?2.12:2.4,hw=.93,h=kind==='suv'?1.75:1.45;
             const corner=(u,v,y)=>new T.Vector3(x+c*u+s*v,y,z-s*u+c*v);
             const b=[corner(-hl,-hw,.1),corner(hl,-hw,.1),corner(hl,hw,.1),corner(-hl,hw,.1)],t=b.map(p=>p.clone().setY(h));

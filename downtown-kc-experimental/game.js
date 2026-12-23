@@ -10,6 +10,7 @@ import {shadows} from './shadows.js';
 import {streetLevel} from './street-level.js';
 import {streetSpawn} from './street-spawn.js';
 import * as T from './vendor/three.module.js';
+import {updateEast} from './hybrid.js';
 import {alignCity} from './geo-frame.js';
 import {loadWorld} from './world.js';
 import {CollisionWorld,Player} from './controller.js';
@@ -180,7 +181,7 @@ async function main(){
     updateShadows?.(now*.001,active&&(!!f||!!r||!player.grounded));
     audio.update(camera,player,Math.hypot(player.x-oldX,player.z-oldZ),wet.value,active&&!panel.open);
     if(!economy||stickId!==null||lookId!==null||keys.size)adapt?.(elapsed);
-    updateStreetLevel(player,sun.intensity,dt);updateTiles?.(now,elapsed,player);drawMap();try{if(pipeline)pipeline.render(elapsed);else renderer.render(scene,camera);}catch(e){if(gpu){console.error(e);return retryGL(e);}throw e;}
+    updateEast(player);updateStreetLevel(player,sun.intensity,dt);updateTiles?.(now,elapsed,player);drawMap();try{if(pipeline)pipeline.render(elapsed);else renderer.render(scene,camera);}catch(e){if(gpu){console.error(e);return retryGL(e);}throw e;}
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

@@ -4,6 +4,8 @@ import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {districtMaterials,seeded} from './district-materials.js';
 import {gardenKit,petals,solids} from './crossblocks.js';
 import {gradeGrand} from './grand-street.js';
+import {gradeOak} from './oak-street.js';
+import {oakSolids} from './oak.js';
 import {grandSolids} from './grand.js';
 
 const up=new T.Vector3(0,1,0),unit=new T.Vector3(1,1,1);
@@ -44,6 +46,7 @@ function geometry(pos,index,uv){
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();return g;
 }
 export function installDistrict(scene,data,triangles,drawMaps){
+  if(!data.grand)gradeOak(data);
   gradeGrand(data);
   const m=districtMaterials(drawMaps),rand=seeded(1492),batches=new Map(),meshes=[];
   const box=new T.BoxGeometry(),shrub=mergeGeometries(Array.from({length:6},(_,i)=>new T.PlaneGeometry(1.96,2.34).rotateX(-.6+.22*i).rotateY(i*2.40))),[wood,leaves]=ginkgo();
@@ -83,6 +86,12 @@ export function installDistrict(scene,data,triangles,drawMaps){
   ]);
   const bareBaltimore=(x,z)=>z>12&&z<148&&Math.abs(x+284.87+.054*z)<6;
   function planter(x,y,z,a){
+    if(x>180){ // Oak has low concrete tree wells with shrubs
+      const c=Math.cos(a),s=Math.sin(a);for(const [u,v,w,d] of [[0,.62,2.6,.14],[0,-.62,2.6,.14],[1.23,0,.14,1.1],[-1.23,0,.14,1.1]])boxAt('Tree wells',m.curb,x+u*c+v*s,y+.09,z-u*s+v*c,w,.2,d,a);
+      boxAt('Planter soil',m.soil,x,y+.05,z,2.35,.12,1.1,a);
+      for(const u of [-.75,.7]){const q=new T.Vector3(u,.22,0).applyMatrix4(matrix(x,y,z,a));instance('Shrubs',shrub,m.shrub,matrix(q.x,q.y,q.z,rand()*6.28,.42,.26+rand()*.12,.38),new T.Color(.8,.85,.75));}
+      return;
+    }
     if(bareBaltimore(x,z)){
       // Four shrubs with four seeded draws each. Preserve all later placements.
       for(let i=0;i<16;i++)rand();
@@ -97,7 +106,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
     }
     collider('District planter',matrix(x,y+.225,z,a,1.8,.45,1.2));
   }
-  if(drawMaps)for(const [x0,z0,x1,z1,side,out,h] of [...solids,...grandSolids]){
+  if(drawMaps)for(const [x0,z0,x1,z1,side,out,h] of [...solids,...grandSolids,...oakSolids]){
     const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz),k=out/2*side;
     collider('Cross block face',matrix((x0+x1)/2-dz/l*k,h/2+.05,(z0+z1)/2+dx/l*k,Math.atan2(-dz,dx),l,h,out));
   }
@@ -139,7 +148,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
     if(x< -303 && x> -352 && z>157 && z<192){for(let i=0;i<21;i++)rand();return;}
     // Open patio frontage without trees on the north side, 186668873321441.
     if(x>-66 && x<-20 && z>160 && z<167.5){for(let i=0;i<21;i++)rand();return;}
-    planter(x,y,z,a);const s=(.85+rand()*.30)*(x>-21&&x<20&&z>30?.8:1),M=matrix(x,bareBaltimore(x,z)?y:y+.35,z,rand()*Math.PI*2,s);
+    planter(x,y,z,a);const s=(.85+rand()*.30)*(x>-21&&x<20&&z>30||x>180?.8:1),M=matrix(x,bareBaltimore(x,z)?y:y+.35,z,rand()*Math.PI*2,s);
     // Broader, more varied crowns in the 14th Street photo (lvl5 246861377196014).
     const avenue=x>-183&&x<-18&&Math.abs(z-164.45-(x+139.6)*.055)<7;
     if(avenue&&(x<-114||x>-89)&&drawMaps)garden(x,y,z,a);

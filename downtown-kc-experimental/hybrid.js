@@ -1,5 +1,8 @@
 import * as T from './vendor/three.module.js';
 export const playerXZ={value:new T.Vector2()}, live={value:0};
+// Small Oak St detail (lamps, fences, cars) is skipped while the player is west of `x`.
+// EAST is in street-grid metres. `x` is in world metres, 100 more than the grid.
+export const eastDetail=[],EAST=112;
 const installed=new WeakSet();
 export function radial(material,mode){
   if(installed.has(material))return;
@@ -18,6 +21,8 @@ export function radial(material,mode){
   };
   material.needsUpdate=true;
 }
+// Runs every frame from game.js, with or without live imagery.
+export function updateEast(player){for(const e of eastDetail)e.o.visible=player.x>e.x;}
 export function updateHybrid(localCity,player,streaming){
   playerXZ.value.set(player.x,player.z);live.value=Number(streaming);
   if(!streaming)return;
