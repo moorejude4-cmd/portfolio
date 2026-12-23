@@ -1,4 +1,5 @@
 import {walnut} from './walnut.js';
+import {crossBlocks} from './crossblocks.js';
 import {details15} from './details15.js';
 import {relief,extraSkins,runoff} from "./daylight.js";
 // Main Street upper-window studies. Source photos, crop coordinates and authors
@@ -174,6 +175,9 @@ export async function installWindowPhotos(renderer, batches) {
         if(oldSign) oldSign.visible=false;
       }
     }
-    if(batches['bal-13-arches'])details15(batches['bal-13-arches'].owner,...await Promise.all(['signs15','brick-16','relief-16'].map(id=>loader.loadAsync('./assets/'+id+'.ktx2'))));
+    if(batches['bal-13-arches']){
+      const owner=batches['bal-13-arches'].owner,maps=await Promise.all(['signs15','brick-16','relief-16'].map(id=>loader.loadAsync('./assets/'+id+'.ktx2')));
+      details15(owner,...maps);crossBlocks(owner,maps[1],maps[2]);
+    }
   } finally { loader.dispose(); }
 }

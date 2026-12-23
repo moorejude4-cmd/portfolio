@@ -2,6 +2,7 @@ import {options} from './options.js';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {districtMaterials,seeded} from './district-materials.js';
+import {gardenKit,petals,solids} from './crossblocks.js';
 
 const up=new T.Vector3(0,1,0),unit=new T.Vector3(1,1,1);
 function matrix(x,y,z,yaw=0,sx=1,sy=sx,sz=sx){
@@ -93,13 +94,42 @@ export function installDistrict(scene,data,triangles,drawMaps){
     }
     collider('District planter',matrix(x,y+.225,z,a,1.8,.45,1.2));
   }
+  if(drawMaps)for(const [x0,z0,x1,z1,side,out,h] of solids){
+    const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz),k=out/2*side;
+    collider('Cross block face',matrix((x0+x1)/2-dz/l*k,h/2+.05,(z0+z1)/2+dx/l*k,Math.atan2(-dz,dx),l,h,out));
+  }
   const edgeCluster=shrub.clone();
+  // 14th, Main to Walnut. Longer planters close the gaps between trees, with
+  // elephant ears and trailing flowers. lvl5 160914405983535, 1061377184270500.
+  const bed=seeded(18014);
+  function garden(x,y,z,a){
+    const kit=gardenKit(),north=z<164.45+(x+139.6)*.055,ux=Math.cos(a),uz=-Math.sin(a);
+    for(const t of [0,2.72,5.44]){
+      const X=x+ux*t,Z=z+uz*t;if(X>-115)continue;
+      if(t){
+        const M=matrix(X,y,Z,a,1.3,1.12,1);
+        instance('Perforated aluminum planters',tub,m.bronze,M);
+        boxAt('Planter soil',m.soil,X,y+.36,Z,2.26,.13,1.135,a);
+        collider('District planter',matrix(X,y+.25,Z,a,2.34,.5,1.2));
+      }
+      const w=t?1.05:.8,top=y+(t?.42:.36);
+      const place=(key,g,mat,u,v,h,s,c)=>instance(key,g,mat,matrix(X+ux*u-uz*v,top+h,Z+uz*u+ux*v,bed()*6.28,s),new T.Color(c),true);
+      const street=north?1:-1;
+      for(let k=0;k<(options.low?3:8);k++){
+        const u=(k/(options.low?2:7)-.5)*2*w+(bed()-.5)*.14,c=petals[(bed()*petals.length)|0];
+        place('Trailing flowers',kit.tuft,kit.bloomMat,u,street*(.42+bed()*.14),-.02-bed()*.1,.74+bed()*.36,c);
+      }
+      for(let k=0;k<(options.low?0:4);k++)place('Trailing flowers',kit.tuft,kit.bloomMat,(bed()-.5)*2*w,-street*(.2+bed()*.3),.02,.8+bed()*.3,[0x7fa04c,0x93ad5a,0xffffff][(bed()*3)|0]);
+      if(t&&!options.low)for(let k=0;k<3;k++)place('Elephant ears',kit.ear,kit.earMat,(k-1)*.72+(bed()-.5)*.3,-street*(.08+bed()*.2),-.12,.72+bed()*.62,[0xffffff,0xe6f0d8,0xf6f3d2][(bed()*3)|0]);
+    }
+  }
   function tree(x,y,z,a){
     // West of Baltimore, on the office frontage. Skip the planter, tree and their colliders.
     if(x< -303 && x> -352 && z>157 && z<192){for(let i=0;i<21;i++)rand();return;}
     planter(x,y,z,a);const s=.85+rand()*.30,M=matrix(x,bareBaltimore(x,z)?y:y+.35,z,rand()*Math.PI*2,s);
     // Broader, more varied crowns in the 14th Street photo (lvl5 246861377196014).
     const avenue=x>-183&&x<-18&&Math.abs(z-164.45-(x+139.6)*.055)<7;
+    if(avenue&&x<-114&&drawMaps)garden(x,y,z,a);
     if(avenue)M.scale(new T.Vector3(1.34+.12*Math.sin(x),1,1.23));
     // Extra edge clusters and hanging shoots in the historical Main to Walnut
     // view only. Keep a separate RNG to preserve the rest of the district.
@@ -139,7 +169,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
     }
   }
   // Buildings rebuilt in HD with their own ground floors (assets/*_hd.glb) keep their real base, not generic glazing.
-  const HD_GROUND=[[-285,-247.5,106,151.5],[-283,-199,12,104],[-342,-293,10,104]]; // Hilton President stone ground floor; 1300 Main block and P&L Apartments (block1300_hd.glb, plapts_hd.glb)
+  const HD_GROUND=[[-285,-247.5,106,151.5],[-283,-199,12,104],[-342,-293,10,104],[-182,-127.4,1,6],[-129,-104,20,26],[-115,-110,177.5,212],[-94,-90,181,216],[-124,-111,176,180],[-111.5,-108.8,143.8,152]]; // Hilton President stone ground floor; 1300 Main block and P&L Apartments (block1300_hd.glb, plapts_hd.glb)
   // The raised Chipotle glazing replaces the four display bays facing 14th
   // and the first Walnut bay. Their old entrance canopies would cut the glass.
   const chipotlePatio=scene.getObjectByName('HD Building 195846019 - Chipotle glass');

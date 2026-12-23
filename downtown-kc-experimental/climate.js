@@ -60,6 +60,26 @@ export function climate(scene,sun,camera){
     rain.attributes.position.needsUpdate=true;
   };
 }
+const roadKC=`float wearKC=texture2D(wear,site.xz*.1333).r;vec3 repairKC=texture2D(repair,site.xz/32.).rgb;float mainRoad=1.-smoothstep(7.,9.,abs(site.x+188.+site.z*.055));diffuseColor.rgb=(diffuseColor.rgb*(1.+mainRoad*1.1)+.122*mainRoad)*(.29+wearKC*.94)*repairKC;
+        // Jointed gray concrete on 14th (Main to Grand) and Walnut (13th to Truman). lvl5 160914405983535, 836163956986607.
+        float c14=site.z-164.45-(site.x+139.6)*.055,cWa=site.x+91.2+.063*site.z;
+        float on14=(1.-smoothstep(8.6,9.3,abs(c14)))*step(-188.,site.x)*step(site.x,-16.);
+        float onWa=(1.-smoothstep(8.2,8.9,abs(cWa)))*step(23.,site.z)*step(site.z,252.);
+        float slab=max(on14,onWa);
+        vec2 jfw=fwidth(site.xz);
+        if(slab>.001){
+        float walnutFirst=step(on14,onWa-.001);
+        vec2 jq=mix(vec2(site.x+c14*.055,c14),vec2(site.z-cWa*.063,cWa),walnutFirst);
+        vec2 jg=vec2(jq.x/4.6,jq.y/3.45+.0),jd=abs(fract(jg+.5)-.5)*vec2(4.6,3.45),ja=max(jfw,vec2(.004));
+        float joint=1.-min(smoothstep(.012,.02+ja.x,jd.x),smoothstep(.012,.02+ja.y,jd.y));
+        float slabTone=fract(sin(dot(floor(jg+.5),vec2(12.99,78.23)))*43758.5);
+        vec3 concrete=vec3(.232,.229,.215)*(.87+.17*slabTone)*(.60+.52*wearKC)*mix(vec3(1.),repairKC,.42);
+        concrete*=1.-.42*joint*(1.-smoothstep(.05,.3,max(ja.x,ja.y)));
+        concrete*=1.-.12*(1.-smoothstep(.0,.55,abs(abs(jq.y)-1.65)));
+        diffuseColor.rgb=mix(diffuseColor.rgb,concrete,slab);
+        }
+        float road13=(1.-smoothstep(7.,8.,abs(site.z-12.6-(site.x+150.)*.054)))*step(-181.,site.x)*step(site.x,-101.);
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.75+.045,road13*(1.-slab));`;
 // Independent low-frequency patches over the existing, licensed metre-scale scans.
 export function treatments(city){
   const seen=new Set();
@@ -99,7 +119,7 @@ export function treatments(city){
         float stainKC=sin(dot(qKC,vec2(.71,1.34))+.6*sin(qKC.y*3.3))*sin(qKC.y*.86+sin(qKC.x*2.11))*.5+.5;
         float poolKC=smoothstep(.38,.74,stainKC);
         float waterKC=wet*smoothstep(0.,1.5,max(abs(site.x+49.)-13.,abs(site.z-101.)-24.));
-        ${id==='asphalt'?'float mainRoad=1.-smoothstep(7.,9.,abs(site.x+188.+site.z*.055));diffuseColor.rgb=(diffuseColor.rgb*(1.+mainRoad*1.1)+.122*mainRoad)*(.29+texture2D(wear,site.xz*.1333).r*.94)*texture2D(repair,site.xz/32.).rgb;':''}
+        ${id==='asphalt'?roadKC:''}
         diffuseColor.rgb*=(.77+.25*stainKC)*(1.-waterKC*${ground?'.42':'.13'});`)
         .replace('#include <opaque_fragment>',(ground&&look.dusk?'outgoingLight+=glowKC*(diffuseColor.rgb+.024)*'+look.dusk.toFixed(3)+';':'')+'\n#include <opaque_fragment>')
         .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>

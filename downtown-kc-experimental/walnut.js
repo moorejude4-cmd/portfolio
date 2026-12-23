@@ -102,11 +102,6 @@ export async function walnut(owner,batches,loader){
  }
  for(const z of [68,75,83])box(east(z)-.23,2.89,z,.63,5.45,.48,cream);
  countyRoad(-89.2,4.35,150);
- const sw=z=>-107.04-.073*(z-120);
- band('corner',sw,151,142,.28,4,2,.6);
- frames(sw,142,151,.31,3.99,6,1);
- box(sw(146.5)+.89,4.04,146.5,2.23,.31,9.6,0x382f2b);
- box(sw(146.5)+1.97,4.07,146.5,.12,.089,9.63,0xe8bb59);
  // Southbound approach
  const diamond=new T.BoxGeometry().rotateZ(Math.PI/4);
  box(center(101)-5.6,2.18,101,.076,4,.076,steel);
@@ -151,20 +146,7 @@ export async function walnut(owner,batches,loader){
  const pole=-100.5;
  box(pole,1.69,251.3,.125,3.16,.125,steel);
  await panel('way',pole,2.94,251.39,1.55,.49,-.058);
- const pub=z=>-91.66-.058*(z-184);
- band('pub',pub,192,208,.27,6.95,3);
- band('mark',pub,208,214,1.13,5.12);
- for(let i=0;i<3;i++){
-   const z=192+i*16/3;
-   frames(pub,z+.45,z+4.8,1.69,2.96,3,-1,steel);
-   frames(pub,z+.54,z+4.72,4.58,6.3,3,-1,steel);
-   box(pub(z+2.66)-.52,3.12,z+2.66,1.42,.19,4.74,steel);
-   box(pub(z+2.66)-.12,2.98,z+2.66,.23,.15,4.71,0x201f1e);
- }
- const back=z=>-111.22-.058*(z-179),wing=z=>-112.56-.058*(z-191);
- band('red',back,190.4,185,.22,5.09);
- band('brickwing',wing,209.9,191,.24,9.88);
- frames(wing,192,209,4.33,8.33,10,1,steel);
+ // The brick walls on both sides south of 14th are in crossblocks.js.
  // South-facing historic end wall. Keep the newer podium in front of it.
  band('mural',x=>210.06+.058*(x+114.5),-133,-114.55,2.24,9.94,1,.16,true);
  // Truman approach lane and right-turn arrow

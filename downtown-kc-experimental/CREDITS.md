@@ -378,14 +378,34 @@ Mapillary originals and derived bands under [CC BY-SA 4.0](https://creativecommo
 
 ### Walnut • 13th-to-14th
 
-- [1241689849560927](https://www.mapillary.com/app/?pKey=1241689849560927) • lvl5 • 2018-09-14 • wal-corner
-- [807650479873923](https://www.mapillary.com/app/?pKey=807650479873923) • lvl5 • 2018-09-14 • wal-corner, Country Road sign
-- [136360858532115](https://www.mapillary.com/app/?pKey=136360858532115) • lvl5 • 2018-09-14 • wal-lobby, wal-stone, wal-bay, projecting blade
+- [1241689849560927](https://www.mapillary.com/app/?pKey=1241689849560927) • lvl5 • 2018-09-14 • layout reference
+- [807650479873923](https://www.mapillary.com/app/?pKey=807650479873923) • lvl5 • 2018-09-14 • layout and sign reference
+- [136360858532115](https://www.mapillary.com/app/?pKey=136360858532115) • lvl5 • 2018-09-14 • wal-lobby, wal-stone, wal-bay, layout reference
 - [466838081063121](https://www.mapillary.com/app/?pKey=466838081063121) • lvl5 • 2018-09-14 • wal-grille, wal-stone, wal-bay
 
 ### Walnut • 14th to Truman
 
-- [836163956986607](https://www.mapillary.com/app/?pKey=836163956986607) • lvl5 • 2018-08-25 • wal-entry, wal-limestone, wal-mark, wal-brickwing, wal-pub, wal-overhead, wal-mural, one-way sign
+- [836163956986607](https://www.mapillary.com/app/?pKey=836163956986607) • lvl5 • 2018-08-25 • wal-entry, wal-limestone, wal-overhead, wal-mural, one-way sign
 - [892900181255673](https://www.mapillary.com/app/?pKey=892900181255673) • lvl5 • 2018-09-08 • layout reference
 - [196753368935236](https://www.mapillary.com/app/?pKey=196753368935236) • lvl5 • 2018-09-08 • layout reference
-- [154298829994844](https://www.mapillary.com/app/?pKey=154298829994844) • lvl5 • 2018-08-21 • wal-entry, wal-limestone, wal-red, wal-vent, wal-overhead
+- [154298829994844](https://www.mapillary.com/app/?pKey=154298829994844) • lvl5 • 2018-08-21 • wal-entry, wal-limestone, wal-vent, wal-overhead
+
+### 14th and 13th • Main to Walnut (Phase 18)
+
+Reference for modelled geometry and colors. No photo pixels are used. All Mapillary, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+- [505041097513363](https://www.mapillary.com/app/?pKey=505041097513363) • lvl5 • 2018-08-25 • Chipotle corner
+- [3032143457019894](https://www.mapillary.com/app/?pKey=3032143457019894) • lvl5 • 2018-08-25 • intersection, Chophouse, Chipotle
+- [4447579115308973](https://www.mapillary.com/app/?pKey=4447579115308973) • lvl5 • 2018-08-25 • Chophouse windows
+- [266853268474716](https://www.mapillary.com/app/?pKey=266853268474716) • lvl5 • 2018-09-08 • Chophouse, Blue Sushi side wall
+- [496193674907322](https://www.mapillary.com/app/?pKey=496193674907322) • lvl5 • 2018-09-14 • Chophouse canopy
+- [210787554189247](https://www.mapillary.com/app/?pKey=210787554189247) • lvl5 • 2018-08-21 • pendant lamps, banners
+- [508254550328343](https://www.mapillary.com/app/?pKey=508254550328343) • lvl5 • 2018-08-25 • 14th at Main
+- [1061377184270500](https://www.mapillary.com/app/?pKey=1061377184270500) • lvl5 • 2018-07-17 • planters, pendant lamps
+- [160914405983535](https://www.mapillary.com/app/?pKey=160914405983535) • lvl5 • 2018-08-25 • concrete road, planters, lamps
+- [836163956986607](https://www.mapillary.com/app/?pKey=836163956986607) • lvl5 • 2018-08-25 • brick wing
+- [154298829994844](https://www.mapillary.com/app/?pKey=154298829994844) • lvl5 • 2018-08-21 • orange door, bollards
+- [495229485134206](https://www.mapillary.com/app/?pKey=495229485134206) • eric64113 • 2020-01-15 • 13th St buildings
+- [210282154035998](https://www.mapillary.com/app/?pKey=210282154035998) • lvl5 • 2018-09-22 • T-Mobile Center glass
+- [294800702279195](https://www.mapillary.com/app/?pKey=294800702279195) • lvl5 • 2018-09-22 • T-Mobile Center glass
+- [472455657369648](https://www.mapillary.com/app/?pKey=472455657369648) • lvl5 • 2018-10-22 • T-Mobile Center glass

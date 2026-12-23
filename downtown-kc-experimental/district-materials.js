@@ -60,7 +60,7 @@ export function districtMaterials(drawMaps){
       const cx=(k%2?s*.78:s*.22),cy=(k<2?s*.5:s*1.25),dir=k%2?-1:1;
       for(let r=18;r<150;r+=11){c.beginPath();c.arc(cx,cy,r,Math.PI*(dir>0?1.05:1.55),Math.PI*(dir>0?1.45:1.95));c.stroke();}
     }c.restore();
-  },{alphaTest:.5,side:T.DoubleSide,metalness:.78,roughness:.36});
+  },{alphaTest:.5,side:T.DoubleSide,metalness:.34,roughness:.55,color:0xf1eee6});
   const solid=(color,props={})=>new T.MeshStandardMaterial({color,...props});
   return {concrete,band,asphalt,curb,bronze,leaf:solid(leaves?0xffffff:0x83ab38,{map:leaves,alphaTest:.5,side:T.DoubleSide,roughness:.92}),
     bark:surface('#776858',(c,s)=>{grain(c,s,'#776858',14);c.strokeStyle='#685e52';for(let i=0;i<90;i++){

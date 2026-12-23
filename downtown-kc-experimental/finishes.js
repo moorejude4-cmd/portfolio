@@ -49,6 +49,8 @@ export async function finishes(){
     if(kind==='pavement')tone.set(0xffffff);
     if(kind==='podium')tone.set(0xc5c5c1);
     if(kind==='ashlar'||kind==='decoStone')tone.set(0xd9cfb8);
+    // Tan stone on 13th in eric64113 495229485134206.
+    if(kind==='ashlar'&&/Copaken|1346430620$/.test(name))tone.set(0xc6b79a);
     const hotel=kind==='heritage'&&name.startsWith('Building part 134643161');
     const key=[kind,tone.getHex(),hotel?top:0,storefront].join(':');
     if(cache.has(key))return cache.get(key);
