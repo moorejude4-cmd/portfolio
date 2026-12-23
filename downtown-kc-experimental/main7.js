@@ -6,8 +6,8 @@ import {radial} from './hybrid.js';
 export function tracks(city,tram){
   // Inventory's west track terminates at 13th. Visual continuation through
   // the north block follows the southbound rail between the lane stripes.
-  const west=[[-184.04,-136],[-185.62,-109],[-186.45,-84],[-187.2,-64],[-188.12,-48],[-189.12,-31],[-190.24,-14],[-191.14,6],tram[5][0]];
-  const east=[[-177.82,-136],tram[2][tram[2].length-1]];
+  const west=[[-175.57,-290],[-184.04,-136],[-185.62,-109],[-186.45,-84],[-187.2,-64],[-188.12,-48],[-189.12,-31],[-190.24,-14],[-191.14,6],tram[5][0]];
+  const east=[[-169.35,-290],[-177.82,-136],tram[2][tram[2].length-1]];
   const beds=[],steel=[],stripe=[],shine=[];
   function quad(a,b,left,right,y,out){
     const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);

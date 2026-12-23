@@ -1,6 +1,7 @@
 // Phase 21. Oak Street from 12th to Truman, and the east side of T-Mobile Center.
 // Survey grid before geo-frame alignment. Evidence and limits are in PHASE_21.md.
 // Called from crossblocks.js with its shared wall, glazing and lettering tools.
+import {lens,ped} from './signals.js';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {radial,eastDetail} from './hybrid.js';
@@ -12,7 +13,7 @@ import {oak,oakW,oakE,oakYaw,n13,s13,nTr,sTr} from './oak-street.js';
 const BUFF=[1,1,1],LIME=[.86,.76,.60],GRANITE=[.36,.37,.38],CREAM=[.76,.665,.45],WHITE=[.93,.92,.88],COURT=[.80,.53,.52],DEEP=[.62,.50,.49],CONC=[.70,.66,.56];
 const INK=0x17191a;
 // Corners from the photo solve: [north-west, south-west] and depth to the east.
-const ATT=[[219.8,226],[217.2,272.4]],ATTW=84,KES=[[230.2,41.6],[229.4,56.0]],KESW=46,JCC=[[242.5,-110],[238.7,-42]],JCCW=66;
+const ATT=[[219.8,226],[217.2,272.4]],ATTW=84,KES=[[230.2,41.6],[229.4,56.0]],KESW=46,JCC=[[241.9,-98.5],[239.4,-54.5]],JCCW=66;
 export const oakSolids=[
   [...ATT[0],...ATT[1],-1,ATTW,40],[...KES[0],...KES[1],-1,KESW,32],[...JCC[0],...JCC[1],-1,JCCW,28],
   [oakE(-34)+5.9,-34,oakE(1.4)+5.9,1.4,-1,.35,1.5],[oakE(9)+5.9,9,oakE(24)+5.9,24,-1,.35,1.3],[oakE(58)+5.9,58,oakE(100)+5.9,100,-1,.3,1.9],
@@ -21,6 +22,27 @@ export const oakSolids=[
   [oakW(291)-.9,291,oakW(328)-.9,328,1,.3,1.2],[oakE(291)+.9,291,oakE(328)+.9,328,-1,.3,1.2],
   ...[104,107,110,113,122,125,128].map(z=>[oakW(z)-4.4,z-.12,oakW(z)-4.4,z+.12,1,.24,1])
 ];
+
+// Downtown street lamps, shared by Oak and 12th. Local +x points over the road.
+// tall: single arm over the road with a walk lamp behind. small: walk lamp only.
+let lampSet=null;
+function lampParts(){
+  if(lampSet)return lampSet;
+    const cyl=(r0,r1,h,y,x=0,z=0)=>new T.CylinderGeometry(r1,r0,h,8).translate(x,y+h/2,z),rod=(a,b,r)=>{const p=new T.Vector3(...a),q=new T.Vector3(...b),d=q.clone().sub(p);return new T.CylinderGeometry(r,r,d.length(),5,1,true).applyMatrix4(new T.Matrix4().compose(p.lerp(q,.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()),new T.Vector3(1,1,1)));};
+    const foot=[cyl(.36,.36,.28,0),cyl(.30,.24,.5,.28),cyl(.22,.2,.5,.78),cyl(.25,.25,.08,1.28)];
+    const curve=(x,y,s)=>Array.from({length:4},(_,i)=>{const p=t=>[s*x*(1-Math.cos(t*Math.PI/2)),y-1.15+1.05*Math.sin(t*Math.PI/2),0];return rod(p(i/4),p((i+1)/4),.022);});
+    const head=(x,y)=>[cyl(.07,.05,.22,y-.02,x),new T.CylinderGeometry(.11,.30,.24,12).translate(x,y-.14,0),new T.CylinderGeometry(.30,.30,.04,12).translate(x,y-.27,0)];
+    const strip=g=>{const o=g.index?g.toNonIndexed():g;return o;};
+    const tall=mergeGeometries([...foot,cyl(.13,.075,10.2,1.3),rod([0,11.2,0],[2.3,11.2,0],.04),...curve(2.2,11.1,1),...head(2.1,10.8),rod([0,5.6,0],[-1.3,5.6,0],.03),...curve(1.2,5.5,-1),...head(-1.15,5.25),rod([0,7.4,0],[-.95,7.4,0],.02)].map(strip));
+    const small=mergeGeometries([...foot,cyl(.10,.07,4.9,1.3),rod([0,5.9,0],[-1.35,5.9,0],.032),...curve(1.25,5.8,-1),...head(-1.2,5.55)].map(strip));
+    const S=o=>new T.MeshStandardMaterial(o),night=look.dusk;const metal=S({color:0x1b1e20,roughness:.5,metalness:.55});radial(metal,'fixture');const lens=S({color:0xffffff,emissive:0xffd59a,emissiveIntensity:.05+2.5*night,roughness:.4});radial(lens,'fixture');
+    return lampSet={tall:[tall,[[2.1,10.42],[-1.15,4.87]]],small:[small,[[-1.2,5.17]]],metal,lens};
+}
+export function streetLamps(owner,name,kind,list,hide){
+  const {metal,lens,[kind]:[g,L]}=lampParts();
+    const o=new T.InstancedMesh(g,metal,list.length),M=new T.Object3D(),lights=[];list.forEach(([x,z,t],i)=>{M.position.set(x,.22,z);M.rotation.set(0,t,0);M.updateMatrix();o.setMatrixAt(i,M.matrix);for(const [a,b] of L)lights.push([new T.Vector3(a,b,0).applyMatrix4(M.matrix)]);});
+      o.name=name;o.castShadow=o.receiveShadow=true;owner.add(o);const q=new T.InstancedMesh(new T.SphereGeometry(.17,8,5).scale(1,1.15,1),lens,lights.length);lights.forEach(([p],i)=>q.setMatrixAt(i,new T.Matrix4().makeTranslation(p.x,p.y,p.z)));q.name=name+' lens';owner.add(q);eastDetail.push({o,...hide},{o:q,...hide});
+}
 
 export function buildOak(K){
   const {box,quad,front,wall,side,glazing,lettering,cull,beam,extra,canvas,owner}=K,night=look.dusk,low=options.low;
@@ -64,8 +86,8 @@ export function buildOak(K){
   function markings(){
     const c13=n13(214),e13=s13(214),t0=nTr(202);
     // North block, 2779546439052801 and 1256137633339851. South blocks, 2333010070542380 to 896916276303152.
-    line(4.9,.13,-124,-46);line(4.9,.13,-38,-26);line(4.9,.13,-10,c13-8);line(8.4,.13,-124,c13-10,W,8.4,2.4,6.2);line(17.35,.13,-124,c13-7);
-    pair(11.7,-124,c13-7);pair(14.3,-124,c13-7);for(let z=-118;z<c13-12;z+=9.4)slash(11.9,z+1.8,14.1,z,.16,Y);
+    line(4.9,.13,-106,-46);line(4.9,.13,-38,-26);line(4.9,.13,-10,c13-8);line(8.4,.13,-106,c13-10,W,8.4,2.4,6.2);line(17.35,.13,-106,c13-7);
+    pair(11.7,-106,c13-7);pair(14.3,-106,c13-7);for(let z=-101;z<c13-12;z+=9.4)slash(11.9,z+1.8,14.1,z,.16,Y);
     line(4.0,.13,e13+6,114);line(4.0,.13,122,131);line(4.0,.13,143,t0-7);line(15.2,.13,e13+6,135);line(15.2,.13,149,t0-7);
     pair(9.2,e13+6,72,9.2);pair(9.2,72,84,11.5);pair(11.5,84,114);pair(11.5,122,136);pair(11.5,149,t0-7);pair(7.7,232,t0-7);
     line(7.7,.13,82,112,W,7.7,3,6);line(7.7,.13,150,226,W,7.7,3,6);for(let z=236;z<t0-10;z+=9.4)slash(7.9,z+1.8,11.3,z,.16,Y);
@@ -76,39 +98,28 @@ export function buildOak(K){
     const leg=(x,f0,f1)=>{for(let z=f0(x)+.6;z<f1(x)-.4;z+=1.3)flat('mark',[[x,z],[x+3.2,z+.18],[x+3.2,z+.8],[x,z+.62]],W);};
     leg(oakW(32)-5.4,n13,s13);leg(oakE(32)+1.6,n13,s13);leg(oakW(280)-5.4,nTr,sTr);leg(oakE(280)+1.6,nTr,sTr);
     // Two-way bike track behind posts and wheel stops on the east side. Green where cars cross it.
-    line(20,.1,-124,c13-7,Y,20,1.2,3);line(20,.1,e13+6,135,Y,20,1.2,3);line(20,.1,149,t0-7,Y,20,1.2,3);
+    line(20,.1,-106,c13-7,Y,20,1.2,3);line(20,.1,e13+6,135,Y,20,1.2,3);line(20,.1,149,t0-7,Y,20,1.2,3);
     const open=z=>[[-46,-39],[0,10],[c13-8,e13+6],[113,122],[135,150],[t0-7,400]].some(([a,b])=>z>a&&z<b);
     for(const [a,b] of [[1.5,8.5],[137,147.5]])for(let z=a;z<b;z+=1.5)flat('mark',[[oak(18.1,z),z],[oak(21.8,z),z],[oak(21.8,z+.8),z+.8],[oak(18.1,z+.8),z+.8]],GREEN);
-    for(let z=-122,i=0;z<t0-8;z+=3.1,i++){if(open(z))continue;const x=oak(17.75,z);
+    for(let z=-105,i=0;z<t0-8;z+=3.1,i++){if(open(z))continue;const x=oak(17.75,z);
       if(i%2){box(x,.14,z,.17,.15,1.75,0xb9b7ae,oakYaw);}else{box(x,.6,z,.1,1.06,.1,0xeeeeea);box(x,.95,z,.115,.12,.115,0xc9ccd0);}}
-    for(let z=-116;z<t0-12;z+=34)if(!open(z)&&!open(z+4)){stamp(0,18.95,z,1.3,1.2,true);stamp(1,18.95,z+2.6,.8,1.6,true);stamp(0,21.0,z+6,1.3,1.2);stamp(1,21.0,z+3.4,.8,1.6);}
+    for(let z=-101;z<t0-12;z+=34)if(!open(z)&&!open(z+4)){stamp(0,18.95,z,1.3,1.2,true);stamp(1,18.95,z+2.6,.8,1.6,true);stamp(0,21.0,z+6,1.3,1.2);stamp(1,21.0,z+3.4,.8,1.6);}
     for(let z=52;z<t0-10;z+=6.4)if(!open(z)&&!open(z+1.5))slash(15.3,z,17.2,z+1.3,.14,W);
     for(let x=96;x<190;x+=9)flat('mark',[[x,nTr(x)+6.7],[x+3,nTr(x+3)+6.7],[x+3,nTr(x+3)+6.83],[x,nTr(x)+6.83]],W);
     // Stalls in the arena lot.
     for(const x of [171,183])for(let z=150;z<226;z+=2.7)flat('mark',[[x,z],[x+5,z],[x+5,z+.1],[x,z+.1]],W);
   }
 
-  // ---- Street lamps: tall single arm over the road with a walk lamp behind, and short walk lamps. ----
   function lamps(){
-    const cyl=(r0,r1,h,y,x=0,z=0)=>new T.CylinderGeometry(r1,r0,h,8).translate(x,y+h/2,z),rod=(a,b,r)=>{const p=new T.Vector3(...a),q=new T.Vector3(...b),d=q.clone().sub(p);return new T.CylinderGeometry(r,r,d.length(),5,1,true).applyMatrix4(new T.Matrix4().compose(p.lerp(q,.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()),new T.Vector3(1,1,1)));};
-    const foot=[cyl(.36,.36,.28,0),cyl(.30,.24,.5,.28),cyl(.22,.2,.5,.78),cyl(.25,.25,.08,1.28)];
-    const curve=(x,y,s)=>Array.from({length:4},(_,i)=>{const p=t=>[s*x*(1-Math.cos(t*Math.PI/2)),y-1.15+1.05*Math.sin(t*Math.PI/2),0];return rod(p(i/4),p((i+1)/4),.022);});
-    const head=(x,y)=>[cyl(.07,.05,.22,y-.02,x),new T.CylinderGeometry(.11,.30,.24,12).translate(x,y-.14,0),new T.CylinderGeometry(.30,.30,.04,12).translate(x,y-.27,0)];
-    const strip=g=>{const o=g.index?g.toNonIndexed():g;return o;};
-    const tall=mergeGeometries([...foot,cyl(.13,.075,10.2,1.3),rod([0,11.2,0],[2.3,11.2,0],.04),...curve(2.2,11.1,1),...head(2.1,10.8),rod([0,5.6,0],[-1.3,5.6,0],.03),...curve(1.2,5.5,-1),...head(-1.15,5.25),rod([0,7.4,0],[-.95,7.4,0],.02)].map(strip));
-    const small=mergeGeometries([...foot,cyl(.10,.07,4.9,1.3),rod([0,5.9,0],[-1.35,5.9,0],.032),...curve(1.25,5.8,-1),...head(-1.2,5.55)].map(strip));
-    const metal=S({color:0x1b1e20,roughness:.5,metalness:.55});radial(metal,'fixture');const lens=S({color:0xffffff,emissive:0xffd59a,emissiveIntensity:.05+2.5*night,roughness:.4});radial(lens,'fixture');
-    const w=[-64,-33,-8.5,20,69,96,122,150,178,206,234,262],e=[-88,-56,-24,12,77,108,132,154,184,214,246,263],ws=[-74,-48,9,53,82,109,136,164,192,220,248],es=[-72,-40,-6,60,92,122,170,199,230];
-    const put=(g,list,name,L)=>{const o=new T.InstancedMesh(g,metal,list.length),M=new T.Object3D(),lights=[];list.forEach(([x,z,t],i)=>{M.position.set(x,.22,z);M.rotation.set(0,t+oakYaw,0);M.updateMatrix();o.setMatrixAt(i,M.matrix);for(const [a,b] of L)lights.push([new T.Vector3(a,b,0).applyMatrix4(M.matrix)]);});
-      o.name='Oak • '+name;o.castShadow=o.receiveShadow=true;owner.add(o);const q=new T.InstancedMesh(new T.SphereGeometry(.17,8,5).scale(1,1.15,1),lens,lights.length);lights.forEach(([p],i)=>q.setMatrixAt(i,new T.Matrix4().makeTranslation(p.x,p.y,p.z)));q.name='Oak • lamp lens';owner.add(q);eastDetail.push({o,x:35},{o:q,x:35});};
-    const at=(z,s)=>[s<0?oakW(z)-.85:oakE(z)+.85,z,s<0?0:Math.PI];
-    for(const [half,on] of [['north',z=>z<60],['south',z=>z>=60]]){put(tall,[...w.filter(on).map(z=>at(z,-1)),...e.filter(on).map(z=>at(z,1))],'tall lamps '+half,[[2.1,10.42],[-1.15,4.87]]);put(small,[...ws.filter(on).map(z=>at(z,-1)),...es.filter(on).map(z=>at(z,1))],'walk lamps '+half,[[-1.2,5.17]]);}
+    const w=[-64,-33,-8.5,20,69,96,122,150,178,206,234,262],e=[-94,-56,-24,12,77,108,132,154,184,214,246,263],ws=[-74,-48,9,53,82,109,136,164,192,220,248],es=[-72,-40,-6,60,92,122,170,199,230];
+    const at=(z,s)=>[s<0?oakW(z)-.85:oakE(z)+.85,z,(s<0?0:Math.PI)+oakYaw],put=(k,l,n)=>streetLamps(owner,'Oak • '+n,k,l,{x:35});
+    for(const [half,on] of [['north',z=>z<60],['south',z=>z>=60]]){put('tall',[...w.filter(on).map(z=>at(z,-1)),...e.filter(on).map(z=>at(z,1))],'tall lamps '+half);put('small',[...ws.filter(on).map(z=>at(z,-1)),...es.filter(on).map(z=>at(z,1))],'walk lamps '+half);}
   }
   function signals(){
-    const head=(x,y,z,yaw)=>{const s=Math.sin(yaw),c=Math.cos(yaw);box(x,y,z,.38,1.12,.26,INK,yaw,'metal');[0,1,2].forEach(i=>box(x+s*.14,y+.36-i*.36,z+c*.14,.24,.24,.03,i===2?0x35ff8a:i?0x2a2008:0x2a0c0a,yaw,i===2?'lampg':'paint'));};
-    const mast=(x,z,dir,len,f,text,at)=>{box(x,.75,z,.5,1.1,.5,INK,0,'metal');box(x,3.6,z,.24,6.8,.24,INK,0,'metal');beam([x,0,z],6.3,[x+dir*len,0,z+dir*len*.06],6.55,.14,INK);const yaw=f>0?oakYaw:oakYaw+Math.PI;
-      for(const t of at)head(x+dir*len*t,6.35,z+dir*len*t*.06+f*.16,yaw);const sx=x+dir*len*.24;for(const q of [1,-1])lettering(text,sx,6.72,z+dir*len*.24*.06+q*.12,2.4,.42,q>0?oakYaw:oakYaw+Math.PI,{bg:'#171a26',fg:'#f2f2ec',font:'Arial',lit:.12});
-      box(x+dir*.42,2.75,z,.42,.46,.3,INK,oakYaw,'metal');box(x+dir*.42,2.75,z+f*.17,.26,.28,.03,0xff6a24,oakYaw,'lampr');};
+    const head=(x,y,z,yaw,id)=>{const s=Math.sin(yaw),c=Math.cos(yaw);box(x,y,z,.38,1.12,.26,INK,yaw,'metal');lens(x+s*.136,y,z+c*.136,yaw,id,'NS');};
+    const mast=(x,z,dir,len,f,text,at)=>{const id=text==='13th St'?'O13':'OT';box(x,.75,z,.5,1.1,.5,INK,0,'metal');box(x,3.6,z,.24,6.8,.24,INK,0,'metal');beam([x,0,z],6.3,[x+dir*len,0,z+dir*len*.06],6.55,.14,INK);const yaw=f>0?oakYaw:oakYaw+Math.PI;
+      for(const t of at)head(x+dir*len*t,6.35,z+dir*len*t*.06+f*.16,yaw,id);const sx=x+dir*len*.24;for(const q of [1,-1])lettering(text,sx,6.72,z+dir*len*.24*.06+q*.12,2.4,.42,q>0?oakYaw:oakYaw+Math.PI,{bg:'#171a26',fg:'#f2f2ec',font:'Arial',lit:.12});
+      box(x+dir*.42,2.75,z,.42,.46,.3,INK,oakYaw,'metal');ped(x+dir*.42,2.75,z+f*.17,yaw,id,'NS');};
     const a=n13(214),b=s13(214),c=nTr(202),d=sTr(202);
     mast(oakE(a-4)+1,a-3.2,-1,10.5,1,'13th St',[.98,.62]);mast(oakW(b+4)-1,b+2.6,1,9.5,-1,'13th St',[.98,.6]);
     mast(oakE(c-4)+1,c-3,-1,10.5,1,'Truman Rd N Dr',[.98,.62]);mast(oakW(d+4)-1,d+2.4,1,9.5,-1,'Truman Rd N Dr',[.98,.6]);
@@ -173,13 +184,13 @@ export function buildOak(K){
       wall(F,'stone',-.6,L+.6,y0,y0+h,.6,LIME,{step:4,holes:hh,ledges:[y0+4.4,y0+h-1],seed:n,scale:3.2,reveal:.55});
       for(let i=0;i<n;i++){const m=(i+.5)*w;strip(F,m-1.1,m+1.1,y0+5.2,y0+17.6,.05,4.15,(i*3%8)/8);glazing(F,m-1.1,m+1.1,y0+19.6,y0+22,.1,2,1,0x54595b,{tint:[.5,.55,.55]});glazing(F,m-1,m+1,y0+.9,y0+3.6,.1,2,[.5],0x54595b,{tint:[.45,.5,.5]});}
       F.bar(L/2,y0+4.4,.75,L+1.4,.4,.5,0xd8cdb3);F.bar(L/2,y0+h-.3,.75,L+1.5,.7,.5,0xd8cdb3);for(let s=w;s<L-1;s+=w*2)F.bar(s,y0+25.4,.66,w*1.2,1.5,.12,0xc9bd9f);};
-    face(R.W,11);face(R.S,10);face(R.N,10);wall(R.E,'stone',-.6,R.E.len+.6,0,H,.6,LIME,{step:4,ledges:[H],scale:3.2});roof(R,H-.3,[.5,.48,.43]);
+    face(R.W,9);face(R.S,12);face(R.N,12);wall(R.E,'stone',-.6,R.E.len+.6,0,H,.6,LIME,{step:4,ledges:[H],scale:3.2});roof(R,H-.3,[.5,.48,.43]);
     // Stepped tower.
     const tier=(inset,y0,y1,n)=>{const p=(s,d)=>{const q=R.W.at(s,0,d);return [q[0],q[2]];},a=p(inset,-inset*.95),b=p(R.W.len-inset,-inset*.95),Q=faces([a,b],JCCW-inset*1.9);
       for(const F of [Q.W,Q.N,Q.S,Q.E]){Object.assign(F,{kind:'stone',tint:LIME,deep:.6});const L=F.len,m=L*.62,w=m/n,h=[];for(let i=0;i<n;i++)h.push([L/2-m/2+i*w+w*.18,L/2-m/2+(i+1)*w-w*.18,y0+2,y1-3.5]);for(let y=y0+3;y<y1-5;y+=4.2)for(const s of [L*.09,L*.91])h.push([s-.7,s+.7,y,y+2.1]);
         wall(F,'stone',-.6,L+.6,y0,y1,.6,LIME,{step:4,holes:h,ledges:[y1],seed:n*3,scale:3.2,reveal:.5});h.forEach(([a,b,l,t],i)=>i<n?strip(F,a,b,l,t,.05,4.2,(i*3%8)/8):glazing(F,a,b,l,t,.12,1,[.5],0x54595b,{tint:[.45,.5,.5]}));F.bar(L/2,y1-.4,.75,L+1.5,.8,.5,0xd8cdb3);}
       roof(Q,y1-.2,[.5,.48,.43]);};
-    tier(13,H-.5,70,7);tier(17,70,90,5);
+    tier(8.5,H-.5,70,7);tier(11.5,70,90,5);
     // Steps on Oak, terrace lawn, retaining walls and iron fence around the lot.
     for(let i=0;i<9;i++)box(oakE(-84)+7.2+i*.36,.24+i*.08,-84,.4,.16+i*.16,17,0xc4bca6,oakYaw);
     const lawn=(P,c)=>flat('turf',P,c,P.map(([x,z])=>[x/3,z/3]),.235);
@@ -263,7 +274,7 @@ export function buildOak(K){
     for(const [f,s,q] of [[z=>oakW(z)-.9,-1,-1],[z=>oakE(z)+.9,1,1]]){const F=front([f(291),291],[f(328),328],q);for(const e of [-1,1]){const G=front([f(291)+e*.16,291],[f(328)+e*.16,328],e<0?1:-1);wall(G,'conc',0,G.len,0,1.15,0,[.80,.77,.68],{ledges:[],scale:3});}F.bar(F.len/2,1.2,0,F.len+.1,.12,.46,0xb5ad99);fence(f(291),291,f(328),328,1.3,0x1b1e1f,1.2,.2);}
     const box3=(a,b,h,kind,t,sc,y0=0)=>{const [x0,z0]=a,[x1,z1]=b;for(const [p,q] of [[[x0,z0],[x1,z0]],[[x1,z0],[x1,z1]],[[x1,z1],[x0,z1]],[[x0,z1],[x0,z0]]])wall(front(p,q,-1),kind,0,Math.hypot(q[0]-p[0],q[1]-p[1]),y0,h,0,t,{ledges:[],scale:sc});quad('conc',[[x0,h,z0],[x1,h,z0],[x1,h,z1],[x0,h,z1]],[0,1,0],[[0,0],[9,0],[9,9],[0,9]],Array(4).fill([.45,.45,.44]));};
     // The glass press pavilion across the highway, massing only.
-    box3([96,336],[178,398],16.5,'aqua',[1,1,1],12);box3([96,341],[150,380],23,'aqua',[.8,.95,1],12,16.4);box3([236,352],[268,398],17,'buff',[.95,.92,.84],2.6);
+    box3([96,353],[178,400],16.5,'aqua',[1,1,1],12);box3([96,358],[150,390],23,'aqua',[.8,.95,1],12,16.4);box3([236,357],[268,400],17,'buff',[.95,.92,.84],2.6);
   }
   extra.turf=S({map:canvas(256,256,(g,s)=>{const r=seeded(6);g.fillStyle='#7c7f52';g.fillRect(0,0,s,s);for(let i=0;i<5200;i++){g.fillStyle=['#8b8a5c','#6d7447','#9a946a','#5f6a3f'][r()*4|0];g.fillRect(r()*s,r()*s,1.5,3+r()*4);}}),roughness:1});extra.turf.userData.ground=true;
   markings();lamps();signals();tower();kessler();courthouse();appeals();deck();arena();lot();south();

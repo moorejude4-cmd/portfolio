@@ -3,6 +3,7 @@
 // Evidence and limits are in PHASE_18.md. Visual only: no physics proxies here.
 import * as T from './vendor/three.module.js';
 import {radial,EAST,eastDetail} from './hybrid.js';
+import {buildTwelfth} from './twelfth.js';
 import {look} from './hours.js';
 import {options} from './options.js';
 import {seeded} from './district-materials.js';
@@ -215,7 +216,7 @@ export function crossBlocks(owner,clay,relief){
   for(const [k,c,e] of [['lampr',0xff3a28,1.2],['lampg',0x4dff8e,1.1],['neon',0xff2c38,.75]])mats[k]=new T.MeshStandardMaterial({color:0xffffff,roughness:.5,emissive:c,emissiveIntensity:e+1.2*look.dusk});
   const steel=new T.MeshStandardMaterial({color:0xaeb3b5,roughness:.4,metalness:.6,side:T.DoubleSide});radial(steel,'fixture');
   const kitGrand={box,quad,front,wall,side,glazing,awning,lettering,cull,beam,extra,canvas,owner,clay,relief,steel,kit:gardenKit};
-  buildGrand(kitGrand);buildOak(kitGrand);
+  buildGrand(kitGrand);buildOak(kitGrand);buildTwelfth(kitGrand);
   finish();
 
   // The rest of the 14th and Walnut brick buildings used oversized, near-black
@@ -708,24 +709,28 @@ export function crossBlocks(owner,clay,relief){
     };
     Object.assign(surface,extra);
     for(const k of ['shop','dining']){surface[k].emissiveMap=surface[k].map;surface[k].emissiveIntensity=.22+.7*look.dusk;}
-    // Oak St gets its own meshes, so they drop out of the frame when the camera looks elsewhere.
+    // Oak and 12th get their own meshes, so they drop out of the frame when the camera looks elsewhere.
+    const zone=(x,z)=>x>EAST?z<60?' • Oak north':' • Oak south':z<-100&&x>-174?x<-60?' • 12th west':' • 12th east':'';
+    const hide={' • Oak north':{x:70},' • Oak south':{x:70},' • 12th west':{box:[-75,-300,40,-205],r:140},' • 12th east':{box:[40,-300,212,-205],r:140}};
     for(const [k,all] of Object.entries(quads)){
-      const m=surface[k],west={v:[],n:[],u:[],c:[]},east={v:[],n:[],u:[],c:[]},south={v:[],n:[],u:[],c:[]};m.vertexColors=true;radial(m,m.userData.ground?'surface':'fixture');
+      const m=surface[k],parts=new Map();m.vertexColors=true;radial(m,m.userData.ground?'surface':'fixture');
       const push=(to,from,a,b)=>{for(let i=a;i<b;i++)to.push(from[i]);};
-      for(let i=0;i<all.v.length/18;i++){const q=all.v[i*18]<=EAST?west:all.v[i*18+2]<60?east:south;push(q.v,all.v,i*18,i*18+18);push(q.n,all.n,i*18,i*18+18);push(q.u,all.u,i*12,i*12+12);push(q.c,all.c,i*18,i*18+18);}
-      for(const [q,side] of [[west,''],[east,' • Oak north'],[south,' • Oak south']]){if(!q.v.length)continue;
+      for(let i=0;i<all.v.length/18;i++){const id=zone(all.v[i*18],all.v[i*18+2]);if(!parts.has(id))parts.set(id,{v:[],n:[],u:[],c:[]});
+        const q=parts.get(id);push(q.v,all.v,i*18,i*18+18);push(q.n,all.n,i*18,i*18+18);push(q.u,all.u,i*12,i*12+12);push(q.c,all.c,i*18,i*18+18);}
+      for(const [side,q] of parts){
         const g=new T.BufferGeometry();
         g.setAttribute('position',new T.Float32BufferAttribute(q.v,3));g.setAttribute('normal',new T.Float32BufferAttribute(q.n,3));
         g.setAttribute('uv',new T.Float32BufferAttribute(q.u,2));g.setAttribute('color',new T.Float32BufferAttribute(q.c,3));
-        const o=new T.Mesh(g,m);o.name='Cross blocks • '+k+side;o.castShadow=!['glass','shop','dining','deck','pave','mark','decal','strip','turf'].includes(k);o.receiveShadow=true;owner.add(o);}
+        const o=new T.Mesh(g,m);o.name='Cross blocks • '+k+side;o.castShadow=!['glass','shop','dining','deck','pave','mark','decal','strip','turf','pane','bridge'].includes(k);o.receiveShadow=true;owner.add(o);}
     }
     for(const [k,all] of lists){
-      const m=mats[k];radial(m,'fixture');
-      for(const [l,side] of [[all.filter(([a])=>a.elements[12]<=EAST),''],[all.filter(([a])=>a.elements[12]>EAST&&a.elements[14]<60),' • Oak north'],[all.filter(([a])=>a.elements[12]>EAST&&a.elements[14]>=60),' • Oak south']]){if(!l.length)continue;
+      const m=mats[k],parts=new Map();radial(m,'fixture');
+      for(const e of all){const id=zone(e[0].elements[12],e[0].elements[14]);if(!parts.has(id))parts.set(id,[]);parts.get(id).push(e);}
+      for(const [side,l] of parts){
         const o=new T.InstancedMesh(cube,m,l.length);
         l.forEach(([a,c],i)=>{o.setMatrixAt(i,a);o.setColorAt(i,c);});
         o.name='Cross blocks • '+k+' detail'+side;o.castShadow=k==='paint'||k==='metal';o.receiveShadow=true;owner.add(o);
-        if(side)eastDetail.push({o,x:70});}
+        if(side)eastDetail.push({o,...hide[side]});}
     }
     if(mats.bollard)radial(mats.bollard,'fixture');
     planting(owner,mats.beds||[]);

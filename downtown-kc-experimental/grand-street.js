@@ -55,9 +55,9 @@ export function carveGrand(pos,norm,uv,idx,name){
   return [p,n,u,out];
 }
 // Drop whole triangles by centroid, for thin overlays such as the yellow lines.
-export function clearGrand(g){
+export function clearGrand(g,test=inside){
   const p=g.attributes.position,i=g.index,k=[];
-  for(let j=0;j<i.count;j+=3){const t=[0,1,2].map(q=>i.getX(j+q)),x=t.reduce((a,v)=>a+p.getX(v),0)/3,z=t.reduce((a,v)=>a+p.getZ(v),0)/3;if(!inside(x,z))k.push(...t);}
+  for(let j=0;j<i.count;j+=3){const t=[0,1,2].map(q=>i.getX(j+q)),x=t.reduce((a,v)=>a+p.getX(v),0)/3,z=t.reduce((a,v)=>a+p.getZ(v),0)/3;if(!test(x,z))k.push(...t);}
   g.setIndex(k);
 }
 

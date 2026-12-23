@@ -11,6 +11,7 @@ import {streetLevel} from './street-level.js';
 import {streetSpawn} from './street-spawn.js';
 import * as T from './vendor/three.module.js';
 import {updateEast} from './hybrid.js';
+import {trafficView} from './traffic-view.js';
 import {alignCity} from './geo-frame.js';
 import {loadWorld} from './world.js';
 import {CollisionWorld,Player} from './controller.js';
@@ -56,6 +57,7 @@ async function main(){
   const camera=new T.PerspectiveCamera(52,1,.07,2000),ray=new T.Raycaster();
   const weather=gl?climate(scene,sun,camera):null;
   const life=gl?await streetLife(scene,localCity,world,renderer):null;
+  const traffic=await trafficView(localCity,world,gl?renderer:null).catch(e=>{console.warn('Traffic unavailable:',e);return null;});localCity.userData.traffic=traffic;
   if(gl){treatments(localCity);await Promise.all([reflections(localCity,wet),theaterShading(localCity)]);glazing(localCity);}
   const pools=gl?localLights(scene,localCity):null;
   if(gpu){renderer.kcPrepare=gpu.materials(renderer);scene.traverse(renderer.kcPrepare);}
@@ -179,9 +181,9 @@ async function main(){
     sun.target.position.copy(chest);sun.position.copy(chest).addScaledVector(sunDirection,160);
     if(localCity.userData.arenaGlass)localCity.userData.arenaGlass.emissiveIntensity=.22*(1-T.MathUtils.smoothstep(sun.intensity,0,.65));
     updateShadows?.(now*.001,active&&(!!f||!!r||!player.grounded));
-    audio.update(camera,player,Math.hypot(player.x-oldX,player.z-oldZ),wet.value,active&&!panel.open);
+    audio.update(camera,player,Math.hypot(player.x-oldX,player.z-oldZ),wet.value,active&&!panel.open,traffic?.near);
     if(!economy||stickId!==null||lookId!==null||keys.size)adapt?.(elapsed);
-    updateEast(player);updateStreetLevel(player,sun.intensity,dt);updateTiles?.(now,elapsed,player);drawMap();try{if(pipeline)pipeline.render(elapsed);else renderer.render(scene,camera);}catch(e){if(gpu){console.error(e);return retryGL(e);}throw e;}
+    traffic?.update(dt,camera,player);updateEast(player);updateStreetLevel(player,sun.intensity,dt);updateTiles?.(now,elapsed,player);drawMap();try{if(pipeline)pipeline.render(elapsed);else renderer.render(scene,camera);}catch(e){if(gpu){console.error(e);return retryGL(e);}throw e;}
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

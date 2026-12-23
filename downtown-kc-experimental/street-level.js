@@ -67,9 +67,6 @@ export async function streetLevel(city,renderer){
   const glass=new T.MeshStandardMaterial({color:0x8eb9c1,transparent:true,opacity:.36,depthWrite:false,metalness:.25,roughness:.18});
   const glow=standard(0x94745b);glow.emissive.set(0xcd8954);glow.emissiveIntensity=.24;
   const lamp=standard(0xf3dbab);lamp.emissive.set(0xffc17b);lamp.emissiveIntensity=.75;
-  const darkLens=standard(0x282c29);
-  const redSignal=standard(0xc14534),greenSignal=standard(0x249c6f);
-  redSignal.emissive.set(0x9d251a);greenSignal.emissive.set(0x126445);
   const dim=standard(0x586169);const signBack=standard(0x303535);
   const painted=standard(0xffffff),metal=standard(0xffffff,.50,.65);
   const cellSize=95,batches=new Map(),indoor=[];
@@ -163,11 +160,9 @@ export async function streetLevel(city,renderer){
           cycle=mainSignal(assembly(-187.95,166.68,-1.6307),{box,tube,face,steel,black,lettering});
           continue;
         }
-        at('signal poles',tube,silver,0,3.15,0,.18,6.3,.18);
-        at('mast arms',box,silver,2.55,6.11,0,5.15,.12,.12);
-        at('signal housing',box,black,4.93,5.55,0,.35,.96,.27);
-        for(let i=0;i<3;i++)at('signal lens '+i,box,i===(Math.abs(Math.sin(angle))>.7?0:2)?(i===0?redSignal:greenSignal):darkLens,4.93,5.85-i*.30,.145,.20,.21,.035);
+        // The other corners get their masts in signals.js.
       }else if(kind==='sign'){
+        if([[-101.5,253.9],[-97,163.7],[-196,253.1],[-.2,263.2],[-199.3,318],[-107.5,338.5],[-17.5,343.1]].some(([a,b])=>Math.hypot(x-a,z-b)<.6))continue; // these stood in the road, the signal masts carry the names
         if(id==='191057718')continue; // redundant signpost on track, Main blade now on mast
         at('street sign poles',tube,silver,0,1.56,0,.076,3.12,.076);
         // Names on the same axis (East/West variants) share the mast at separate heights.

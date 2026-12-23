@@ -84,7 +84,9 @@ const roadKC=`float wearKC=texture2D(wear,site.xz*.1333).r;vec3 repairKC=texture
         float grC=site.x-(7.4-.0573*(site.z-12.)),onGr=(1.-smoothstep(12.,13.,abs(grC)))*step(-140.,site.z)*step(site.z,262.);
         float on13=(1.-smoothstep(7.,8.,abs(site.z-20.8-(site.x+5.)*.056)))*step(-92.,site.x)*step(site.x,96.);
         float onOak=step(88.5,site.x);
-        float grey=max(max(onGr,on13),onOak);
+        float on12=step(site.z,-104.)*step(-174.,site.x);
+        float west=step(site.x,-184.4)*max(step(site.z,-120.),1.-step(6.,abs(site.z-5.2-(site.x+285.)*.055)));
+        float grey=max(max(max(max(onGr,on13),onOak),on12),west);
         vec3 aged=vec3(.150,.149,.145)*(.62+.50*wearKC)*mix(vec3(1.),repairKC,.6);
         aged*=1.-.16*(1.-smoothstep(.1,.9,abs(abs(grC)-3.8)))*onGr;
         diffuseColor.rgb=mix(diffuseColor.rgb,aged,grey);`;

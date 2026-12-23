@@ -1,6 +1,8 @@
 // Main eastbound, based on lvl5 246861377196014. Local +Z faces the driver.
 // Use ordinary instanced geometry on both backends, including the LED pictograms.
 import * as T from './vendor/three.module.js';
+import {phase} from './traffic.js';
+import {clock} from './signals.js';
 
 export function mainSignal(at,{box,tube,face,steel,black,lettering}){
   const disk=new T.CylinderGeometry(.5,.5,1,16).rotateX(Math.PI/2);
@@ -38,14 +40,12 @@ export function mainSignal(at,{box,tube,face,steel,black,lettering}){
   glyphs.forEach((rows,j)=>rows.forEach((line,r)=>[...line].forEach((c,i)=>{
     if(c==='#')at('indicator',box,j?hand:walk,.33+(i-3)*.045,2.61+(4-r)*.044,.171,.041,.041,.015);
   })));
-  // Illustrative timings, walk indication for travel parallel to eastbound cars.
-  let time=0;
-  return dt=>{
-    time=(time+dt)%42;
-    const active=time<16?2:time<19?1:0;
+  // Eastbound phase of the shared signal clock.
+  return ()=>{
+    const p=phase('M14','EW',clock.t),active='ryg'.indexOf(p.car);
     bulbs.forEach((m,i)=>m.emissiveIntensity=i===active?3.5:0);
-    walk.emissiveIntensity=time<10?2.3:0;
-    hand.emissiveIntensity=time<10||(time<16&&time%1<.5)?0:2.8;
+    walk.emissiveIntensity=p.walk==='walk'?2.3:0;
+    hand.emissiveIntensity=p.walk==='walk'||(p.walk==='count'&&clock.t%1>.55)?0:2.8;
   };
 }
 

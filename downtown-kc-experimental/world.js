@@ -18,6 +18,8 @@ import {gridToLocal} from './geo-frame.js';
 import {installDistrict} from './district.js';
 import {carveGrand,cutsGrand,clearGrand} from './grand-street.js';
 import {carveOak} from './oak-street.js';
+import {carveTwelfth,inTwelfth} from './twelfth-street.js';
+import {carveWest,carveWestGeometry} from './west-corners.js';
 
 export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=null}={}) {
   const photoFaces = {'14th-north':{vertices:[],uv:[]},'14th-main-glass':{vertices:[],uv:[]},'14th-walnut':{vertices:[],uv:[]},'yard-house':{vertices:[],uv:[]},mainstreet:{vertices:[],uv:[]},midland:{vertices:[],uv:[]},'mainstreet-masonry':{vertices:[],uv:[]},'midland-arch':{vertices:[],uv:[]},'mainstreet-garland':{vertices:[],uv:[]},
@@ -128,7 +130,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
         [pos,norm,uv,idx]=cutParking(pos,norm,uv,idx);
       }
       if(hybrid&&cutsGrand(node.name)){
-        [pos,norm,uv,idx]=carveGrand(pos,norm,uv,idx,node.name);idx=carveOak(pos,norm,uv,idx);
+        [pos,norm,uv,idx]=carveGrand(pos,norm,uv,idx,node.name);idx=carveWest(pos,norm,uv,carveTwelfth(pos,norm,uv,carveOak(pos,norm,uv,idx)));
       }
       if(lampNode){
         // Ornamental lamp model replaces the plain pole visually; the original triangles stay for collision.
@@ -287,10 +289,12 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
       });
       for(const o of parts){
         const label=o.name.replace(/_/g,' '),building=label.replace(/^HD /,'').split(' - ')[0];
-        const g=o.geometry.clone().applyMatrix4(o.matrixWorld);
+        let g=o.geometry.clone().applyMatrix4(o.matrixWorld);
+        if(hybrid&&/^HD (Midland Theatre|One Kansas City Place) - (sidewalk|walk|curb)$/.test(label))g=carveWestGeometry(g);
         const m=o.material;m.side=T.DoubleSide;
         if(label==='HD District street details - stop sign')stopFaces(g);
         if(label==='HD Road markings - double yellow canopy'||label==='HD District street details - disc screen sign'||label==='HD District street details - sign pole')clearGrand(g);
+        if(label==='HD Road markings - double yellow canopy')clearGrand(g,inTwelfth);
         const mesh=new T.Mesh(g,m);mesh.name=label;mesh.receiveShadow=true;
         mesh.castShadow=!/interior|soffit|sign|blade|garage/.test(label);
         ((plan[building] || building==='Midland Theatre')?parent(building):scene).add(mesh);meshes.push(mesh);
@@ -330,7 +334,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
         const M4=new T.Matrix4(),Q4=new T.Quaternion(),Y4=new T.Vector3(0,1,0),S4=new T.Vector3(1,1,1),P4=new T.Vector3(),C4=new T.Color();
         for(const [kind,list] of byKind){
           const every=spots.filter(s=>s[3]===kind);
-          for(const [mine,east] of [[every.filter(s=>s[0]<=EAST+100),0],[every.filter(s=>s[0]>EAST+100),1]])if(mine.length)for(const {o,part} of list){
+          for(const [mine,east] of [[every.filter(s=>s[0]<=EAST),0],[every.filter(s=>s[0]>EAST),1]])if(mine.length)for(const {o,part} of list){
             const g=o.geometry.clone().applyMatrix4(o.matrixWorld),m=o.material;
             const inst=new T.InstancedMesh(g,m,mine.length);inst.name='Parked cars '+kind+' '+part;inst.castShadow=true;inst.receiveShadow=true;
             mine.forEach(([x,z,yaw,k,col],i)=>{M4.compose(P4.set(x,.06,z),Q4.setFromAxisAngle(Y4,yaw),S4);inst.setMatrixAt(i,M4);

@@ -474,3 +474,43 @@ Reference for modelled geometry, colors and road markings. No photo pixels are u
 - [1105154123302743](https://www.mapillary.com/app/?pKey=1105154123302743) • aqua07 • 2019-04-10 • 13th-grand-to-oak, westbound
 - [2596927973822136](https://www.mapillary.com/app/?pKey=2596927973822136) • BigJ • 2024-02-23 • 12th-grand-to-oak, eastbound
 - [1063782598181773](https://www.mapillary.com/app/?pKey=1063782598181773) • BigJ • 2024-02-23 • 12th-grand-to-oak, eastbound
+
+### 12th Street, Main to Oak (Phase 22)
+
+Reference for modelled geometry, colors and road markings. No photo pixels are used. All Mapillary, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+- [3555822048061372](https://www.mapillary.com/app/?pKey=3555822048061372) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [1366025097439879](https://www.mapillary.com/app/?pKey=1366025097439879) • BigJ • 2024-02-23 • 12th-baltimore-to-main
+- [415031381014657](https://www.mapillary.com/app/?pKey=415031381014657) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [1100109994654389](https://www.mapillary.com/app/?pKey=1100109994654389) • BigJ • 2024-02-23 • 12th-main-to-walnut
+- [1589663411808685](https://www.mapillary.com/app/?pKey=1589663411808685) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [387464913907036](https://www.mapillary.com/app/?pKey=387464913907036) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [296952266480478](https://www.mapillary.com/app/?pKey=296952266480478) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [3655531924764457](https://www.mapillary.com/app/?pKey=3655531924764457) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [422026510212140](https://www.mapillary.com/app/?pKey=422026510212140) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [1072508317352555](https://www.mapillary.com/app/?pKey=1072508317352555) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [768171598245874](https://www.mapillary.com/app/?pKey=768171598245874) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [939573517289166](https://www.mapillary.com/app/?pKey=939573517289166) • BigJ • 2024-02-23 • 12th-walnut-to-grand
+- [368125629434545](https://www.mapillary.com/app/?pKey=368125629434545) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [388936613866722](https://www.mapillary.com/app/?pKey=388936613866722) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [1128824221872708](https://www.mapillary.com/app/?pKey=1128824221872708) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [1114405696647147](https://www.mapillary.com/app/?pKey=1114405696647147) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [735163922162423](https://www.mapillary.com/app/?pKey=735163922162423) • BigJ • 2024-02-23 • 12th-walnut-to-grand
+- [1097196154954784](https://www.mapillary.com/app/?pKey=1097196154954784) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [917896779808070](https://www.mapillary.com/app/?pKey=917896779808070) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [945852873717513](https://www.mapillary.com/app/?pKey=945852873717513) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [3760349607623716](https://www.mapillary.com/app/?pKey=3760349607623716) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [938586514509530](https://www.mapillary.com/app/?pKey=938586514509530) • BigJ • 2024-02-23 • 12th-walnut-to-grand
+- [843155977569807](https://www.mapillary.com/app/?pKey=843155977569807) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [1151058449398659](https://www.mapillary.com/app/?pKey=1151058449398659) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [2081533035312173](https://www.mapillary.com/app/?pKey=2081533035312173) • lvl5 • 2018-09-04 • 12th-grand-to-oak
+- [744507420985941](https://www.mapillary.com/app/?pKey=744507420985941) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [421174963810504](https://www.mapillary.com/app/?pKey=421174963810504) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [1230281764609720](https://www.mapillary.com/app/?pKey=1230281764609720) • BigJ • 2024-02-23 • 12th-st-2024-north-edge
+- [2596927973822136](https://www.mapillary.com/app/?pKey=2596927973822136) • BigJ • 2024-02-23 • 12th-grand-to-oak
+- [420061467349563](https://www.mapillary.com/app/?pKey=420061467349563) • BigJ • 2024-02-23 • 12th-grand-to-oak
+- [1063782598181773](https://www.mapillary.com/app/?pKey=1063782598181773) • BigJ • 2024-02-23 • 12th-grand-to-oak
+
+## Phase 23 • Traffic and signals
+
+No new photos. Signal masts, lane directions and vehicles follow frames already credited above, listed in PHASE_23.md. Car bodies are the existing generic models. The bus, wheels, signal heads and walk symbols are drawn in code.

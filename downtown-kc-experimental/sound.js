@@ -3,7 +3,7 @@ import {Vector3} from './vendor/three.module.js';
 import {options} from './options.js';
 const dir=new Vector3();
 export function soundscape(){
-  let ac,master,wind,water,bus,crowd,step,steps=0;
+  let ac,master,wind,water,engines=[],crowd,step,steps=0;
   function setup(){
     ac=new AudioContext();master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
     const buffer=ac.createBuffer(1,ac.sampleRate*5,ac.sampleRate),samples=buffer.getChannelData(0);
@@ -20,7 +20,8 @@ export function soundscape(){
       p.refDistance=range;p.rolloffFactor=2;p.setPosition(x,1.6,z);p.connect(master);return p;
     }
     wind=noise(180,.22);water=noise(4100,0,'highpass');
-    bus=point(-92,0,9);noise(330,.26,'lowpass',bus);noise(1100,.035,'bandpass',bus);
+    // Three voices follow the nearest cars: engine and tire noise rise with speed.
+    engines=[0,1,2].map(()=>{const at=point(0,-900,6);return {at,low:noise(210,0,'lowpass',at),tire:noise(950,0,'bandpass',at)};});
     crowd=point(49,-8,11);
     for(let j=0;j<6;j++){
       const gain=noise(235+j*88,.026,'bandpass',crowd);
@@ -33,15 +34,17 @@ export function soundscape(){
     try{if(options.sound&&!ac)setup();if(ac?.state==='suspended')ac.resume().catch(()=>{});}
     catch{options.sound=false;}
   }
-  function update(cam,player,dist,rain,playing){
+  function update(cam,player,dist,rain,playing,near){
     if(!master)return;
     const t=ac.currentTime;
     master.gain.setTargetAtTime((playing&&options.sound&&!document.hidden) ? .42 : 0,t,.08);
     if(!playing||!options.sound)return;
     const l=ac.listener,p=cam.position;cam.getWorldDirection(dir);
     l.setPosition(p.x,p.y,p.z);l.setOrientation(dir.x,dir.y,dir.z,0,1,0);
-    const z=180-((t*11)%435);
-    bus.setPosition(-92-.043*z,1.2,z);
+    const close=[...(near||[])].sort((a,b)=>a.d-b.d);
+    engines.forEach((e,i)=>{const c=close[i],v=c?Math.min(1,c.v/10):0,big=c?.kind==='bus'?1.7:1;
+      if(c)e.at.setPosition(c.wx,.8,c.wz);
+      e.low.setTargetAtTime(c?(.10+.26*v+.10*Math.max(0,c.a||0))*big:0,t,.18);e.tire.setTargetAtTime(c?.11*v*(1+1.4*rain):0,t,.18);});
     const under=player.x>38&&player.x<65&&player.z>-28&&player.z<21;
     water.setTargetAtTime(rain*(under?.018:.095),t,.3);
     wind.setTargetAtTime(.18+Math.sin(t*.4)*.04,t,.4);

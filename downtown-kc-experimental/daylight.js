@@ -1,5 +1,6 @@
 // Mapillary 521383892230940, 2865351873775447 and the R2 recipes.
 // All projections are visual estimates. Backing meshes retain collision.
+import {lens} from './signals.js';
 import * as T from './vendor/three.module.js';
 import {radial} from './hybrid.js';
 const V=(...a)=>new T.Vector3(...a), up=V(0,1,0);
@@ -498,17 +499,14 @@ function yardCladding(owner,p,axis,n){
   metal.line(Q(.82,3.21,.38),Q(10.06,3.21,.38),.47,.93);
   lettering(owner,Q,5.44,3.21,.86,8.97,.43,["World's Largest Selection Craft Beer"],'#1f1e20','#f9f6ed','Yard House • awning');
   metal.line(S(.1,3.21,.35),S(8.7,3.21,.35),.46,.88);
-  lettering(owner,S,4.4,3.21,.81,6.8,.42,['Yard House'],'#1f1e20','#f9f6ed','Yard House • Main awning');
+  lettering(owner,(u,y,d)=>S(8.8-u,y,d),4.4,3.21,.81,6.8,.42,['Yard House'],'#1f1e20','#f9f6ed','Yard House • Main awning');
   const pole=(x,y,d)=>Q(x-4.36,y,d+2.09);
   metal.line(pole(0,.215,0),pole(0,6.2,0),.2,.2);
   metal.line(pole(0,.22,0),pole(0,.8,0),.42,.42);
   metal.line(pole(-.58,3.49,0),pole(.59,3.49,0),1.29,.125);
   lettering(owner,pole,0,3.49,.14,1.14,1.26,['RIGHT LANE','MUST','TURN RIGHT'],'#efefea','#15171a','Main • mandatory right turn');
   metal.line(pole(-.25,5.06,.09),pole(.25,5.06,.09),1.35,.35);
-  for(let i=0;i<3;i++){
-    const lens=add(owner,new T.CircleGeometry(.143,16),new T.MeshStandardMaterial({color:0x202121,emissive:i===2?0x00cc82:0x090909}),'13th • signal lens');
-    lens.position.copy(pole(0,5.46-i*.405,.28));lens.rotation.y=Math.atan2(n.x,n.z);
-  }
+  {const p=pole(0,5.055,.28);lens(p.x,p.y,p.z,Math.atan2(n.x,n.z),'M13',Math.abs(n.z)>Math.abs(n.x)?'NS':'EW',.405,.143);}
   metal.finish();
 }
 

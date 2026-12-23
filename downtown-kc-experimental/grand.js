@@ -1,6 +1,7 @@
 // Phase 20. Grand Boulevard from 12th to Truman, and 13th from Walnut to Grand.
 // Survey grid before geo-frame alignment. Evidence and limits are in PHASE_20.md.
 // Called from crossblocks.js with its shared wall, glazing and lettering tools.
+import {lens,ped} from './signals.js';
 import * as T from './vendor/three.module.js';
 import {radial} from './hybrid.js';
 import {look} from './hours.js';
@@ -78,7 +79,7 @@ export function buildGrand(K){
 
   // ---- Street markings. 474104443824335, 2793283720984374, 207954181141556, 884556215457927. ----
   function markings(){
-    const runs=[[-128,9.6],[33.2,162.6],[182.6,253.6]];
+    const runs=[[-113,9.6],[33.2,162.6],[182.6,253.6]];
     for(const [a,b] of runs){
       line(2.35,.1,a+4,b-2);line(4.3,.13,a,b);line(5.12,.13,a,b);line(15.72,.13,a,b);line(16.55,.13,a,b);
       for(let z=a+3;z<b-3;z+=7.4){slash(4.36,z+1.5,5.06,z,.13,WHITE);slash(15.78,z,16.49,z+1.5,.13,WHITE);}
@@ -87,7 +88,7 @@ export function buildGrand(K){
     line(18.2,.1,36,104);line(18.2,.1,-104,-20);
     const pair=(u,a,b,v=u)=>{line(u-.13,.1,a,b,YEL,v-.13);line(u+.13,.1,a,b,YEL,v+.13);};
     // Painted medians with double yellow edges, closed ends and sparse diagonals.
-    for(const [a,b] of [[-124,-50],[-14,8.8],[70,161.6],[221,252.6]]){
+    for(const [a,b] of [[-112,-50],[-14,8.8],[70,161.6],[221,252.6]]){
       pair(8.5,a,b);pair(12.15,a,b);for(const z of [a,b-.1])across(z,.1,8.4,12.25,YEL);
       for(let z=a+5;z<b-4;z+=7.6)slash(8.63,z,12.02,z+1.5,.13,YEL);
     }
@@ -119,16 +120,16 @@ export function buildGrand(K){
 
   // ---- Signals on black masts shared with the tall street lamps. 835704223695903, 349437766602060. ----
   function signals(){
-    const head=(x,y,z,yaw,state)=>{box(x,y,z,.38,1.12,.26,0x17191a,yaw,'metal');const s=Math.sin(yaw),c=Math.cos(yaw);
-      ['r','a','g'].forEach((k,i)=>{const on=k===state,col=on?{r:0xff3022,g:0x35ff8a}[k]:{r:0x2a0c0a,a:0x2a2008,g:0x08251a}[k];box(x+s*.14,y+.36-i*.36,z+c*.14,.24,.24,.03,col,yaw,on?'lamp'+k:'paint');box(x+s*.21,y+.50-i*.36,z+c*.21,.3,.03,.16,0x17191a,yaw,'metal');});};
-    const mast=(x,z,dir,len,facing,text,heads)=>{
+    const head=(x,y,z,yaw,id)=>{box(x,y,z,.38,1.12,.26,0x17191a,yaw,'metal');const s=Math.sin(yaw),c=Math.cos(yaw);
+      for(let i=0;i<3;i++)box(x+s*.21,y+.50-i*.36,z+c*.21,.3,.03,.16,0x17191a,yaw,'metal');lens(x+s*.136,y,z+c*.136,yaw,id,'NS');};
+    const mast=(x,z,dir,len,facing,text,heads)=>{const id=text==='13th St'?'G13':'G14';
       const yaw=yawAt(z),ex=x+dir*len,ez=z+dir*len*slope;beam([x,0,z],6.15,[ex,0,ez],6.45,.15,BLACK);
       const f=facing>0?yaw:yaw+Math.PI;
-      for(const t of heads)head(x+dir*len*t,6.28,z+dir*len*t*slope+facing*.16,f,'g');
+      for(const t of heads)head(x+dir*len*t,6.28,z+dir*len*t*slope+facing*.16,f,id);
       const t=.2,sx=x+dir*len*t,sz=z+dir*len*t*slope;
       for(const q of [1,-1])lettering(text,sx,6.62,sz+q*.12,1.9,.42,q>0?yaw:yaw+Math.PI,{bg:'#171a26',fg:'#f2f2ec',font:'Arial',lit:.12});
       // Pedestrian head and one-way plate.
-      box(x+dir*.42,2.75,z,.42,.46,.3,0x17191a,yaw,'metal');box(x+dir*.42,2.75,z+facing*.17,.26,.28,.03,0xff6a24,yaw,'lampr');
+      box(x+dir*.42,2.75,z,.42,.46,.3,0x17191a,yaw,'metal');ped(x+dir*.42,2.75,z+facing*.17,f,id,'NS');
     };
     mast(20,13.1,-1,11.2,1,'13th St',[.98,.6]);mast(-4.8,30.6,1,9.0,-1,'13th St',[.98,.58]);
     mast(8.7,168.5,-1,9.8,1,'14th St',[.98,.58]);mast(-13.1,180.7,1,8.2,-1,'14th St',[.96]);

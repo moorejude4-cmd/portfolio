@@ -22,7 +22,8 @@ export function radial(material,mode){
   material.needsUpdate=true;
 }
 // Runs every frame from game.js, with or without live imagery.
-export function updateEast(player){for(const e of eastDetail)e.o.visible=player.x>e.x;}
+// Entries hide by x alone, or by distance r from a box [x0,z0,x1,z1], all in world metres.
+export function updateEast(player){for(const e of eastDetail)e.o.visible=e.box?Math.hypot(Math.max(e.box[0]-player.x,0,player.x-e.box[2]),Math.max(e.box[1]-player.z,0,player.z-e.box[3]))<e.r:player.x>e.x;}
 export function updateHybrid(localCity,player,streaming){
   playerXZ.value.set(player.x,player.z);live.value=Number(streaming);
   if(!streaming)return;

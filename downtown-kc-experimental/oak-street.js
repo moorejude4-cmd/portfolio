@@ -5,10 +5,10 @@ import {subtractCells} from './grand-street.js';
 export const oakW=z=>205.4-.0565*z,OAK=22.5,oakE=z=>oakW(z)+OAK;
 export const oak=(u,z)=>oakW(z)+u; // metres from the west curb
 export const oakYaw=Math.atan2(-.0565,1);
-const Z0=-134,Z1=334,EAST=392;
+const Z0=-206,Z1=334,EAST=392;
 export const n13=x=>26.7+.056*(x-200),s13=x=>n13(x)+10.7;      // 13th St edges
 export const nTr=x=>266.6+.06*(x-89),sTr=x=>nTr(x)+13.4;       // Truman Rd North Drive edges
-export const OAK_GAPS_W=[[-23,-13],[n13(203),s13(203)],[132.5,141.5],[nTr(190),sTr(190)]],OAK_GAPS_E=[[1.5,8.5],[n13(227),s13(227)],[137,147.5],[nTr(213),sTr(213)]];
+export const OAK_GAPS_W=[[-123.4,-113.0],[-23,-13],[n13(203),s13(203)],[132.5,141.5],[nTr(190),sTr(190)]],OAK_GAPS_E=[[-122.2,-111.7],[1.5,8.5],[n13(227),s13(227)],[137,147.5],[nTr(213),sTr(213)]];
 
 export function carveOak(p,n,u,idx){
   const cells=[];for(let z=Z0;z<Z1;z+=39)cells.push([z,Math.min(Z1,z+39),oakW(z)-1.6,oakW(Math.min(Z1,z+39))-1.6,EAST,EAST]);
@@ -22,7 +22,7 @@ export function gradeOak(data){
     add('asphalt',[[oakW(z)-1.6,z],[oakW(z)+OAK,z],[oakW(e)+OAK,e],[oakW(e)-1.6,e]]);
     for(const [a,b] of [[OAK,60],[60,110],[110,EAST-215]])add('asphalt',[[oakW(z)+a,z],[a>100?EAST:oakW(z)+b,z],[a>100?EAST:oakW(e)+b,e],[oakW(e)+a,e]]);}
   // Plain ground past both ends, inside the live imagery radius.
-  for(const [a,b,x] of [[Z1,452,89.2],[-292,-136,30]])add('asphalt',[[x,a],[EAST,a],[EAST,b],[x,b]]);
+  for(const [a,b,x] of [[Z1,452,89.2],[-292,-200,30]])add('asphalt',[[x,a],[EAST,a],[EAST,b],[x,b]]);
   // Lots east and south of the arena, and Truman east of the old map edge.
   for(const [z0,z1,x0] of [[130.2,144,171.2],[144,176,89.2],[176,208,89.2],[208,240,89.2],[240,262,89.2],[262,298,89.2],[298,Z1,89.2]])
     add('asphalt',[[x0,z0],[oakW(z0)-1.6,z0],[oakW(z1)-1.6,z1],[x0,z1]]);
@@ -40,7 +40,7 @@ export function gradeOak(data){
   }
   const E=(z,d)=>oakE(z)+5.6+d;
   // Courthouse terrace, Kessler walks, the corner plaza and the AT&T apron.
-  island([[E(-126,0),-126],[312,-122],[312,-36],[E(-38,0),-38]]);
+  island([[E(-106,0),-106],[334,-101],[334,-36],[E(-38,0),-38]]);
   island([[E(s13(230),0),s13(230)],[282,s13(282)],[282,58],[E(57,0),57]]);
   add('concrete',[[176,s13(176)],[oakW(38)-6.1,s13(199)],[oakW(54)-6.1,54.4],[183,54.4],[176,50]]);
   island([[E(102,0),102],[252,103],[252,136],[E(137,0),137]]);

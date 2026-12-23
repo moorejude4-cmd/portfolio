@@ -1,3 +1,5 @@
+import {gradeWest,nearWest} from './west-corners.js';
+import {mainNB,walnut,balt,truN} from './traffic.js';
 import {options} from './options.js';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
@@ -5,6 +7,8 @@ import {districtMaterials,seeded} from './district-materials.js';
 import {gardenKit,petals,solids} from './crossblocks.js';
 import {gradeGrand} from './grand-street.js';
 import {gradeOak} from './oak-street.js';
+import {gradeTwelfth} from './twelfth-street.js';
+import {twelfthSolids} from './twelfth.js';
 import {oakSolids} from './oak.js';
 import {grandSolids} from './grand.js';
 
@@ -46,8 +50,8 @@ function geometry(pos,index,uv){
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();return g;
 }
 export function installDistrict(scene,data,triangles,drawMaps){
-  if(!data.grand)gradeOak(data);
-  gradeGrand(data);
+  const fresh=!data.grand;if(fresh)gradeOak(data);
+  gradeGrand(data);if(fresh)gradeTwelfth(data);if(fresh)gradeWest(data);
   const m=districtMaterials(drawMaps),rand=seeded(1492),batches=new Map(),meshes=[];
   const box=new T.BoxGeometry(),shrub=mergeGeometries(Array.from({length:6},(_,i)=>new T.PlaneGeometry(1.96,2.34).rotateX(-.6+.22*i).rotateY(i*2.40))),[wood,leaves]=ginkgo();
   // The software path also uses indexed geometry.
@@ -67,6 +71,10 @@ export function installDistrict(scene,data,triangles,drawMaps){
     const v=[];for(const y of [-.5,.5])for(const [x,z] of [[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]])v.push(new T.Vector3(x,y,z).applyMatrix4(M));
     for(const [a,b,c] of [[4,6,5],[4,7,6],[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]])triangle(name,[v[a],v[b],v[c]],'District fixture');
   }
+  // Brick furnishing strips stop at the curb: these ran on across Truman and 13th at Baltimore.
+  const across=(x,z)=>x<20&&x>-296&&Math.abs(z-truN(x))<6.7||x<-278&&x>-296&&Math.abs(z-5.2-(x+285)*.055)<5;
+  {const [p,ix]=data.surfaces.band,keep=[];for(let j=0;j<ix.length;j+=3){const t=[p[ix[j]],p[ix[j+1]],p[ix[j+2]]];if(!across((t[0][0]+t[1][0]+t[2][0])/3,(t[0][1]+t[1][1]+t[2][1])/3))keep.push(ix[j],ix[j+1],ix[j+2]);}data.surfaces.band=[p,keep];
+    data.curbFaces=data.curbFaces.filter(([a,b,c,d])=>!across((a+c)/2,(b+d)/2));}
   for(const [label,[pts,idx]] of Object.entries(data.surfaces)){
     const y=label==='asphalt'?.064:.224;
     const tile=label==='concrete'?1.5:label==='band'?1.68:2;
@@ -86,6 +94,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
   ]);
   const bareBaltimore=(x,z)=>z>12&&z<148&&Math.abs(x+284.87+.054*z)<6;
   function planter(x,y,z,a){
+    if(z<-105)return; // 12th draws its own black curb planters
     if(x>180){ // Oak has low concrete tree wells with shrubs
       const c=Math.cos(a),s=Math.sin(a);for(const [u,v,w,d] of [[0,.62,2.6,.14],[0,-.62,2.6,.14],[1.23,0,.14,1.1],[-1.23,0,.14,1.1]])boxAt('Tree wells',m.curb,x+u*c+v*s,y+.09,z-u*s+v*c,w,.2,d,a);
       boxAt('Planter soil',m.soil,x,y+.05,z,2.35,.12,1.1,a);
@@ -106,7 +115,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
     }
     collider('District planter',matrix(x,y+.225,z,a,1.8,.45,1.2));
   }
-  if(drawMaps)for(const [x0,z0,x1,z1,side,out,h] of [...solids,...grandSolids,...oakSolids]){
+  if(drawMaps)for(const [x0,z0,x1,z1,side,out,h] of [...solids,...grandSolids,...oakSolids,...twelfthSolids]){
     const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz),k=out/2*side;
     collider('Cross block face',matrix((x0+x1)/2-dz/l*k,h/2+.05,(z0+z1)/2+dx/l*k,Math.atan2(-dz,dx),l,h,out));
   }
@@ -144,11 +153,14 @@ export function installDistrict(scene,data,triangles,drawMaps){
     }
   }
   function tree(x,y,z,a){
+    if(nearWest(x,z)){for(let i=0;i<21;i++)rand();return;}
+    // Keep planters off the northbound track and Walnut's southbound lane.
+    if(z>20&&z<256){const e=mainNB(z)+2.0,w=walnut(z)-3.35;if(x>mainNB(z)-1.2&&x<e)x=e;if(x>w&&x<walnut(z))x=w;}
     // West of Baltimore, on the office frontage. Skip the planter, tree and their colliders.
     if(x< -303 && x> -352 && z>157 && z<192){for(let i=0;i<21;i++)rand();return;}
     // Open patio frontage without trees on the north side, 186668873321441.
     if(x>-66 && x<-20 && z>160 && z<167.5){for(let i=0;i<21;i++)rand();return;}
-    planter(x,y,z,a);const s=(.85+rand()*.30)*(x>-21&&x<20&&z>30||x>180?.8:1),M=matrix(x,bareBaltimore(x,z)?y:y+.35,z,rand()*Math.PI*2,s);
+    planter(x,y,z,a);const s=(.85+rand()*.30)*(z<-105?(z<-138&&x>-78&&x<-38?1.35:.66):x>-21&&x<20&&z>30||x>180?.8:1),M=matrix(x,bareBaltimore(x,z)?y:y+.35,z,rand()*Math.PI*2,s);
     // Broader, more varied crowns in the 14th Street photo (lvl5 246861377196014).
     const avenue=x>-183&&x<-18&&Math.abs(z-164.45-(x+139.6)*.055)<7;
     if(avenue&&(x<-114||x>-89)&&drawMaps)garden(x,y,z,a);
@@ -179,9 +191,12 @@ export function installDistrict(scene,data,triangles,drawMaps){
   // Two trees beside the Chipotle terrace move 32 cm toward the curb so the walk stays open.
   for(const [x,z,a] of data.trees)tree(x,.224,z+(x>-131&&x<-112&&z>158&&z<160.5?.32:0),a);
   for(const [x,z,y] of data.otherTrees)tree(x,y,z,0);
-  for(const [x,z,a] of data.barriers)planter(x,.065,z,a);
+  // Event closure planters stay out of the driving lanes.
+  for(const [x,z,a] of data.barriers)if(!(z>20&&z<246&&(Math.abs(x-mainNB(z))<2.2||x>walnut(z)-3.6&&x<walnut(z)+3.9)))planter(x,.065,z,a);
   for(const [x,z,a] of data.parking){
     if(x>-84&&x<-26&&Math.abs(z-163.8-(x+81)*.063)<.6)continue; // no curb parking on the north side here
+    // Photos show no curb parking beside the northbound track or on Walnut's west side.
+    if(z>13&&z<246&&(Math.abs(x-mainNB(z))<2.4||z>24&&x<walnut(z)-1.2&&x>walnut(z)-4.4))continue;
     const M=matrix(x,0,z,a);
     for(const u of [-3.08,3.08]){
       for(const side of [-1,1]){
