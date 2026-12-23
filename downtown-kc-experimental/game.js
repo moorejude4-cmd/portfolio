@@ -1,3 +1,4 @@
+import {freeUploaded} from './memory.js';
 import {nightWindows} from './skyline.js';
 import {theaterShading} from './recess.js';
 import {localLights} from './pools.js';
@@ -31,7 +32,7 @@ async function main(){
   const gpu=options.gpu?await import('./gpu.js'):null;
   let renderer;
   const economy=options.mobile&&options.low;
-  const gl=gpu||canvas.getContext('webgl2',{antialias:!economy,powerPreference:economy?'low-power':'high-performance'});
+  const gl=gpu||canvas.getContext('webgl2',{antialias:true,powerPreference:economy?'low-power':'high-performance'});
   if(gpu)renderer=await gpu.openGPU(canvas);
   else if(gl)renderer=new T.WebGLRenderer({canvas,context:gl,antialias:!economy});
   else {const {SoftwareView}=await import('./software.js');renderer=new SoftwareView(canvas);}
@@ -63,12 +64,15 @@ async function main(){
   const pools=gl?localLights(scene,localCity):null;
   if(gpu){renderer.kcPrepare=gpu.materials(renderer);scene.traverse(renderer.kcPrepare);}
   let updateTiles=null;
-  if(gl){
+  if(gl&&options.far==='built')get('stream-status').hidden=true;
+  else if(gl){
     try{ const {streamCity}=await import("./photo-city.js");updateTiles=streamCity(scene,renderer,camera,localCity,world,touch); }
     catch{get("stream-status").textContent="Live renderer unavailable. Local city active.";}
   }else get("stream-status").textContent="Live imagery requires WebGL 2. Local city active.";
   const pipeline=gpu?await gpu.pipeline(renderer,scene,camera,sun):gl?createPipeline(renderer,scene,camera,sun):null;
   const updateShadows=gl?shadows(renderer,scene,camera,sun):null;
+  const tidy=gl&&!gpu?freeUploaded(renderer):null;
+  if(gl&&!gpu)canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();hint.textContent='The graphics reset. Reload the page to keep walking.';start.textContent='Reload';start.onclick=()=>location.reload();});
   const contact=new T.Vector3(),pivot=new T.Vector3(),boom=new T.Vector3(),aim=new T.Vector3(),chest=new T.Vector3();
   const desired=new T.Vector3(),smoothed=new T.Vector3();let first=true,yaw=Math.PI/2,pitch=.03;
   const resize=()=>{renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();pipeline?.resize(innerWidth,innerHeight);};
@@ -178,7 +182,7 @@ async function main(){
     }
     camera.position.copy(chest).addScaledVector(boom,length);camera.lookAt(aim);
     avatar.update(player,player.x-oldX,player.z-oldZ,dt,simTime,length>.55,sprinting);sky.position.copy(camera.position);
-    life?.(camera,now*.001);weather?.(now*.001);pools?.(camera,now*.001);
+    life?.(camera,now*.001);tidy?.(now*.001);weather?.(now*.001);pools?.(camera,now*.001);
     sun.target.position.copy(chest);sun.position.copy(chest).addScaledVector(sunDirection,160);
     if(localCity.userData.arenaGlass)localCity.userData.arenaGlass.emissiveIntensity=.22*(1-T.MathUtils.smoothstep(sun.intensity,0,.65));
     updateShadows?.(now*.001,active&&(!!f||!!r||!player.grounded));

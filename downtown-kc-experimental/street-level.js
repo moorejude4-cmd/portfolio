@@ -28,7 +28,7 @@ function palette(r){
 }
 function atlas(labels){
   const canvas=document.createElement('canvas'),cols=4,rows=Math.ceil(labels.size/cols);
-  canvas.width=2048;canvas.height=rows*80;
+  canvas.width=2048;canvas.height=rows*80;canvas.kcKeep=1024*680;
   const c=canvas.getContext('2d'),slots=new Map();let i=0;
   for(const [name,[bg,fg,font]] of labels){
     const x=i%cols*512,y=Math.floor(i/cols)*80;

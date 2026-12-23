@@ -6,6 +6,7 @@ import {radial,EAST,eastDetail} from './hybrid.js';
 import {buildTwelfth} from './twelfth.js';
 import {look} from './hours.js';
 import {options} from './options.js';
+import {fit} from './memory.js';
 import {seeded} from './district-materials.js';
 import {mapMeters} from './finishes.js';
 import {buildGrand} from './grand.js';
@@ -17,7 +18,9 @@ const BRICK=[.80,.81,.76],RED=[1.0,1.0,.92],DEEP=[.62,.63,.62],LIME=[.83,.80,.72
 const noise=(a,b)=>.5+.27*Math.sin(a*.61+b*.37)+.23*Math.sin(a*.217-b*1.13+1.9);
 
 function canvas(w,h,paint,color=true){
-  const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h);
+  const c=document.createElement('canvas'),k=fit(w,h),g=c.getContext('2d');
+  // Phones paint at the size they keep, so the full-size picture never exists.
+  c.width=Math.round(w*k);c.height=Math.round(h*k);if(k<1)g.scale(c.width/w,c.height/h);paint(g,w,h);
   const t=new T.CanvasTexture(c);if(color)t.colorSpace=T.SRGBColorSpace;
   t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;
 }

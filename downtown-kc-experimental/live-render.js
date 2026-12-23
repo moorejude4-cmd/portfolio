@@ -17,6 +17,11 @@ export async function installEnvironment(renderer,scene){
   const generator=new T.PMREMGenerator(renderer);
   generator.compileEquirectangularShader();
   const hdri=await new HDRLoader().loadAsync('./assets/kloofendal_48d_partly_cloudy_puresky_2k.hdr');
+  if(options.mobile){ // Half-size sky on phones. Four half floats a pixel.
+    const {data,width:w,height:h}=hdri.image,W=w>>1,H=h>>1,o=new data.constructor(W*H*4);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*2*w+x*2)*4,j=(y*W+x)*4;o[j]=data[i];o[j+1]=data[i+1];o[j+2]=data[i+2];o[j+3]=data[i+3];}
+    hdri.image={data:o,width:W,height:H};hdri.needsUpdate=true;
+  }
   hdri.mapping=T.EquirectangularReflectionMapping;
   const environment=generator.fromEquirectangular(hdri);
   // Rotate the panorama's original solar azimuth onto the morning key light.
