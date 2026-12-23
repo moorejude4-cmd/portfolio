@@ -11,6 +11,8 @@ import {gridToLocal} from './geo-frame.js';
 const box=new T.BoxGeometry(),tube=new T.CylinderGeometry(.5,.5,1,8);
 const face=new T.PlaneGeometry();
 const frame=new T.Object3D();
+// These storefronts and their signs are modelled in crossblocks.js.
+const facades19=new Set(['Blue Sushi Sake Grill','KC Hooley House','Rally House','County Road Ice House']);
 function standard(color,metalness=0,roughness=.75){
   return new T.MeshStandardMaterial({color,metalness,roughness});
 }
@@ -60,7 +62,7 @@ export async function streetLevel(city,renderer){
   }catch(error){console.warn('Using simple bins',error);}
   const {mat:lettering,slots}=atlas(labels);
   const steel=standard(0x333d41,.45),silver=standard(0x899498,.55),wood=standard(0x846045),
-    bronze=standard(0x554736,.45),black=standard(0x262a2c),red=standard(0xb33228),green=standard(0x247b61),
+    bronze=standard(0x554736,.45),black=standard(0x262a2c),red=standard(0xb33228),green=standard(0x247b61),hydrantBody=standard(0xd4582c),hydrantCap=standard(0x3d6b46),
     yellow=standard(0xd7a53e),paving=standard(0xaba8a0),rail=standard(0x9c9da2,.65,.36);
   const glass=new T.MeshStandardMaterial({color:0x8eb9c1,transparent:true,opacity:.36,depthWrite:false,metalness:.25,roughness:.18});
   const glow=standard(0x94745b);glow.emissive.set(0xcd8954);glow.emissiveIntensity=.24;
@@ -94,7 +96,7 @@ export async function streetLevel(city,renderer){
   for(const [i,r] of businesses.placed.entries()){
     const b=r.bay,[x,z]=b.center,[nx,nz]=b.normal,yaw=Math.atan2(nx,nz),w=b.width;
     const at=assembly(x,z,yaw),food=['restaurant','pub','bar','cafe','fast_food','nightclub','bakery','pastry'].includes(r.category);
-    if(detailed(r,at))continue;
+    if(facades19.has(r.name)||detailed(r,at))continue;
     currentBay=new T.Vector3(x,0,z).applyMatrix4(gridToLocal);bays.push(currentBay);
     // A shallow display recess sits on the existing shell and keeps its original collider.
     at('display back',box,dim,0,1.55,.09,w,2.8,.06);
@@ -197,8 +199,8 @@ export async function streetLevel(city,renderer){
         at('newspaper windows',box,dim,0,.72,.226,.37,.46,.03);
         at('newspaper feet',box,black,0,.14,0,.42,.24,.38);
       }else if(kind==='hydrant'){
-        at('hydrant body',tube,red,0,.36,0,.25,.71,.25);at('hydrant bonnet',tube,red,0,.74,0,.32,.14,.32);
-        at('hydrant branches',box,red,0,.47,0,.49,.16,.16);
+        at('hydrant body',tube,hydrantBody,0,.36,0,.25,.71,.25);at('hydrant bonnet',tube,hydrantCap,0,.74,0,.32,.14,.32);
+        at('hydrant branches',box,hydrantBody,0,.47,0,.49,.16,.16);
       }else if(kind==='shelter'||kind==='stop'){
         if(kind==='shelter'){
           at('shelter roofs',box,silver,0,2.60,0,4.25,.13,1.58);

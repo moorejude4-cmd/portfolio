@@ -105,9 +105,9 @@ export function installDistrict(scene,data,triangles,drawMaps){
   function garden(x,y,z,a){
     const kit=gardenKit(),north=z<164.45+(x+139.6)*.055,ux=Math.cos(a),uz=-Math.sin(a);
     for(const t of [0,2.72,5.44]){
-      const X=x+ux*t,Z=z+uz*t;if(X>-115)continue;
+      const X=x+ux*t,Z=z+uz*t;if(X>-115&&X<-89||X>-20||x>-66&&north)continue;
       if(t){
-        const M=matrix(X,y,Z,a,1.3,1.12,1);
+        const M=matrix(X,y,Z,a,1.3,1.12,t>3?.965:.982); // Offset faces where runs overlap.
         instance('Perforated aluminum planters',tub,m.bronze,M);
         boxAt('Planter soil',m.soil,X,y+.36,Z,2.26,.13,1.135,a);
         collider('District planter',matrix(X,y+.25,Z,a,2.34,.5,1.2));
@@ -115,6 +115,14 @@ export function installDistrict(scene,data,triangles,drawMaps){
       const w=t?1.05:.8,top=y+(t?.42:.36);
       const place=(key,g,mat,u,v,h,s,c)=>instance(key,g,mat,matrix(X+ux*u-uz*v,top+h,Z+uz*u+ux*v,bed()*6.28,s),new T.Color(c),true);
       const street=north?1:-1;
+      if(x>-89){
+        // Walnut to Grand: low hedge with burgundy and rust foliage. 583983445915653, 210282154035998.
+        for(let k=0;k<(options.low?5:14);k++){
+          const edge=k%2,u=(bed()-.5)*2*w,v=edge?street*(.36+bed()*.14):(bed()-.62)*street*.55;
+          place('Trailing flowers',kit.leafy,kit.leafMat,u,v,edge?-.03:.02,.62+bed()*.3,edge?[0x8c3a2c,0x7a2630,0xb06a35][(bed()*3)|0]:[0x6f9440,0x7fa04c,0x5f8238][(bed()*3)|0]);
+        }
+        continue;
+      }
       for(let k=0;k<(options.low?3:8);k++){
         const u=(k/(options.low?2:7)-.5)*2*w+(bed()-.5)*.14,c=petals[(bed()*petals.length)|0];
         place('Trailing flowers',kit.tuft,kit.bloomMat,u,street*(.42+bed()*.14),-.02-bed()*.1,.74+bed()*.36,c);
@@ -126,10 +134,12 @@ export function installDistrict(scene,data,triangles,drawMaps){
   function tree(x,y,z,a){
     // West of Baltimore, on the office frontage. Skip the planter, tree and their colliders.
     if(x< -303 && x> -352 && z>157 && z<192){for(let i=0;i<21;i++)rand();return;}
+    // Open patio frontage without trees on the north side, 186668873321441.
+    if(x>-66 && x<-20 && z>160 && z<167.5){for(let i=0;i<21;i++)rand();return;}
     planter(x,y,z,a);const s=.85+rand()*.30,M=matrix(x,bareBaltimore(x,z)?y:y+.35,z,rand()*Math.PI*2,s);
     // Broader, more varied crowns in the 14th Street photo (lvl5 246861377196014).
     const avenue=x>-183&&x<-18&&Math.abs(z-164.45-(x+139.6)*.055)<7;
-    if(avenue&&x<-114&&drawMaps)garden(x,y,z,a);
+    if(avenue&&(x<-114||x>-89)&&drawMaps)garden(x,y,z,a);
     if(avenue)M.scale(new T.Vector3(1.34+.12*Math.sin(x),1,1.23));
     // Extra edge clusters and hanging shoots in the historical Main to Walnut
     // view only. Keep a separate RNG to preserve the rest of the district.
@@ -154,10 +164,12 @@ export function installDistrict(scene,data,triangles,drawMaps){
     instance('Ginkgo leaf clusters',leaves,m.leaf,M,new T.Color().setRGB(.84+rand()*.16,.88+rand()*.12,.74+rand()*.19).multiplyScalar(avenue?.78:1),true);
     collider('Ginkgo trunk',matrix(x,y+2.8*s,z,0,.23*s,5.6*s,.23*s));
   }
-  for(const [x,z,a] of data.trees)tree(x,.224,z,a);
+  // Two trees beside the Chipotle terrace move 32 cm toward the curb so the walk stays open.
+  for(const [x,z,a] of data.trees)tree(x,.224,z+(x>-131&&x<-112&&z>158&&z<160.5?.32:0),a);
   for(const [x,z,y] of data.otherTrees)tree(x,y,z,0);
   for(const [x,z,a] of data.barriers)planter(x,.065,z,a);
   for(const [x,z,a] of data.parking){
+    if(x>-84&&x<-26&&Math.abs(z-163.8-(x+81)*.063)<.6)continue; // no curb parking on the north side here
     const M=matrix(x,0,z,a);
     for(const u of [-3.08,3.08]){
       for(const side of [-1,1]){
@@ -169,7 +181,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
     }
   }
   // Buildings rebuilt in HD with their own ground floors (assets/*_hd.glb) keep their real base, not generic glazing.
-  const HD_GROUND=[[-285,-247.5,106,151.5],[-283,-199,12,104],[-342,-293,10,104],[-182,-127.4,1,6],[-129,-104,20,26],[-115,-110,177.5,212],[-94,-90,181,216],[-124,-111,176,180],[-111.5,-108.8,143.8,152]]; // Hilton President stone ground floor; 1300 Main block and P&L Apartments (block1300_hd.glb, plapts_hd.glb)
+  const HD_GROUND=[[-285,-247.5,106,151.5],[-283,-199,12,104],[-342,-293,10,104],[-182,-127.4,1,6],[-129,-104,20,26],[-115,-110,177.5,212],[-94,-90,181,216],[-124,-111,176,180],[-111.5,-108.8,143.8,152],[-88.5,-15,157,163]]; // Hilton President stone ground floor; 1300 Main block and P&L Apartments (block1300_hd.glb, plapts_hd.glb)
   // The raised Chipotle glazing replaces the four display bays facing 14th
   // and the first Walnut bay. Their old entrance canopies would cut the glass.
   const chipotlePatio=scene.getObjectByName('HD Building 195846019 - Chipotle glass');
@@ -186,7 +198,7 @@ export function installDistrict(scene,data,triangles,drawMaps){
     }
   }
   // 14th & Main SE: the real thing is the silver kiosk in street_details_hd.glb (Mapillary 2019), not a lantern tower.
-  const TOWERS_REMOVED=[[-188,169]];
+  const TOWERS_REMOVED=[[-188,169],[-94,174]]; // no lantern at 14th and Walnut in 278205684040075 or 583983445915653
   for(const [x,z] of data.towers){
     if(TOWERS_REMOVED.some(([a,b])=>Math.hypot(x-a,z-b)<3))continue;
     boxAt('Corner tower plinth',m.frame,x,1.95,z,.94,3.46,.94);

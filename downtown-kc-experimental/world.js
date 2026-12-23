@@ -378,6 +378,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
       for(const [x,z] of w.pts){const dx=x-w.c[0],dz=z-w.c[1],a=dx*ux+dz*uz,b=dx*vx+dz*vz;a0=Math.min(a0,a);a1=Math.max(a1,a);b0=Math.min(b0,b);b1=Math.max(b1,b);}
       if(a1-a0<b1-b0){continue;}
       for(const bb of [b0+.05,b1-.35]){
+        const mx=w.c[0]+bb*vx,mz=w.c[1]+bb*vz;if(mx>-13.4&&mx<-11.2&&mz>166&&mz<178)continue; // doubled survey crossing at Grand
         const o=lp.length/3;
         for(const [a,b] of [[a0,bb],[a1,bb],[a1,bb+.3],[a0,bb+.3]])lp.push(w.c[0]+a*ux+b*vx,.0655,w.c[1]+a*uz+b*vz);
         li.push(o,o+1,o+2,o,o+2,o+3);

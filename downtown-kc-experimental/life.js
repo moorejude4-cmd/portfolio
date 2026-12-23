@@ -56,7 +56,15 @@ export async function streetLife(scene,city,world,renderer){
   const animations=[],shades=[];
   function batch(name,matrices,range=130,motion=false){
     const o=(motion&&people||models).getObjectByName(name),g=o.geometry.clone().applyMatrix4(o.matrixWorld);
-    const mesh=new T.InstancedMesh(g,o.material,matrices.length);
+    let material=o.material;
+    if(name==='hydrantTrim'){
+      // Orange body and foot, green bonnet and nozzle caps (278205684040075).
+      const p=g.attributes.position,c=new T.Color(),v=[];
+      for(let i=0;i<p.count;i++){c.set(p.getY(i)>.55||p.getY(i)>.2&&Math.hypot(p.getX(i),p.getZ(i))>.17?0x3d6b46:0xd4582c);v.push(c.r,c.g,c.b);}
+      g.setAttribute('color',new T.Float32BufferAttribute(v,3));
+      material=new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.05});
+    }
+    const mesh=new T.InstancedMesh(g,material,matrices.length);
     mesh.name='District '+name;radial(mesh.material,'fixture');
     mesh.receiveShadow=true;mesh.castShadow=true;mesh.frustumCulled=false;scene.add(mesh);
     const items=matrices.map(m=>({m,p:new T.Vector3().setFromMatrixPosition(m),phase:rand()*6}));
