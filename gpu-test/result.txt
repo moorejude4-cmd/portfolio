@@ -1,26 +1,179 @@
 3
-LOG Failed to load resource: the server responded with a status of 404 ()
-adapter ["apple","","",false]
-ready after 131 s renderer=webgpu&quality=high&far=built&adaptive=off&sound=off&labstats=1
-frames {"count":715,"middle":27,"slow":36}
-KC
-MISSOURI
-Downtown KC
-STREET MAP
-N ↑
-Click to exploreSettings
-Mouse to look around
-W A S D Move
-SHIFT Run
-SPACE Jump
-ESC Release mouse
-Facade photo credits
-© OpenStreetMap contributors
-gtvbao
-2:05 walking, day, clear, 960x540
-middle frame 27.1 ms (37 FPS)
-slow frames  36.7 ms
-draw calls   1163
-graphics memory 881 MB, highest 881
-apple
-Copy numbers
+   6.1 Loading city…|
+   72.9 Loading city…|Getting the street ready
+   194.4 Click to explore|Mouse to look around
+READY 194.4 s  download MB 48.9 files 679 last file at 30.5
+SELF
+  119.6 s  writeTextureLayer three.webgpu.js:40794
+  16.5 s  (idle) :-1
+  7.5 s  createBindGroup three.webgpu.js:46593
+  6.7 s  updateAttribute three.webgpu.js:45895
+  5.0 s  (program) :-1
+  3.3 s  _draw three.webgpu.js:50628
+  2.9 s  P.createBuffer :3
+  2.9 s  updateBinding three.webgpu.js:46484
+  2.8 s  (garbage collector) :-1
+  2.2 s  build three.tsl.js:1850
+  1.7 s  Q.copyExternalImageToTexture :5
+  1.6 s  main game.js:32
+  1.5 s  im.onload bench14.js:198
+  1.1 s  P.createTexture :2
+  0.9 s  createProgram three.webgpu.js:51259
+  0.7 s  getDataURL three.core.js:6869
+  0.5 s  getDataFromNode three.webgpu.js:14595
+  0.3 s  analyze three.tsl.js:1728
+  0.3 s  make street-repairs.js:4
+  0.3 s  getNodeType three.tsl.js:1566
+  0.3 s  _getChildren three.tsl.js:1355
+  0.2 s  setup three.tsl.js:1703
+INCLUSIVE (game code)
+  162.0 s  main game.js:32
+  159.8 s  render lab31.js:74
+  159.8 s  render gpu.js:223
+  1.6 s  loadWorld world.js:27
+  1.5 s  im.onload bench14.js:198
+  1.3 s  installWindowPhotos photo-windows.js:132
+  1.1 s  crossBlocks crossblocks.js:92
+  0.8 s  walls14 bench14.js:158
+  0.7 s  chart bench14.js:166
+  0.7 s  plainOf bench14.js:171
+  0.5 s  ground14 bench14.js:94
+  0.5 s  installDistrict district.js:55
+  0.4 s   bench14.js:102
+  0.4 s  carve bench14.js:37
+  0.4 s  canvas crossblocks.js:19
+  0.3 s   street-repairs.js:0
+  0.3 s  make street-repairs.js:4
+  0.3 s  read bench14.js:41
+  0.3 s   bench14.js:43
+  0.2 s  fittings daylight.js:152
+  0.2 s  buildTwelfth twelfth.js:30
+  0.2 s  frame game.js:159
+  0.2 s  wall crossblocks.js:131
+  0.2 s  lettering crossblocks.js:185
+  0.2 s   bench14.js:41
+  0.2 s  CollisionWorld controller.js:21
+  0.2 s  midland daylight.js:125
+  0.2 s  alignCity geo-frame.js:9
+  0.2 s   crossblocks.js:186
+  0.2 s  parkedCars car-fleet.js:17
+  0.2 s  finish crossblocks.js:700
+  0.2 s  plantTrees street-trees.js:134
+  0.2 s  texture district-materials.js:7
+  0.2 s  surface district-materials.js:19
+  0.2 s  districtMaterials district-materials.js:5
+  0.2 s  grain district-materials.js:13
+  0.1 s  trafficView traffic-view.js:45
+  0.1 s  openGPU gpu.js:22
+  0.1 s  subtractCells grand-street.js:18
+  0.1 s  carModel car-models.js:37
+MEMORY textures 1070 buffers 47 pipelines 328
+   351.2 241 pic HTMLCanvasElement rgba8unorm-srgb
+   157.1 20 target/data rgba16float
+   151.5 33 pic HTMLImageElement rgba8unorm
+   147.8 110 pic HTMLImageElement rgba8unorm-srgb
+   74.2 4 pic other rgba16float
+   49.6 6 target/data depth24plus
+   36.1 8 pic HTMLCanvasElement rgba8unorm
+   30.6 139 pic other astc-4x4-unorm
+   18.0 4 target/data rgba8unorm
+   17.5 96 pic other etc2-rgb8unorm-srgb
+   10.7 2 pic other rgba8unorm-srgb
+   10.5 5 target/data r32float
+   8.2 50 pic other astc-4x4-unorm-srgb
+   4.0 2 target/data r8unorm
+   1.8 5 pic other etc2-rgb8unorm
+   1.3 1 pic other etc2-rgba8unorm-srgb
+   0.0 1 target/data rg16float
+BIGGEST
+   32.0 4096x1536x1 m13 rgba8unorm-srgb HTMLImageElement textures/b14-ground.jpg 
+   21.3 2048x2048x1 m12 rgba8unorm HTMLImageElement assets/street-field.webp 
+   21.3 2048x2048x1 m12 rgba8unorm HTMLCanvasElement  
+   21.1 1920x1080x1 m11 rgba16float  
+   21.1 1920x1080x1 m11 rgba16float  
+   16.0 2048x1024x1 m1 rgba16float  
+   16.0 512x512x6 m10 rgba16float  
+   16.0 512x512x6 m7 rgba16float  PMREM
+   15.8 1920x1080x1 m1 rgba16float  SMAANode.edges
+   15.8 1920x1080x1 m1 rgba16float  
+   15.8 1920x1080x1 m1 rgba16float  output
+   15.8 1920x1080x1 m1 rgba16float  output
+   15.8 1920x1080x1 m1 rgba16float  surface
+   15.8 1920x1080x1 m1 rgba16float  emission
+   15.8 1920x1080x1 m1 rgba16float  SMAANode.weights
+   15.8 1920x1080x1 m1 rgba16float  SMAANode.blend
+   14.2 2048x1360x1 m12 rgba8unorm-srgb HTMLCanvasElement  
+   13.3 1536x1698x1 m11 rgba8unorm-srgb HTMLCanvasElement  
+   9.0 1536x1536x1 m1 rgba8unorm  ShadowMap
+   9.0 1536x1536x1 m1 depth24plus  ShadowDepthTexture
+   9.0 1536x1536x1 m1 rgba8unorm  ShadowMap
+   9.0 1536x1536x1 m1 depth24plus  ShadowDepthTexture
+   8.0 2048x768x1 m12 rgba8unorm HTMLImageElement textures/b14-light-ground.jpg 
+   7.9 1920x1080x1 m1 depth24plus  depthBuffer
+   7.9 1920x1080x1 m1 depth24plus  
+   7.9 1920x1080x1 m1 depth24plus  depth
+   7.9 1920x1080x1 m1 r32float  
+   7.9 1920x1080x1 m1 depth24plus  depth
+   7.1 2048x683x1 m12 rgba8unorm-srgb HTMLCanvasElement  
+   5.6 2048x539x1 m12 rgba8unorm-srgb HTMLCanvasElement  
+   5.3 4096x256x1 m13 rgba8unorm-srgb HTMLCanvasElement  
+   5.3 4096x256x1 m13 rgba8unorm-srgb HTMLCanvasElement  
+   5.3 2048x512x1 m12 rgba8unorm-srgb HTMLCanvasElement  
+   5.3 1024x1024x1 m11 rgba8unorm-srgb HTMLImageElement textures/terra-color.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm-srgb HTMLImageElement textures/b14-brick.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm-srgb  
+   5.3 1024x1024x1 m11 rgba8unorm-srgb  
+   5.3 1024x1024x1 m11 rgba8unorm-srgb HTMLImageElement textures/b14-stone.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm-srgb HTMLImageElement textures/heritage-color.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm-srgb HTMLImageElement textures/brick-color.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm-srgb HTMLImageElement textures/concrete-color.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm HTMLCanvasElement  
+   5.3 1024x1024x1 m11 rgba8unorm-srgb HTMLImageElement textures/dark-color.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm-srgb HTMLImageElement main7/masonry.webp 
+   5.3 1024x1024x1 m11 rgba8unorm-srgb HTMLImageElement textures/pavement-color.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm-srgb HTMLImageElement main7/masonry.webp 
+   5.3 1024x1024x1 m11 rgba8unorm-srgb HTMLImageElement textures/asphalt-color.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm HTMLImageElement textures/concrete-orm.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm HTMLImageElement textures/concrete-normal.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm HTMLImageElement textures/b14-light-walls.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm HTMLImageElement textures/b14-brick-orm.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm HTMLImageElement textures/b14-brick-normal.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm-srgb HTMLCanvasElement  
+   5.3 1024x1024x1 m11 rgba8unorm HTMLImageElement textures/b14-stone-normal.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm HTMLImageElement textures/b14-grain.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm HTMLImageElement textures/b14-grain-normal.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm-srgb HTMLImageElement textures/b14-paver.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm HTMLImageElement textures/b14-paver-orm.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm HTMLImageElement textures/b14-paver-normal.jpg 
+   5.3 1024x1024x1 m11 rgba8unorm HTMLImageElement textures/asphalt-orm.jpg 
+DOWNLOADS
+   6.29 6.7s portfolio/downtown-kc-experimental/Downtown_KC.glb.gz
+   5.56 26.8s downtown-kc-experimental/assets/Jude_v7.glb
+   3.43 6.6s downtown-kc-experimental/assets/kloofendal_48d_partly_cloudy_puresky_2k.hdr
+   1.81 11.4s downtown-kc-experimental/assets/rows_hd.glb
+   0.96 7.6s downtown-kc-experimental/assets/window-meshes.bin
+   0.67 15.0s photo-facades/yard-house/albedo.ktx2
+   0.67 18.2s photo-facades/bal-13-arches/normal.ktx2
+   0.67 18.3s photo-facades/bal-13-arches/albedo.ktx2
+   0.67 18.1s photo-facades/bal-13-arches/roughness.ktx2
+   0.57 24.8s assets/textures/b14-ground.jpg
+   0.56 7.3s assets/textures/dark-normal.jpg
+   0.53 24.8s assets/textures/b14-paver.jpg
+   0.48 24.8s assets/textures/b14-grain-normal.jpg
+   0.48 8.0s assets/textures/pavement-color.jpg
+   0.48 24.8s assets/textures/b14-paver-normal.jpg
+   0.47 9.9s downtown-kc-experimental/assets/mainstreet_hd.glb
+   0.46 9.0s downtown-kc-experimental/assets/podiums_hd.glb
+   0.45 12.4s downtown-kc-experimental/assets/midland_hd.glb
+   0.43 7.5s assets/textures/dark-orm.jpg
+   0.42 24.8s assets/textures/b14-grain.jpg
+   0.42 10.4s downtown-kc-experimental/assets/president_hd.glb
+   0.41 5.7s downtown-kc-experimental/assets/street-field.webp
+   0.40 7.3s assets/textures/concrete-color.jpg
+   0.40 23.5s assets/textures/b14-leaves-normal.jpg
+   0.36 7.3s assets/textures/brick-normal.jpg
+   0.32 23.5s assets/textures/b14-leaves.webp
+   0.32 24.8s assets/textures/b14-flowers.webp
+   0.31 25.5s assets/textures/b14-light-ground.jpg
+   0.30 27.9s assets/textures/b14-brick-normal.jpg
+   0.29 23.5s assets/textures/b14-flowers-normal.jpg
