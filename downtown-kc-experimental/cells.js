@@ -114,5 +114,20 @@ export async function cells({T,scene,city,renderer,camera,sun,gpu,phone}){
   }
   // Everything that can be seen from the start, before the first picture is drawn.
   function ready(){const p=camera.position;place(p,1);step(1e9);}
-  return {update,ready,stats,all(){for(const e of fixed){e.o.layers.mask=e.layer;e.seen=true;}at='';}};
+  // 14th Street and the rest of the district each draw with their own set of shaders. Whatever was missing used to be built
+  // in the middle of a walk, up to 79 in one frame. This draws one object for every kind of surface, a few at a time, with
+  // both sets, while the title is up. Pictures that are not needed yet are stood in for by a tiny one, so memory stays flat.
+  async function warm(draw,tick,extra=[]){
+    const meshes=[],reps=new Map(),swapped=[];
+    const kind=o=>[].concat(o.material).map(m=>m.uuid).join()+'|'+Object.entries(o.geometry.attributes).map(([k,a])=>k+a.itemSize+(a.normalized?'n':'')+a.array?.constructor.name).sort().join()+'|'+[!!o.geometry.index,!!o.isInstancedMesh,!!o.instanceColor,!!o.isSkinnedMesh,!!o.morphTargetInfluences,o.castShadow,o.receiveShadow].join();
+    scene.traverseVisible(o=>{if((o.isMesh||o.isPoints||o.isLine||o.isSprite)&&o.geometry&&o.material)meshes.push(o);});for(const o of extra)if(!meshes.includes(o))meshes.push(o);
+    const weigh=o=>o.geometry.attributes.position?.count||0;
+    for(const o of meshes){const k=kind(o),r=reps.get(k);if(!r||weigh(o)<weigh(r))reps.set(k,o);}
+    for(const p of pics.values())if(p.have<0&&!p.busy){swapped.push(p);if(p.full){const m=p.full.slice(top(p));p.t.mipmaps=m;p.t.image={...p.t.image,width:m[0].width,height:m[0].height};}else p.t.source.data=blank;p.t.version++;}
+    const was=meshes.map(o=>[o,o.layers.mask,o.frustumCulled,o.visible]);for(const [o] of was)o.layers.set(GONE);
+    const list=[...reps.values()];stats.kinds=list.length;
+    try{for(let i=0;i<list.length;i+=32){const part=list.slice(i,i+32);for(const o of part){o.layers.set(0);o.frustumCulled=false;o.visible=true;}draw(i/list.length);for(const o of part)o.layers.set(GONE);await tick();}}
+    finally{for(const [o,l,f,v] of was){o.layers.mask=l;o.frustumCulled=f;o.visible=v;}for(const p of swapped)if(p.have<0)p.t.dispose();}
+  }
+  return {update,ready,warm,stats,all(){for(const e of fixed){e.o.layers.mask=e.layer;e.seen=true;}at='';}};
 }

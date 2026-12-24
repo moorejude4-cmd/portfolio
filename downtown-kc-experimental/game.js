@@ -14,7 +14,7 @@ import {shadows} from './shadows.js';
 import {streetLevel} from './street-level.js';
 import {streetSpawn} from './street-spawn.js';
 import * as T from './vendor/three.module.js';
-import {updateEast} from './hybrid.js';
+import {updateEast,eastDetail} from './hybrid.js';
 import {trafficView} from './traffic-view.js';
 import {alignCity} from './geo-frame.js';
 import {loadWorld} from './world.js';
@@ -88,9 +88,14 @@ async function main(){
   }
   if(gpu){ // Look all the way round once while the title is up, so the first turn has nothing left to build.
     hint.textContent='Getting the street ready';
+    // The engine draws a view once per screen refresh. Without waiting for the next one, whole turns were silently skipped.
+    const tick=()=>new Promise(r=>{let done=0;const go=()=>{if(!done){done=1;r();}};requestAnimationFrame(()=>setTimeout(go,0));setTimeout(go,250);});
     for(let k=0;k<6;k++){camera.position.set(spawn.x-1,1.75,spawn.z);camera.lookAt(spawn.x-1+Math.sin(k*1.047+.5)*10,1.7,spawn.z-Math.cos(k*1.047+.5)*10);camera.updateMatrixWorld();sky.position.copy(camera.position);
       sun.target.position.set(spawn.x,1.4,spawn.z);sun.position.copy(sun.target.position).addScaledVector(sunDirection,160);
-      if(!k)blocks?.ready();develop?.(camera);blocks?.update(k);updateShadows?.(k,true);pipeline.render(0);await new Promise(r=>setTimeout(r,0));}
+      if(!k)blocks?.ready();develop?.(camera);blocks?.update(k);updateShadows?.(k,true);pipeline.render(0);await tick();}
+    if(blocks&&options.mobile)try{ // Both sets of shaders, 14th Street's and the district's, before the walk starts.
+      await blocks.warm(done=>{hint.textContent=`Getting the street ready ${Math.round(done*100)}%`;for(const w of [1,0]){gpu.localWeight.value=w;updateShadows?.(6,true);pipeline.render(0);}},tick,eastDetail.map(e=>e.o));
+    }catch(e){console.warn('Shaders not prepared:',e);}
   }
   // North-up map from the same mesh triangles as the playable scene.
   const mini=get('mini'),ctx=mini.getContext('2d'),map=document.createElement('canvas');
