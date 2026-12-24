@@ -4,21 +4,24 @@ on:
     branches: [gpu-test]
 permissions:
   contents: write
+concurrency:
+  group: gpu-test
+  cancel-in-progress: true
 jobs:
   test:
-    runs-on: macos-latest
-    timeout-minutes: 15
+    runs-on: macos-15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: gpu-test
+          sparse-checkout: |
+            gpu-test
+            downtown-kc-experimental
       - run: |
-          system_profiler SPDisplaysDataType | tee gpu-test/result.txt
-          sysctl -n hw.ncpu | tee -a gpu-test/result.txt
-          cd /tmp && npm init -y >/dev/null && npm i playwright-core@1 >/dev/null
-          cp "$GITHUB_WORKSPACE/gpu-test/run.cjs" /tmp/ && node run.cjs "$GITHUB_WORKSPACE/gpu-test" 2>&1 | tee -a "$GITHUB_WORKSPACE/gpu-test/result.txt"
-          echo "=== LAB OFF" | tee -a "$GITHUB_WORKSPACE/gpu-test/result.txt"
-          Q="lab=off" node run.cjs "$GITHUB_WORKSPACE/gpu-test" 2>&1 | tee -a "$GITHUB_WORKSPACE/gpu-test/result.txt"
+          O="$GITHUB_WORKSPACE/gpu-test"; cp $O/over/* downtown-kc-experimental/
+          (cd downtown-kc-experimental && python3 -m http.server 8000 >/dev/null 2>&1 &)
+          cd /tmp && npm init -y >/dev/null && npm i playwright-core@1 >/dev/null; cp $O/run.cjs /tmp/; : > $O/result.txt
+          for Q in pack=on pack=off lab=off; do echo "=== $Q" | tee -a $O/result.txt; Q=$Q node run.cjs $O http://localhost:8000/index.html 2>&1 | tee -a $O/result.txt; cp $O/shot.png $O/shot-$Q.png; done
       - if: always()
         run: |
           git config user.name github-actions && git config user.email github-actions@users.noreply.github.com

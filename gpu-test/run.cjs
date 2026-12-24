@@ -8,7 +8,7 @@ const bp=f=>/^rgba32/.test(f)?16:/^(rgba16|rg32|depth32float-)/.test(f)?8:/^bc1|
 (async()=>{
   const b=await chromium.launch({...opt,args:['--enable-unsafe-webgpu','--ignore-gpu-blocklist',...(opt.args||[])]});
   const p=await(await b.newContext({viewport:{width:1280,height:720},deviceScaleFactor:1.5})).newPage();await p.addInitScript(TR);
-  p.on('pageerror',e=>console.log('PAGE',String(e).slice(0,200)));
+  p.on('console',m=>{if(/acked|acking/.test(m.text()))console.log('LOG',m.text())});p.on('pageerror',e=>console.log('PAGE',String(e).slice(0,200)));
   const c=await p.context().newCDPSession(p);await c.send('Network.enable');await c.send('Profiler.enable');await c.send('Profiler.setSamplingInterval',{interval:2000});await c.send('Profiler.start');
   const U={},N=[];c.on('Network.responseReceived',e=>U[e.requestId]=e.response.url);const t=Date.now();c.on('Network.loadingFinished',e=>N.push([e.encodedDataLength,Date.now()-t,(U[e.requestId]||'').split('/').slice(-3).join('/')]));
   await p.goto(URL0+'?renderer=webgpu&quality=high&'+(process.env.Q||'')+'&far=built&adaptive=off&sound=off&labstats=1',{timeout:120000});
@@ -21,7 +21,7 @@ const bp=f=>/^rgba32/.test(f)?16:/^(rgba16|rg32|depth32float-)/.test(f)?8:/^bc1|
   const G={};for(const x of L[0]){const k=(x.src?'pic '+x.src.split(' ')[0]:x.m===1?'target/data':'pic other')+' '+x.f;G[k]??=[0,0];G[k][0]++;G[k][1]+=Z(x)}
   const E=await p.evaluate(()=>__ev),K={};for(const e of E){K[e[2]]??=[0,0];K[e[2]][0]++;K[e[2]][1]+=e[1]}console.log('SLOW CALLS',JSON.stringify(K));for(const e of E.sort((a,b)=>b[1]-a[1]).slice(0,30))console.log('  ',e.join(' '));
   console.log('MEMORY textures',L[0].reduce((a,x)=>a+Z(x),0).toFixed(0),'buffers',(L[1]/1048576).toFixed(0),'pipelines',L[2]);for(const[k,v]of Object.entries(G).sort((a,b)=>b[1][1]-a[1][1]))console.log('  ',v[1].toFixed(1),v[0],k);
-  console.log('BIGGEST');for(const x of L[0].sort((a,b)=>Z(b)-Z(a)).slice(0,60))console.log('  ',Z(x).toFixed(1),x.w+'x'+x.h+'x'+x.n,'m'+x.m,x.f,x.src,x.l);
-  console.log('DOWNLOADS');for(const x of N.sort((a,b)=>b[0]-a[0]).slice(0,30))console.log('  ',(x[0]/1048576).toFixed(2),(x[1]/1000).toFixed(1)+'s',x[2]);
+  console.log('FRAMES',JSON.stringify(await p.evaluate(()=>new Promise(r=>{const T=[];let l=performance.now();const s=l;const f=()=>{const n=performance.now();T.push(n-l);l=n;n-s<10000?requestAnimationFrame(f):(T.sort((a,b)=>a-b),r({count:T.length,middle:Math.round(T[T.length>>1]),slow:Math.round(T[T.length*.95|0])}))};requestAnimationFrame(f)}))));console.log('BIGGEST');for(const x of L[0].sort((a,b)=>Z(b)-Z(a)).slice(0,8))console.log('  ',Z(x).toFixed(1),x.w+'x'+x.h+'x'+x.n,'m'+x.m,x.f,x.src,x.l);
+  console.log('DOWNLOADS');for(const x of N.sort((a,b)=>b[0]-a[0]).slice(0,3))console.log('  ',(x[0]/1048576).toFixed(2),(x[1]/1000).toFixed(1)+'s',x[2]);
   await p.screenshot({path:out+'/shot.png',timeout:90000}).catch(()=>{});await b.close();
 })().catch(e=>{console.log('FAILED',e);process.exit(1)});
