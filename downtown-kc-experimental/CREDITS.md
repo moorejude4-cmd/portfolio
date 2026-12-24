@@ -534,3 +534,9 @@ No new photos are included. Tree shapes, bark and leaves are drawn in code. Form
 ## Phase 28 • Skyline
 
 No new photos are included. Tower shapes, window patterns and rooftop letters are drawn in code. Forms, edges and heights follow Mapillary frames already credited above, listed in PHASE_28.md. Published heights: Council on Tall Buildings and Urban Habitat, and Wikipedia's list of tallest buildings in Kansas City.
+
+## Phase 30 • 14th Street benchmark block
+
+No new photos are included. The street, sidewalks and planters follow Mapillary frames already credited above, listed in PHASE_30.md.
+Scanned materials and plants from Poly Haven (polyhaven.com), all CC0: Red Brick, Pavement 03, Granular Concrete, Concrete Wall 008, Brushed Concrete 2, Japanese Hackberry Bark, Wood Chips, Periwinkle Plant, Calathea Orbifolia 01. They were resized, recolored and combined for this block.
+Tree leaves were modelled and rendered in Blender. Baked light was calculated in Blender.

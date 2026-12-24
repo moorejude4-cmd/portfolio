@@ -7,11 +7,13 @@ import {radial} from './hybrid.js';
 import {options} from './options.js';
 import {gridToLocal} from './geo-frame.js';
 import {walnut} from './traffic.js';
+import {pic,airy} from './bench14.js';
 
 // H height, base first leaves, R widest radius, w height of the widest point (0 to 1), tip how pointed,
 // rise slope of limbs, limbs, side shoots per limb, t trunk radius, gap how open the crown is.
 const KIND={
   broad:{H:9.4,base:1.75,R:2.95,w:.36,tip:.75,rise:1.05,limbs:19,shoots:7,t:.15,gap:.06,leaf:'fan',bark:0xb5a58e,tint:[.93,1,.80]},   // ginkgos on 14th, Main to Walnut
+  block:{H:9.4,base:1.62,R:2.85,w:.38,tip:.6,rise:1.15,limbs:23,shoots:8,t:.14,gap:.04,leaf:'real',bark:0xffffff,tint:[1,1,1]},   // Phase 30: the benchmark block, denser, leaves from modelled shoots
   open:{H:9.0,base:2.5,R:2.35,w:.40,tip:.8,rise:1.35,limbs:16,shoots:6,t:.125,gap:.26,leaf:'fan',bark:0xc3b59d,tint:[1.06,1.04,.72]}, // 14th, Walnut to Grand
   street:{H:7.9,base:2.15,R:2.05,w:.38,tip:.7,rise:1.15,limbs:16,shoots:6,t:.12,gap:.10,leaf:'fan',bark:0xa7977f,tint:[.84,.93,.80]},   // Main and Walnut
   small:{H:5.7,base:1.9,R:1.45,w:.42,tip:.7,rise:1.1,limbs:12,shoots:5,t:.085,gap:.12,leaf:'fan',bark:0xa7977f,tint:[.9,.97,.8]},
@@ -24,7 +26,7 @@ export function treePlan(x,z){
   const mid14=164.45+(x+139.6)*.055,on14=Math.abs(z-mid14)<9;
   if(z<-105)return z<-138&&x>-78&&x<-38?{kind:'shade',s:1.02,pit:'keep'}:{kind:'small',s:.92,pit:'keep'};
   if(x>150)return {kind:'shade',s:z>30&&z<165&&x<195?1.03:.86,pit:'keep'};
-  if(on14&&x>-183&&x<-109)return {kind:'broad',s:1,pit:'planter'};
+  if(on14&&x>-183&&x<-109)return {kind:'block',s:1,pit:'planter'};
   if(on14&&x>-92&&x<-18)return {kind:'open',s:1,pit:'planter'};
   if(on14&&x<-200)return {kind:'street',s:z>mid14?.94:1.1,pit:z>mid14?'grate':'planter'};            // 177422830928975, 2867848696798469
   if(z>20&&z<256){const w=walnut(z);
@@ -94,20 +96,22 @@ function grow(kind,seed){
   const card=(p,size,k,list,shade,flat)=>{
     const g=new T.PlaneGeometry(size,size*1.05);if(!flat)g.translate(0,size*.42,0);
     const o=p.clone().sub(center);o.y*=.55;o.normalize();const yaw=Math.atan2(o.x,o.z)+(r()-.5)*1.9+k*1.45,tilt=flat?(r()-.5)*.9:.25+.75*r();
+    if(K.leaf==='real'&&!(flat&&options.low)){const c=r()<.5?0:1,u=g.attributes.uv;for(let i=0;i<4;i++)u.setXY(i,(u.getX(i)+c)/2,(u.getY(i)+(flat?0:1))/2);}
     g.rotateZ((r()-.5)*(flat?6.2:.9));g.rotateX(tilt-(o.y>.5?.4:0));g.rotateY(yaw);g.translate(p.x,p.y-(flat?0:size*.16),p.z);
-    const q=g.attributes.position,m=g.attributes.normal,col=[],h=(p.y-K.base)/(K.H-K.base),out=Math.min(1,Math.hypot(p.x,p.z)/(radius(Math.max(.05,h))+.1)),v=(.72+.16*Math.min(1,Math.max(0,h))+.22*out)*(.80+.40*r()),hue=(r()-.5)*.14;
-    for(let i=0;i<4;i++){const w=V(q.getX(i),q.getY(i),q.getZ(i)).sub(center);w.y=w.y*.55+.95;w.normalize();m.setXYZ(i,w.x,w.y,w.z);col.push(v*(1+hue),v,v*(1-hue*1.4));}
+    const q=g.attributes.position,m=g.attributes.normal,col=[],h=(p.y-K.base)/(K.H-K.base),out=Math.min(1,Math.hypot(p.x,p.z)/(radius(Math.max(.05,h))+.1)),v=(.72+.16*Math.min(1,Math.max(0,h))+.22*out)*(K.leaf==='real'?.86+.28*r():.80+.40*r()),hue=(r()-.5)*(K.leaf==='real'?.09:.14);
+    for(let i=0;i<4;i++){const w=V(q.getX(i),q.getY(i),q.getZ(i)).sub(center);w.y=w.y*.55+.95;w.normalize();m.setXYZ(i,w.x,w.y,w.z);const far=flat&&options.low&&K.leaf==='real';col.push(v*(1+hue)*(far?.86:1),v,v*(1-hue*1.4)*(far?.84:1));}
     g.setAttribute('color',new T.Float32BufferAttribute(col,3));list.push(g);};
-  const A=[],B=[];for(const [p,size,s] of pads)for(let k=0;k<2;k++)card(p,size*(K.fork?1.08:1),k,A,s);
+  const A=[],B=[];for(const [p,size,s] of pads)for(let k=0;k<2;k++)card(p,size*(K.fork?1.08:K.leaf==='real'?.92:1),k,A,s);
   // Distance version: fewer, larger clumps spread over the same crown.
-  const N=options.low?24:46;for(let i=0;i<N;i++){const v=(i+.5)/N,a=i*2.39996+r()*.5,R=radius(v)*(.48+.56*r());card(V(Math.cos(a)*R+lean.x*v,K.base+.25+(K.H-K.base-.5)*v,Math.sin(a)*R+lean.z*v),(K.R*.50+.55)*(1-.42*Math.max(0,v-.55)/.45)*(1-K.gap*.35),i%2,B,1,true);}
+  // Scanned leaves melt together at phone resolution, so far crowns there keep the larger drawn leaves.
+  const drawn=K.leaf==='real'&&options.low,real=K.leaf==='real'&&!drawn,N=real?130:drawn?40:options.low?24:46;for(let i=0;i<N;i++){const v=(i+.5)/N,a=i*2.39996+r()*.5,R=radius(v)*(real?.40+.60*Math.sqrt(r()):.48+.56*r());card(V(Math.cos(a)*R+lean.x*v,K.base+.25+(K.H-K.base-.5)*v,Math.sin(a)*R+lean.z*v),(K.R*.50+.55)*(real?.60+.16*r():drawn?.84:1)*(1-.42*Math.max(0,v-.55)/.45)*(1-K.gap*.35),i%2,B,1,!real||i%3>0);}
   const fin=l=>mergeGeometries(l);return {wood:fin(near),leaves:fin(A),farWood:fin(far),farLeaves:fin(B)};
 }
 
 const wind={value:0};
 function leafMaterial(kind,mass){
-  const m=new T.MeshStandardMaterial({map:leafMap(kind,mass),alphaTest:mass?.36:.42,side:T.DoubleSide,roughness:.86,vertexColors:true,envMapIntensity:.95,color:0xc9d3a0});
-  const prior=m.onBeforeCompile.bind(m);m.customProgramCacheKey=()=>'street-leaf-v1';
+  const real=kind==='real',m=new T.MeshStandardMaterial({...(real?{normalMap:pic('b14-leaves-normal.jpg',false),normalScale:new T.Vector2(.75,.75)}:{}),map:real?airy('b14-leaves.webp'):leafMap(kind,mass),alphaTest:real?.5:mass?.36:.42,side:T.DoubleSide,roughness:.86,vertexColors:true,envMapIntensity:.95,color:real?new T.Color(.98,1.26,.98):0xc9d3a0});
+  m.userData.real=real;const prior=m.onBeforeCompile.bind(m);m.customProgramCacheKey=()=>'street-leaf-v1';
   m.onBeforeCompile=(s,r)=>{prior(s,r);s.uniforms.kcWind=wind;
     s.vertexShader='uniform float kcWind;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       { vec2 at=vec2(0.0);
@@ -133,8 +137,8 @@ export function plantTrees(scene,list){
   const leafOf=(k,mass)=>mats[k+mass]??=leafMaterial(k,mass);
   const make=(name,g,m,n)=>{const o=new T.InstancedMesh(g,m,n);o.name=name;o.castShadow=o.receiveShadow=true;o.count=0;scene.add(o);meshes.push(o);return o;};
   const count={};for(const e of list)count[e[4].kind]=(count[e[4].kind]||0)+1;
-  for(const [kind,n] of Object.entries(count)){const K=KIND[kind],woodMat=new T.MeshStandardMaterial({map:bark,color:K.bark,roughness:.95});radial(woodMat,'fixture');
-    for(let v=0;v<2;v++){const g=grow(kind,2720+v*37+kind.length*11);sets.set(kind+v,{near:[make(`Street trees ${kind} ${v} wood`,g.wood,woodMat,n),make(`Street tree leaves ${kind} ${v}`,g.leaves,leafOf(K.leaf,false),n)],far:[make(`Street trees ${kind} ${v} far wood`,g.farWood,woodMat,n),make(`Street tree leaves ${kind} ${v} far`,g.farLeaves,leafOf(K.leaf,true),n)]});}}
+  for(const [kind,n] of Object.entries(count)){const K=KIND[kind],woodMat=K.leaf==='real'?new T.MeshStandardMaterial({map:pic('b14-bark.jpg',true,true),normalMap:pic('b14-bark-normal.jpg',false,true),normalScale:new T.Vector2(1.2,1.2),roughness:.95}):new T.MeshStandardMaterial({map:bark,color:K.bark,roughness:.95});radial(woodMat,'fixture');
+    for(let v=0;v<2;v++){const g=grow(kind,2720+v*37+kind.length*11);sets.set(kind+v,{near:[make(`Street trees ${kind} ${v} wood`,g.wood,woodMat,n),make(`Street tree leaves ${kind} ${v}`,g.leaves,leafOf(K.leaf,false),n)],far:[make(`Street trees ${kind} ${v} far wood`,g.farWood,woodMat,n),make(`Street tree leaves ${kind} ${v} far`,g.farLeaves,leafOf(options.low&&K.leaf==='real'?'fan':K.leaf,true),n)]});}}
   for(const [x,y,z,yaw,p] of list){const K=KIND[p.kind],s=p.s*(.92+.16*r()),wide=Math.max(.58,Math.min(1,(p.room??9)/(K.R*s*1.08))),v=r()<.5?0:1,c=.90+.16*r(),w=(r()-.5)*.10;
     all.push({set:sets.get(p.kind+v),m:new T.Matrix4().compose(V(x,y,z),new T.Quaternion().setFromAxisAngle(Y,yaw+r()*6.28),V(s*wide*(.95+.1*r()),s,s*wide*(.95+.1*r()))),c:new T.Color().setRGB(K.tint[0]*c*(1+w),K.tint[1]*c,K.tint[2]*c*(1-w)),p:V(x,3,z).applyMatrix4(gridToLocal)});}
   const last=V(1e9,0,0),look=V(0,0,1),face=V(0,0,1),near=options.low?16:options.high?40:28;

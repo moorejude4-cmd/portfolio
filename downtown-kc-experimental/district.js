@@ -3,6 +3,7 @@ import {mainNB,mainSB,walnut,balt,truN} from './traffic.js';
 import {southSolids} from './main-south.js';
 import {onPlatform,platformTriangles,buildPlatforms} from './platforms.js';
 import {options} from './options.js';
+import {setback,planterKit,onBlock} from './bench14.js';
 import {plantTrees,treePlan} from './street-trees.js';
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
@@ -126,18 +127,18 @@ export function installDistrict(scene,data,triangles,drawMaps){
   // 14th, Main to Walnut. Longer planters close the gaps between trees, with
   // elephant ears and trailing flowers. lvl5 160914405983535, 1061377184270500.
   const bed=seeded(18014);
-  function garden(x,y,z,a){
+  function garden(x,y,z,a,dry=false){
     const kit=gardenKit(),north=z<164.45+(x+139.6)*.055,ux=Math.cos(a),uz=-Math.sin(a);
     for(const t of [0,2.72,5.44]){
       const X=x+ux*t,Z=z+uz*t;if(X>-115&&X<-89||X>-20||x>-66&&north)continue;
-      if(t){
+      if(t&&!dry){
         const M=matrix(X,y,Z,a,1.3,1.12,t>3?.965:.982); // Offset faces where runs overlap.
         instance('Perforated aluminum planters',tub,m.bronze,M);
         boxAt('Planter soil',m.soil,X,y+.36,Z,2.26,.13,1.135,a);
         collider('District planter',matrix(X,y+.25,Z,a,2.34,.5,1.2));
       }
       const w=t?1.05:.8,top=y+(t?.42:.36);
-      const place=(key,g,mat,u,v,h,s,c)=>instance(key,g,mat,matrix(X+ux*u-uz*v,top+h,Z+uz*u+ux*v,bed()*6.28,s),new T.Color(c),true);
+      const place=(key,g,mat,u,v,h,s,c)=>dry?bed():instance(key,g,mat,matrix(X+ux*u-uz*v,top+h,Z+uz*u+ux*v,bed()*6.28,s),new T.Color(c),true);
       const street=north?1:-1;
       if(x>-89){
         // Walnut to Grand: low hedge with burgundy and rust foliage. 583983445915653, 210282154035998.
@@ -153,6 +154,26 @@ export function installDistrict(scene,data,triangles,drawMaps){
       }
       for(let k=0;k<(options.low?0:4);k++)place('Trailing flowers',kit.tuft,kit.bloomMat,(bed()-.5)*2*w,-street*(.2+bed()*.3),.02,.8+bed()*.3,[0x7fa04c,0x93ad5a,0xffffff][(bed()*3)|0]);
       if(t&&!options.low)for(let k=0;k<3;k++)place('Elephant ears',kit.ear,kit.earMat,(k-1)*.72+(bed()-.5)*.3,-street*(.08+bed()*.2),-.12,.72+bed()*.62,[0xffffff,0xe6f0d8,0xf6f3d2][(bed()*3)|0]);
+    }
+  }
+  // Phase 30, Main to Walnut. Tall pressed-metal planters packed with vinca and elephant ears,
+  // 160914405983535 and 210787554189247. Own random stream, so the rest of the district stays as it was.
+  const leafy=seeded(30014);
+  function garden14(x,y,z,a){
+    const k=planterKit(seeded),north=z<164.45+(x+139.6)*.055,street=north?1:-1,ux=Math.cos(a),uz=-Math.sin(a),r=leafy;
+    for(const t of [0,2.72,5.44]){
+      const X=x+ux*t,Z=z+uz*t;if(X>-115)continue;
+      const L=t?1.3:1,half=.9*L,run=(r()*4)|0,M=matrix(X,y,Z,a,L,1,t>3?.985:1);
+      instance('Planter boxes 14',k.box,k.metal,M,null,true);
+      boxAt('Planter mulch 14',k.mulch,X,y+.455,Z,half*2-.08,.05,1.1,a);collider('District planter',matrix(X,y+.28,Z,a,half*2,.56,1.2));
+      const put=(key,g,mat,u,v,h,s,c,tilt=0)=>instance(key,g,mat,matrix(X+ux*u-uz*v,y+h,Z+uz*u+ux*v,r()*6.28,s*(.92+.16*r()),s,s*(.92+.16*r())),c,true);
+      const tone=()=>{const v=.84+.26*r();return new T.Color(v*(.98+.05*r()),v,v*(.95+.08*r()));},n=options.low?4:t?8:6;
+      const bloom=i=>{const w=(run+(i>n*.55?1:0))%4;return w===1?'pink':w===3?'green':'white';};
+      for(let i=0;i<n;i++){const u=(i+.5)/n*2-1,b=bloom(i);put('Vinca '+b,k[b],k.petal,u*(half-.16)+(r()-.5)*.08,street*(.40+.12*r()),.47+.07*r(),.80+.30*r(),tone());}
+      for(let i=0;i<(options.low?2:t?6:4);i++){const u=r()*2-1,b=r()<.42?'green':bloom((u+1)*n/2);put('Vinca '+b,k[b],k.petal,u*(half-.2),street*(.12-.34*r()),.50+.08*r(),.78+.34*r(),tone());}
+      for(let i=0;i<(options.low?1:t?5:4);i++)put('Vinca green',k.green,k.petal,(r()*2-1)*(half-.18),-street*(.38+.12*r()),.46+.06*r(),.72+.3*r(),tone());
+      const big=t?options.low?1:3:options.low?0:2;
+      for(let i=0;i<big;i++){const u=t?((i+.5)/big*2-1)*(half-.35)+(r()-.5)*.2:(i?.62:-.62);{const w=r()*2|0;put('Elephant ears 14 '+w,k.ears[w],k.ear,u,-street*(.02+.16*r()),.44,(t?1.0:.78)+.42*r(),new T.Color().setRGB(.80+.3*r(),.86+.25*r(),.76+.25*r()));}}
     }
   }
   // Phase 27: a flat steel grate in the walk instead of a planter box, 807650479873923, or a planter with
@@ -183,14 +204,15 @@ export function installDistrict(scene,data,triangles,drawMaps){
     // Open patio frontage without trees on the north side, 186668873321441.
     if(x>-66 && x<-20 && z>160 && z<167.5){for(let i=0;i<21;i++)rand();return;}
     const plan=drawMaps?treePlan(x,z):null;
+    if(drawMaps)[x,z]=setback(x,z);
     if(drawMaps){
       if(!plan){for(let i=0;i<21;i++)rand();return;}
       const raised=plan.pit!=='grate'&&!bareBaltimore(x,z);
-      if(plan.pit==='grate'||plan.pit==='hedge'){pit(plan.pit,x,y,z,a);for(let i=0;i<16;i++)rand();}else planter(x,y,z,a);
+      if(plan.pit==='grate'||plan.pit==='hedge'){pit(plan.pit,x,y,z,a);for(let i=0;i<16;i++)rand();}else if(onBlock(x,z))for(let i=0;i<16;i++)rand();else planter(x,y,z,a);
       for(let i=0;i<5;i++)rand();
-      if(x>-183&&x<-18&&Math.abs(z-164.45-(x+139.6)*.055)<7&&(x<-114||x>-89))garden(x,y,z,a);
+      if(x>-183&&x<-18&&Math.abs(z-164.45-(x+139.6)*.055)<7&&(x<-114||x>-89)){const own=onBlock(x,z);garden(x,y,z,a,own);if(own)garden14(x,y,z,a);}
       if(x>-225&&x<-160&&z>-110&&z<256){const d=Math.min(Math.abs(x-mainNB(z)),Math.abs(x-mainSB(z)));plan.room=d-1.75;} // kept clear of the streetcar
-      planted.push([x,raised&&x<150?y+.35:y+.02,z,a,plan]);collider('Ginkgo trunk',matrix(x,y+2.8,z,0,.27,5.6,.27));return;
+      planted.push([x,raised&&x<150?y+(onBlock(x,z)?.40:.35):y+.02,z,a,plan]);collider('Ginkgo trunk',matrix(x,y+2.8,z,0,.27,5.6,.27));return;
     }
     planter(x,y,z,a);const s=(.85+rand()*.30)*(z<-105?(z<-138&&x>-78&&x<-38?1.35:.66):x>-21&&x<20&&z>30||x>180?.8:1),M=matrix(x,bareBaltimore(x,z)?y:y+.35,z,rand()*Math.PI*2,s);
     // Broader, more varied crowns in the 14th Street photo (lvl5 246861377196014).

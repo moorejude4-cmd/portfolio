@@ -60,7 +60,7 @@ export function glazing(city){
    if(!m?.isMeshStandardMaterial||seen.has(m))return;
    const photo=m.roughnessMap&&/photo windows|Yard House photo|14th Street (north|Main|Walnut)|entrance doors|corner entrance/.test(o.name);
    const shop=/Storefront glass|courtyard glazing|shop glazing/.test(o.name);
-   const upper=['pane','glass','heritagePane','warmPane'].includes(m.userData.finish);
+   const upper=['pane','glass','heritagePane','warmPane'].includes(m.userData.finish)||m.userData.interior;
    if(!photo&&!shop&&!upper)return;
    seen.add(m);
    m.userData.room=photo?'mask':shop?'shop':'office';

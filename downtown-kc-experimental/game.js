@@ -1,6 +1,8 @@
 import {freeUploaded} from './memory.js';
 import {nightWindows} from './skyline.js';
 import {theaterShading} from './recess.js';
+import {walls14} from './bench14.js';
+import {camera14} from './photo.js';
 import {localLights} from './pools.js';
 import {glazing} from './rooms.js';
 import {look as lighting} from './hours.js';
@@ -60,7 +62,7 @@ async function main(){
   const weather=gl?climate(scene,sun,camera):null;
   const life=gl?await streetLife(scene,localCity,world,renderer):null;
   const traffic=await trafficView(localCity,world,gl?renderer:null).catch(e=>{console.warn('Traffic unavailable:',e);return null;});localCity.userData.traffic=traffic;
-  if(gl){treatments(localCity);await Promise.all([reflections(localCity,wet),theaterShading(localCity)]);glazing(localCity);nightWindows(localCity);}
+  if(gl){await walls14(localCity);treatments(localCity);await Promise.all([reflections(localCity,wet),theaterShading(localCity)]);glazing(localCity);nightWindows(localCity);}
   const pools=gl?localLights(scene,localCity):null;
   if(gpu){renderer.kcPrepare=gpu.materials(renderer);scene.traverse(renderer.kcPrepare);}
   let updateTiles=null;
@@ -70,6 +72,7 @@ async function main(){
     catch{get("stream-status").textContent="Live renderer unavailable. Local city active.";}
   }else get("stream-status").textContent="Live imagery requires WebGL 2. Local city active.";
   const pipeline=gpu?await gpu.pipeline(renderer,scene,camera,sun):gl?createPipeline(renderer,scene,camera,sun):null;
+  const develop=gl?camera14(renderer,scene,gpu):null;
   const updateShadows=gl?shadows(renderer,scene,camera,sun):null;
   const tidy=gl&&!gpu?freeUploaded(renderer):null;
   if(gl&&!gpu)canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();hint.textContent='The graphics reset. Reload the page to keep walking.';start.textContent='Reload';start.onclick=()=>location.reload();});
@@ -182,7 +185,7 @@ async function main(){
     }
     camera.position.copy(chest).addScaledVector(boom,length);camera.lookAt(aim);
     avatar.update(player,player.x-oldX,player.z-oldZ,dt,simTime,length>.55,sprinting);sky.position.copy(camera.position);
-    life?.(camera,now*.001);tidy?.(now*.001);weather?.(now*.001);pools?.(camera,now*.001);
+    life?.(camera,now*.001);tidy?.(now*.001);weather?.(now*.001);develop?.(camera);pools?.(camera,now*.001);
     sun.target.position.copy(chest);sun.position.copy(chest).addScaledVector(sunDirection,160);
     if(localCity.userData.arenaGlass)localCity.userData.arenaGlass.emissiveIntensity=.22*(1-T.MathUtils.smoothstep(sun.intensity,0,.65));
     updateShadows?.(now*.001,active&&(!!f||!!r||!player.grounded));

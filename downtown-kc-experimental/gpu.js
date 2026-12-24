@@ -1,3 +1,4 @@
+import {lift} from './photo.js';
 import {repair} from "./street-repairs.js";
 import {roomMap} from './rooms.js';
 import {look} from './hours.js';
@@ -16,6 +17,7 @@ import {playerXZ,live} from './hybrid.js';
 import {sunDirection} from './live-render.js';
 const {float,vec2,vec3,vec4,uniform,mix,smoothstep,positionWorld,positionLocal:p,normalLocal:n,materialColor,abs,fract,fwidth,min}=N;
 const rain=uniform(0);
+export const localWeight=uniform(0); // how far into the 14th Street block the camera is, see photo.js
 let skyNode;
 const center=uniform(playerXZ.value),stream=uniform(0);
 export async function openGPU(canvas){
@@ -98,8 +100,19 @@ export function materials(renderer){
       m.maskNode=stream.lessThan(.5).or(mode==='tiles'?d.greaterThanEqual(22500):mode==='surface'?d.lessThan(22500):d.lessThanEqual(28900));
     }
     if(detail)m.colorNode=trim(finish,detail);
-    let pool=float(1),water=rain,streetGlow;
-    if(source.userData.weatherSurface){
+    let pool=float(1),water=rain,streetGlow,bounced;
+    const b14=source.userData.b14;
+    if(b14){ // 14th Street benchmark block. Same steps as surface() in bench14.js.
+      let rgb=materialColor.rgb;
+      if(b14.second){const t=N.texture(b14.second,N.uv(b14.secondUv==='uv'?0:1).mul(b14.scale));rgb=rgb.mul(t.rgb.mul(2));}
+      const q=p.xz.add(vec2(.4,.62).mul(p.y)),stain=q.dot(vec2(.71,1.34)).add(q.y.mul(3.3).sin().mul(.6)).sin().mul(q.y.mul(.86).add(q.x.mul(2.11).sin()).sin()).mul(.5).add(.5);
+      if(b14.ground&&b14.light)water=rain.mul(smoothstep(.07,.24,N.texture(b14.light,N.uv(1)).r));
+      pool=smoothstep(.38,.74,stain);const dry=rgb.dot(vec3(.3333));
+      m.colorNode=vec4(rgb.mul(water.mul(b14.ground?b14.porous:.13).oneMinus()),materialColor.a);
+      m.roughnessNode=mix(N.materialRoughness.mul(smoothstep(.22,.06,dry).mul(.20).oneMinus()),.105,water.mul(b14.ground?pool.mul(.47).add(.49):.17));
+      if(look.dusk){const sf=N.texture(field,p.xz.add(vec2(350,140)).mul(5/2048)).rgb;streetGlow=sf.g.mul(vec3(.50,.375,.235)).add(sf.b.mul(vec3(.74,.48,.27))).mul(look.dusk*(b14.ground?.40:.30));if(!b14.ground)streetGlow=streetGlow.mul(N.max(0,p.y.sub(.3)).mul(-.24).exp());}
+      if(b14.light){const sky=N.texture(b14.light,N.uv(1)).r.mul(.94).add(.06);m.aoNode=source.aoMap?sky.mul(N.materialAO):sky;}
+    }else if(source.userData.weatherSurface){
       const road=source.userData.weatherSurface==='road',q=p.xz.add(vec2(.4,.62).mul(p.y));
       const stain=q.dot(vec2(.71,1.34)).add(q.y.mul(3.3).sin().mul(.6)).sin().mul(q.y.mul(.86).add(q.x.mul(2.11).sin()).sin()).mul(.5).add(.5);
       water=rain.mul(smoothstep(0,1.5,N.max(abs(p.x.add(49)).sub(13),abs(p.z.sub(101)).sub(24))));
@@ -115,8 +128,9 @@ export function materials(renderer){
       m.colorNode=vec4(base.rgb.mul(gain).mul(mainRoad.mul(1.1).add(1)).add(mainRoad.mul(.122)).mul(finish==='asphalt'?N.texture(wear,p.xz.mul(.1333)).r.mul(.94).add(.29).mul(N.texture(repair,p.xz.div(32)).rgb):1),base.a);
       m.roughnessNode=mix(N.materialRoughness,.105,water.mul(road?smoothstep(.38,.74,stain).mul(.47).add(.49):.17));
     }
-    const lit=streetGlow?N.output.rgb.add(streetGlow.mul(m.colorNode.rgb.add(.024))):N.output.rgb;
-    if(streetGlow)m.outputNode=vec4(lit,N.output.a);
+    if(b14?.bounce)bounced=N.texture(b14.bounce,N.uv(1)).rgb.mul(1.56/Math.PI).mul(m.colorNode.rgb);
+    const lit=bounced?N.output.rgb.add(bounced).add(streetGlow?streetGlow.mul(m.colorNode.rgb.add(.024)):0):streetGlow?N.output.rgb.add(streetGlow.mul(m.colorNode.rgb.add(.024))):N.output.rgb;
+    if(streetGlow||bounced)m.outputNode=vec4(lit,N.output.a);
     if(source.userData.probe){
       const road=source.userData.probe==='road',d=N.reflectVector;
       const uv=vec2(N.atan(d.z,d.x).mul(.15915494).add(.5),N.asin(d.y.clamp(-1,1)).mul(.31830989).add(.5));
@@ -125,7 +139,15 @@ export function materials(renderer){
       const image=mix(mix(main,street,smoothstep(-55,21,positionWorld.z)),court,smoothstep(18,37,positionWorld.xz.sub(vec2(50,-4)).length()).oneMinus());
       const fres=N.positionViewDirection.dot(N.normalView).clamp().oneMinus().pow(3);
       const gain=road?water.mul(fres.mul(.48).add(.052)).mul(pool.mul(.71).add(.29)):fres.mul(.34).add(.125);
-      m.outputNode=vec4(mix(lit,image.mul((road?.66:.78)*look.probe),gain),N.output.a);
+      let shown=mix(lit,image.mul((road?.66:.78)*look.probe),gain);
+      if(!road){ // Same street projection and glazing as reflections.js.
+        const P=positionWorld,here=P.x.greaterThan(-90).and(P.x.lessThan(-1)).and(P.z.greaterThan(43)).and(P.z.lessThan(80));
+        const B=P.clamp(vec3(-92.4,.07,49.6),vec3(-4.1,25.9,72.4)),W=d.add(vec3(P.y.mul(2.9).add(P.x.mul(1.3)).sin(),P.x.mul(2.3).add(P.z.mul(2.1)).sin(),P.y.mul(2.2).add(P.x.mul(.9)).cos()).mul(.007)).normalize();
+        const t=N.max(vec3(-4,26,72.5).sub(B).div(W),vec3(-92.5,.06,49.5).sub(B).div(W)),n=B.add(W.mul(min(t.x,min(t.y,t.z)))).sub(vec3(-48.4,3.2,61.1)).normalize();
+        const c=N.texture(probes[3],vec2(N.atan(n.z,n.x).mul(.15915494).add(.5),N.asin(n.y.clamp(-1,1)).mul(.31830989).add(.5))).level(.6).rgb.mul(1.55),hot=c.add(c.mul(c).mul(.5));
+        shown=here.select(mix(lit,hot.mul(look.probe),N.positionViewDirection.dot(N.normalView).clamp().oneMinus().pow(4).mul(.80).add(.085)),shown);
+      }
+      m.outputNode=vec4(shown,N.output.a);
     }
     if(source.userData.room){
       const nn=N.normalWorldGeometry,view=N.cameraPosition.sub(positionWorld).normalize();
@@ -184,6 +206,9 @@ export async function pipeline(renderer,scene,camera,sun){
     result=smaa(vec4(result.add(glow.rgb),1)).rgb;
   }
   const graded=mix(vec3(N.luminance(result)),result,.94).mul(vec3(1.01,1,.986)).add(vec3(.003,.004,.005));
-  pipe.outputNode=vec4(graded,1);
+  // ACES everywhere, AgX inside the benchmark block. Same steps as CustomToneMapping in photo.js.
+  const base=N.acesFilmicToneMapping(graded,float(look.ev)),film=N.agxToneMapping(result.mul(lift),float(look.ev));
+  const vivid=mix(vec3(N.luminance(film)),film,1.36).max(0),punch=mix(vivid,vivid.mul(vivid).mul(vec3(3).sub(vivid.mul(2))),.38);
+  pipe.outputColorTransform=false;pipe.outputNode=N.renderOutput(vec4(mix(base,punch,localWeight),1),G.NoToneMapping,G.SRGBColorSpace);
   return {resize(){},render(){rain.value=wet.value;stream.value=live.value;pipe.render();}};
 }

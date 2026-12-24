@@ -39,18 +39,19 @@ export async function reflections(city,wet){
     const t=await loader.loadAsync('./assets/probe-'+id+'.jpg');
     t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;return t;
   })));
+  const street=await loader.loadAsync('./assets/probe-block14.jpg');street.colorSpace=T.SRGBColorSpace;street.wrapS=T.RepeatWrapping;probes.push(street);
   const seen=new Set();
   city.traverse(o=>{
-    const m=o.material;if(!m?.isMeshStandardMaterial||seen.has(m)||o.name.startsWith('HD '))return;
+    const m=o.material;if(!m?.isMeshStandardMaterial||seen.has(m)||o.name.startsWith('HD ')&&m.userData.finish!=='glass14')return;
     const f=m.userData.finish,road=m.userData.weatherSurface==='road';
-    if(!road&&!['glass','green','clear','heritagePane','pane','warmPane','metal'].includes(f)&&
+    if(!road&&!['glass','green','clear','heritagePane','pane','warmPane','metal','glass14'].includes(f)&&
        !/^Parked cars .* (paint|glass)$/.test(o.name)&&!(m.transparent&&m.metalness>.2&&m.roughness<.25))return;
     seen.add(m);m.userData.probe=road?'road':'specular';
     const previous=m.onBeforeCompile.bind(m),key=m.customProgramCacheKey();
     m.customProgramCacheKey=()=>key+'-local-'+road;
     m.onBeforeCompile=(s,r)=>{
-      previous(s,r);Object.assign(s.uniforms,{kcMain:{value:probes[0]},kcFourteen:{value:probes[1]},kcCourt:{value:probes[2]},kcFilm:wet});
-      s.fragmentShader='uniform sampler2D kcMain,kcFourteen,kcCourt;uniform float kcFilm;\n'+s.fragmentShader
+      previous(s,r);Object.assign(s.uniforms,{kcMain:{value:probes[0]},kcFourteen:{value:probes[1]},kcCourt:{value:probes[2]},kcBlock:{value:probes[3]},kcFilm:wet});
+      s.fragmentShader='uniform sampler2D kcMain,kcFourteen,kcCourt,kcBlock;uniform float kcFilm;\n'+s.fragmentShader
         .replace('#include <opaque_fragment>',`
         vec3 krP=cameraPosition-transpose(mat3(viewMatrix))*vViewPosition;
         vec3 krV=normalize(vViewPosition);
@@ -60,6 +61,15 @@ export async function reflections(city,wet){
         vec3 krImage=mix(textureLod(kcMain,krUV,krLod).rgb,textureLod(kcFourteen,krUV,krLod).rgb,smoothstep(-55.,21.,krP.z));
         krImage=mix(krImage,textureLod(kcCourt,krUV,krLod).rgb,1.-smoothstep(18.,37.,distance(krP.xz,vec2(50.,-4.))));
         float krF=pow(1.-clamp(dot(krV,normal),0.,1.),3.);
+        ${road?'':`// 14th, Main to Walnut: the panorama is projected onto the street's own walls, and the pane follows real
+        // double glazing, about 8% straight on and near a mirror at a glance.
+        if(krP.x>-90.&&krP.x<-1.&&krP.z>43.&&krP.z<80.){
+          vec3 krB=clamp(krP,vec3(-92.4,.07,49.6),vec3(-4.1,25.9,72.4)),krW=normalize(krD+.007*vec3(sin(krP.y*2.9+krP.x*1.3),sin(krP.x*2.3+krP.z*2.1),cos(krP.y*2.2+krP.x*.9)));
+          vec3 krT=max((vec3(-4.,26.,72.5)-krB)/krW,(vec3(-92.5,.06,49.5)-krB)/krW),krH=krB+krW*min(krT.x,min(krT.y,krT.z))-vec3(-48.4,3.2,61.1);
+          vec3 krN=normalize(krH);krImage=textureLod(kcBlock,vec2(atan(krN.z,krN.x)*.15915494+.5,asin(clamp(krN.y,-1.,1.))*.31830989+.5),.6).rgb*1.55;
+          krImage+=krImage*krImage*.5;float krS=.085+.80*pow(1.-clamp(dot(krV,normal),0.,1.),4.);
+          outgoingLight=mix(outgoingLight,krImage*${look.probe.toFixed(3)},krS);
+        }else`}
         outgoingLight=mix(outgoingLight,krImage*${look.probe.toFixed(3)}*${road?'.66':'.78'},${road?'waterKC*(.052+.48*krF)*(.29+.71*poolKC)': '(.125+.34*krF)'});
         #include <opaque_fragment>`);
     };

@@ -98,7 +98,7 @@ export function treatments(city){
     seen.add(m);
     const id=m.userData.finish;
     if(o.name.startsWith('Ornamental streetlights lamp_banner'))fabric(o);
-    if(o.name.startsWith('Ginkgo leaf')||o.name.startsWith('Street tree leaves'))m.color.set(o.name.startsWith('Street')?0xc4c98f:0xacc4ac);
+    if(!m.userData.real&&(o.name.startsWith('Ginkgo leaf')||o.name.startsWith('Street tree leaves')))m.color.set(o.name.startsWith('Street')?0xc4c98f:0xacc4ac);
     if(o.name.includes('lamp_glow'))m.emissiveIntensity=.035+2.55*look.dusk;
     if(id==='warmPane')m.emissiveIntensity=.04+.30*look.dusk;
     if(id==='asphalt'){m.color.set(0xbebdb9);m.normalScale.setScalar(.78);}

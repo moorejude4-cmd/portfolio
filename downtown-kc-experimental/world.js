@@ -16,6 +16,7 @@ import {finishes,mapMeters} from './finishes.js';
 import {radial,EAST,eastDetail} from './hybrid.js';
 import {gridToLocal} from './geo-frame.js';
 import {installDistrict} from './district.js';
+import {ground14} from './bench14.js';
 import {carveGrand,cutsGrand,clearGrand} from './grand-street.js';
 import {carveOak} from './oak-street.js';
 import {carveTwelfth,inTwelfth} from './twelfth-street.js';
@@ -448,6 +449,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
     radial(o.material,o.isInstancedMesh?'fixture':'surface');
   }
   meshes.push(...streets);
+  if(hybrid&&decodeImages)meshes.push(...await ground14(scene,triangles));
   if(hybrid){
     const walkable=meshes.filter(o=>/^Plaza |sidewalk|forecourt|^District (concrete|band)$|^Ground$/i.test(o.name)||o.material.userData.finish==='pavement');
     const white=walkable.filter(o=>!o.material.map && Math.min(o.material.color.r,o.material.color.g,o.material.color.b)>.86).map(o=>o.name);
