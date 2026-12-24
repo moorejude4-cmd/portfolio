@@ -540,3 +540,11 @@ No new photos are included. Tower shapes, window patterns and rooftop letters ar
 No new photos are included. The street, sidewalks and planters follow Mapillary frames already credited above, listed in PHASE_30.md.
 Scanned materials and plants from Poly Haven (polyhaven.com), all CC0: Red Brick, Pavement 03, Granular Concrete, Concrete Wall 008, Brushed Concrete 2, Japanese Hackberry Bark, Wood Chips, Periwinkle Plant, Calathea Orbifolia 01. They were resized, recolored and combined for this block.
 Tree leaves were modelled and rendered in Blender. Baked light was calculated in Blender.
+
+## Phase 31 • Rendering experiments (off by default)
+
+- three-gtvbao 0.3.0 by norio, MIT. github.com/norio/three-gtvbao
+- @pmndrs/upscaler 0.6.2 and @pmndrs/downsampler 0.1.1, MIT. Includes work derived from AMD FidelityFX Super Resolution, MIT. github.com/pmndrs/upscaler
+- VLAM 1.3.2 by Voluma, MIT. github.com/Voluma-ai/vlam
+- Potted Plant 01 from Poly Haven, CC0, converted to splats.
+License files are in vendor/lab. Only import paths were changed in the library code.

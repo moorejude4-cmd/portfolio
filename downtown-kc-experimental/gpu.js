@@ -46,6 +46,11 @@ export async function environment(scene){
     skyNode.colorNode=gradient.mul(clouds).add(vec3(...look.disk).mul(mu.max(0).pow(9)).mul(rain.oneMinus())).mul(mix(float(1),float(.62),rain));
   }
   scene.environment=sky;
+  if(options.mobile){ // Reflections use a half-size copy on phones. The sky you see keeps its full size.
+    const {data,width:W,height:H}=sky.image,w=W>>1,h=H>>1,out=new Uint16Array(w*h*4),half=sky.type===G.HalfFloatType,r=half?G.DataUtils.fromHalfFloat:v=>v;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)for(let k=0;k<4;k++){let v=0;for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]])v+=r(data[((y*2+b)*W+x*2+a)*4+k]);out[(y*w+x)*4+k]=G.DataUtils.toHalfFloat(Math.min(65000,v/4));}
+    const e=new G.DataTexture(out,w,h,G.RGBAFormat,G.HalfFloatType);e.mapping=G.EquirectangularReflectionMapping;e.colorSpace=sky.colorSpace;e.minFilter=e.magFilter=G.LinearFilter;e.flipY=sky.flipY;e.needsUpdate=true;scene.environment=e;
+  }
   scene.environmentRotation.y=Math.atan2(sunDirection.x,sunDirection.z)-.972544;
 }
 export function skyMaterial(){
@@ -111,7 +116,7 @@ export function materials(renderer){
       m.colorNode=vec4(rgb.mul(water.mul(b14.ground?b14.porous:.13).oneMinus()),materialColor.a);
       m.roughnessNode=mix(N.materialRoughness.mul(smoothstep(.22,.06,dry).mul(.20).oneMinus()),.105,water.mul(b14.ground?pool.mul(.47).add(.49):.17));
       if(look.dusk){const sf=N.texture(field,p.xz.add(vec2(350,140)).mul(5/2048)).rgb;streetGlow=sf.g.mul(vec3(.50,.375,.235)).add(sf.b.mul(vec3(.74,.48,.27))).mul(look.dusk*(b14.ground?.40:.30));if(!b14.ground)streetGlow=streetGlow.mul(N.max(0,p.y.sub(.3)).mul(-.24).exp());}
-      if(b14.light){const sky=N.texture(b14.light,N.uv(1)).r.mul(.94).add(.06);m.aoNode=source.aoMap?sky.mul(N.materialAO):sky;}
+      m.userData={...source.userData,baked14:!!b14.light};if(b14.light){const sky=N.texture(b14.light,N.uv(1)).r.mul(.94).add(.06);m.aoNode=source.aoMap?sky.mul(N.materialAO):sky;}
     }else if(source.userData.weatherSurface){
       const road=source.userData.weatherSurface==='road',q=p.xz.add(vec2(.4,.62).mul(p.y));
       const stain=q.dot(vec2(.71,1.34)).add(q.y.mul(3.3).sin().mul(.6)).sin().mul(q.y.mul(.86).add(q.x.mul(2.11).sin()).sin()).mul(.5).add(.5);
@@ -205,10 +210,16 @@ export async function pipeline(renderer,scene,camera,sun){
     }
     result=smaa(vec4(result.add(glow.rgb),1)).rgb;
   }
-  const graded=mix(vec3(N.luminance(result)),result,.94).mul(vec3(1.01,1,.986)).add(vec3(.003,.004,.005));
-  // ACES everywhere, AgX inside the benchmark block. Same steps as CustomToneMapping in photo.js.
-  const base=N.acesFilmicToneMapping(graded,float(look.ev)),film=N.agxToneMapping(result.mul(lift),float(look.ev));
-  const vivid=mix(vec3(N.luminance(film)),film,1.36).max(0),punch=mix(vivid,vivid.mul(vivid).mul(vec3(3).sub(vivid.mul(2))),.38);
-  pipe.outputColorTransform=false;pipe.outputNode=N.renderOutput(vec4(mix(base,punch,localWeight),1),G.NoToneMapping,G.SRGBColorSpace);
-  return {resize(){},render(){rain.value=wet.value;stream.value=live.value;pipe.render();}};
+  const finish=result=>{
+    const graded=mix(vec3(N.luminance(result)),result,.94).mul(vec3(1.01,1,.986)).add(vec3(.003,.004,.005));
+    // ACES everywhere, AgX inside the benchmark block. Same steps as CustomToneMapping in photo.js.
+    const base=N.acesFilmicToneMapping(graded,float(look.ev)),film=N.agxToneMapping(result.mul(lift),float(look.ev));
+    const vivid=mix(vec3(N.luminance(film)),film,1.36).max(0),punch=mix(vivid,vivid.mul(vivid).mul(vec3(3).sub(vivid.mul(2))),.38);
+    return N.renderOutput(vec4(mix(base,punch,localWeight),1),G.NoToneMapping,G.SRGBColorSpace);
+  };
+  pipe.outputColorTransform=false;pipe.outputNode=finish(result);
+  let draw={resize(){},render(){pipe.render();}};
+  if(options.lab.size)draw=await (await import('./lab31.js')).lab({renderer,scene,camera,finish,near:localWeight,stock:draw.render});
+  const tick=options.labstats?(await import('./lab-stats.js')).stats(renderer):null;
+  return {resize(){draw.resize();},render(){rain.value=wet.value;stream.value=live.value;draw.render();tick?.();}};
 }

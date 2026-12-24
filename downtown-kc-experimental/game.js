@@ -81,6 +81,13 @@ async function main(){
   const resize=()=>{renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();pipeline?.resize(innerWidth,innerHeight);};
   const audio=soundscape(),panel=graphicsPanel(audio),adapt=gl?adaptiveResolution(renderer,resize):null;
   resize();addEventListener('resize',resize);
+  const economyView=touch&&options.low,blocks=options.cells&&gpu&&(options.mobile||options.cells==='on')&&gl?await import('./cells.js').then(m=>m.cells({T,scene,city:localCity,renderer,camera,sun,gpu:!!gpu,phone:options.mobile})).catch(e=>{console.warn('Block loading unavailable:',e);return null;}):null;
+  if(gpu){ // Look all the way round once while the title is up, so the first turn has nothing left to build.
+    hint.textContent='Getting the street ready';
+    for(let k=0;k<6;k++){camera.position.set(spawn.x-1,1.75,spawn.z);camera.lookAt(spawn.x-1+Math.sin(k*1.047+.5)*10,1.7,spawn.z-Math.cos(k*1.047+.5)*10);camera.updateMatrixWorld();sky.position.copy(camera.position);
+      sun.target.position.set(spawn.x,1.4,spawn.z);sun.position.copy(sun.target.position).addScaledVector(sunDirection,160);
+      if(!k)blocks?.ready();develop?.(camera);blocks?.update(k);updateShadows?.(k,true);pipeline.render(0);await new Promise(r=>setTimeout(r,0));}
+  }
   // North-up map from the same mesh triangles as the playable scene.
   const mini=get('mini'),ctx=mini.getContext('2d'),map=document.createElement('canvas');
   map.width=300;map.height=200;const ink=map.getContext('2d');
@@ -191,7 +198,7 @@ async function main(){
     updateShadows?.(now*.001,active&&(!!f||!!r||!player.grounded));
     audio.update(camera,player,Math.hypot(player.x-oldX,player.z-oldZ),wet.value,active&&!panel.open,traffic?.near);
     if(!economy||stickId!==null||lookId!==null||keys.size)adapt?.(elapsed);
-    traffic?.update(dt,camera,player);updateEast(player);updateStreetLevel(player,sun.intensity,dt);updateTiles?.(now,elapsed,player);drawMap();try{if(pipeline)pipeline.render(elapsed);else renderer.render(scene,camera);}catch(e){if(gpu){console.error(e);return retryGL(e);}throw e;}
+    traffic?.update(dt,camera,player);updateEast(player);updateStreetLevel(player,sun.intensity,dt);updateTiles?.(now,elapsed,player);drawMap();blocks?.update(now);try{if(pipeline)pipeline.render(elapsed);else renderer.render(scene,camera);}catch(e){if(gpu){console.error(e);return retryGL(e);}throw e;}
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

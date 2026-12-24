@@ -1,12 +1,29 @@
 const q=new URLSearchParams(location.search);
 const mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
-const requested=['low','medium','high','ultra'].includes(q.get('quality'))?q.get('quality'):mobile?'low':'high';
+// WebGPU is the default wherever it really works. Any choice in the address wins.
+const crash='kc-webgpu-start',note={get(){try{return localStorage.getItem(crash);}catch{return null;}},set(v){try{v?localStorage.setItem(crash,v):localStorage.removeItem(crash);}catch{}}};
+const asked=q.get('renderer'),fine=!q.get('quality')||['high','ultra'].includes(q.get('quality'));
+let capable=false;
+if(!asked&&fine&&navigator.gpu)try{
+  const a=await Promise.race([navigator.gpu.requestAdapter({powerPreference:'high-performance'}),new Promise(r=>setTimeout(r,4000))]);
+  capable=!!a&&!(a.info?.isFallbackAdapter??a.isFallbackAdapter);
+}catch{}
+// A phone that ran out of memory reloads the page without warning. Next time it starts in the lighter version.
+if(mobile&&capable){if(note.get())capable=false;}
+const gpu=asked==='webgpu'||capable;
+if(mobile&&gpu&&!asked){note.set('1');setTimeout(()=>note.set(null),60000);addEventListener('pagehide',()=>note.set(null));}
+const requested=['low','medium','high','ultra'].includes(q.get('quality'))?q.get('quality'):mobile&&!gpu?'low':'high';
 const quality=mobile && requested==='ultra'?'high':requested;
-export const options={time:['day','overcast','golden','blue','night'].includes(q.get('time'))?q.get('time'):'day',quality,mobile,gpu:q.get('renderer')==='webgpu',low:quality==='low',
+export const options={time:['day','overcast','golden','blue','night'].includes(q.get('time'))?q.get('time'):'day',quality,mobile,gpu,low:quality==='low',
   high:['high','ultra'].includes(quality),ultra:quality==='ultra',adaptive:q.get('adaptive')!=='off',
   // Past 170 m: 'built' draws the modelled skyline, 'live' streams Google's city. Phones start on built to save memory.
   far:['built','live'].includes(q.get('far'))?q.get('far'):mobile?'built':'live',
   weather:['clear','rain','passing'].includes(q.get('weather'))?q.get('weather'):'clear',
+  // GT-VBAO contact shading is on in WebGPU High, 14th Street block only. ?lab=off turns it off. See lab31.js.
+  // The upscaler and VLAM stay off unless the address asks.
+  lab:new Set(!gpu||quality==='low'||quality==='medium'?[]:(q.get('lab')??(quality==='high'?'gtvbao':'')).split(',').filter(x=>['gtvbao','fsr','splat'].includes(x))),
+  labq:q.get('labq')==='ultra'?'ultra':'high',labratio:Math.min(3,Math.max(1,+q.get('labratio')||0))*(+q.get('labratio')>0),labview:q.get('labview'),labsplat:q.get('labsplat'),labstats:q.has('labstats'),
+  cells:q.get('cells')==='off'?false:q.get('cells')||true, // Phase 32: draw and keep only what can be seen from here. See cells.js.
   sound:q.get('sound')!=='off',ratio:Math.min(devicePixelRatio,mobile&&quality==='low'?1.4:mobile?1.5:quality==='low'?1:quality==='ultra'?2:1.5)};
 export function retryGL(error){
   console.warn('WebGPU unavailable. Restarting with WebGL.',error?.message||error?.reason||'device lost');
