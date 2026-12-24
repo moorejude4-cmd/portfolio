@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#172b32"><title>Downtown KC · City Walk</title><link rel="stylesheet" href="./style.css"></head><body>
+<canvas id="view" aria-label="Third-person view of downtown Kansas City"></canvas>
+<header><div class="mark" aria-hidden="true">KC</div><div><div class="label">MISSOURI</div><h1>Downtown KC</h1></div></header>
+<aside id="map"><div><span>STREET MAP</span><b>N ↑</b></div><canvas id="mini" width="300" height="200" aria-label="North-up neighborhood map with player position"></canvas></aside>
+<div id="prompt"><button id="start" disabled>Loading city…</button><button type="button" id="tune">Settings</button><small id="hint" aria-live="polite"></small></div>
+<div class="keys"><span><kbd>W A S D</kbd> Move</span><span><kbd>SHIFT</kbd> Run</span><span><kbd>SPACE</kbd> Jump</span><span><kbd>ESC</kbd> Release mouse</span></div>
+<div id="touch"><div id="stick" aria-label="Movement joystick"><i></i></div><div class="actions"><button id="run">Run</button><button id="jump">Jump</button></div></div>
+<div id="stream-status" role="status">Connecting to live imagery…</div><footer><a href="./CREDITS.md" target="_blank" rel="noopener">Facade photo credits</a><span id="google-credits" hidden><img src="./assets/google-maps.svg" alt="Google Maps"><span id="providers"></span></span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></footer>
+<dialog id="graphics">
+<form><div class="label">DOWNTOWN KC &nbsp; / &nbsp; EXPERIMENTAL</div>
+<h2>Walk settings</h2>
+<label>Renderer<select name="renderer"><option value="webgl">WebGL 2</option><option value="webgpu">WebGPU · preview</option></select></label>
+<label>Graphics<select name="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+<label>Light<select name="time"><option value="day">Daylight</option><option value="overcast">Overcast daylight</option><option value="golden">Golden hour</option><option value="blue">Blue hour</option><option value="night">Night</option></select></label>
+<label>Distant city<select name="far"><option value="built">Built skyline</option><option value="live">Google live imagery</option></select></label>
+<label>Weather<select name="weather"><option value="clear">Clear</option><option value="passing">Passing showers</option><option value="rain">Rain</option></select></label>
+<label>Adaptive resolution<input type="checkbox" name="adaptive"></label>
+<label>Spatial sound<input type="checkbox" name="sound"></label>
+<p>Changing light, distant city, renderer or graphics restarts your walk. Live imagery uses much more memory, and phones can run out. WebGPU Ultra adds indirect light, screen reflections and temporal antialiasing.</p>
+<div class="buttons"><button type="button" data-close>Cancel</button><button name="apply" type="submit">Apply</button></div></form></dialog>
+<script type="module"  src="./game.js"></script></body></html>

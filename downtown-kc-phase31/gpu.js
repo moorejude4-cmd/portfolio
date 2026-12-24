@@ -1,0 +1,220 @@
+import {lift} from './photo.js';
+import {repair} from "./street-repairs.js";
+import {roomMap} from './rooms.js';
+import {look} from './hours.js';
+import {probes,wear} from './reflections.js';
+import {wet,field} from './climate.js';
+import {CSMShadowNode} from './vendor/addons/csm/CSMShadowNode.js';
+// Three r187. One depth-tested MRT supplies emission and normals without material swaps.
+import * as G from './vendor/three.webgpu.js';
+import * as N from './vendor/three.tsl.js';
+import {bloom} from './vendor/addons/tsl/display/BloomNode.js';
+import {ao} from './vendor/addons/tsl/display/GTAONode.js';
+import {smaa} from './vendor/addons/tsl/display/SMAANode.js';
+import {HDRLoader} from './vendor/addons/loaders/HDRLoader.js';
+import {options,retryGL} from './options.js';
+import {playerXZ,live} from './hybrid.js';
+import {sunDirection} from './live-render.js';
+const {float,vec2,vec3,vec4,uniform,mix,smoothstep,positionWorld,positionLocal:p,normalLocal:n,materialColor,abs,fract,fwidth,min}=N;
+const rain=uniform(0);
+export const localWeight=uniform(0); // how far into the 14th Street block the camera is, see photo.js
+let skyNode;
+const center=uniform(playerXZ.value),stream=uniform(0);
+export async function openGPU(canvas){
+  if(!navigator.gpu||!await navigator.gpu.requestAdapter())throw Error('No WebGPU adapter');
+  const r=new G.WebGPURenderer({canvas,antialias:false,powerPreference:'high-performance'});
+  await r.init();
+  if(!r.backend.isWebGPUBackend)throw Error('No native backend');
+  r.onDeviceLost=retryGL;
+  r.backend.device.addEventListener('uncapturederror',e=>{console.error(e.error.message);retryGL(e.error);},{once:true});
+  return r;
+}
+export async function environment(scene){
+  const sky=await new HDRLoader().loadAsync('./assets/kloofendal_48d_partly_cloudy_puresky_2k.hdr');
+  sky.mapping=G.EquirectangularReflectionMapping;
+  const d=p.normalize(),mu=d.dot(uniform(sunDirection));
+  const coord=vec2(N.atan(d.z,d.x).mul(.15915494).add(.5),N.asin(d.y).mul(.31830989).add(.5));
+  const hdr=min(N.texture(sky,coord).rgb,vec3(14));
+  const air=N.max(.13,d.y.add(.13)).reciprocal();
+  const ray=vec3(-.038,-.084,-.17).mul(air).exp().oneMinus().mul(mu.mul(mu).mul(.4).add(.4));
+  const mie=N.max(.06,float(1.64).sub(mu.mul(1.6))).pow(1.5).reciprocal().mul(.005);
+  const cloud=vec3(.57,.65,.73).mul(min(1,hdr.dot(vec3(.24,.65,.11))).add(.47));
+  skyNode.colorNode=mix(hdr.mul(1.54).add(ray).add(vec3(1,.78,.53).mul(mie)),cloud,rain);
+  if(look.sky){
+    const gradient=mix(vec3(...look.low),vec3(...look.high),smoothstep(0,.53,d.y));
+    const clouds=hdr.dot(vec3(.21,.72,.07)).clamp().mul(.47).add(.76);
+    skyNode.colorNode=gradient.mul(clouds).add(vec3(...look.disk).mul(mu.max(0).pow(9)).mul(rain.oneMinus())).mul(mix(float(1),float(.62),rain));
+  }
+  scene.environment=sky;
+  scene.environmentRotation.y=Math.atan2(sunDirection.x,sunDirection.z)-.972544;
+}
+export function skyMaterial(){
+  const m=new G.MeshBasicNodeMaterial({side:G.BackSide,depthWrite:false,fog:false});
+  const d=p.normalize(),mu=d.dot(uniform(sunDirection));
+  m.colorNode=mix(vec3(.84,.89,.89),vec3(.16,.47,.76),smoothstep(-.035,.85,d.y)).add(vec3(1,.83,.62).mul(smoothstep(.9994,.99986,mu)));
+  skyNode=m;return m;
+}
+function trim(kind,body){
+  const u=p.xz.dot(vec2(n.z,n.x.negate()).add(.00001).normalize());
+  let rgb=materialColor.rgb;
+  if(body.includes('bars=')){
+    const grid=vec2(u.div(1.48),p.y.div(3.58)),edge=abs(fract(grid.add(.5)).sub(.5)),fw=fwidth(grid).add(.001);
+    const bars=min(smoothstep(.012,fw.x.add(.012),edge.x),smoothstep(.008,fw.y.add(.008),edge.y)).oneMinus();
+    rgb=mix(rgb,vec3(.095,.107,.115),bars.mul(.75));
+  }else if(kind==='ashlar'||kind==='decoStone'){
+    const top=abs(n.y).greaterThan(.7),x=top.select(p.x,u),y=top.select(p.z,p.y).div(.6);
+    const grid=vec2(x.div(1.2).add(N.mod(y.floor(),2).mul(.5)),y);
+    const edge=abs(fract(grid.add(.5)).sub(.5)),mask=smoothstep(vec2(.0015),fwidth(grid).clamp(.0001,.06).add(.0015),edge);
+    rgb=rgb.mul(min(mask.x,mask.y).mul(.16).add(.84));
+    if(kind==='decoStone')rgb=rgb.mul(smoothstep(.015,.12,abs(fract(x.div(.72)).sub(.5))).mul(.07).add(.93));
+  }else if(kind==='terra'){
+    const q=abs(fract(vec2(u.div(1.15),p.y.div(.48)).add(.5)).sub(.5));
+    rgb=mix(vec3(.14,.084,.06),rgb,smoothstep(.003,min(fwidth(q.x),.05).add(.014),min(q.x,q.y)));
+  }else if(['pavement','concrete'].includes(kind)){
+    const q=abs(fract(p.xz.div(1.5).add(.5)).sub(.5));
+    const local=p.xz.add(vec2(149,-164));
+    const span=smoothstep(1,1.12,N.max(abs(local.x).div(38),abs(local.y).div(14))).oneMinus();
+    const slab=vec2(local.x.add(local.y.mul(.052)),local.y.sub(local.x.mul(.052))).div(1.5);
+    const dist=abs(fract(slab.add(.5)).sub(.5)),edge=min(dist.x,dist.y);
+    const fw=min(.08,N.max(fwidth(slab.x),fwidth(slab.y)));
+    const seam=smoothstep(.001,fw.add(.006),edge).oneMinus();
+    const tone=fract(slab.floor().dot(vec2(.347,.617)));
+    const block=tone.mul(.19).add(.87).mul(smoothstep(.003,.047,edge).mul(.18).add(.82));
+    const old=smoothstep(.0015,fwidth(q.x).add(.006),min(q.x,q.y)).mul(.25).add(.75);
+    rgb=rgb.mul(mix(old,block.mul(seam.mul(.51).oneMinus()),span));
+  }else if(body.includes('kcPoint.y>'))rgb=p.y.greaterThan(parseFloat(body.split('>')[1])).select(vec3(.79,.70,.55),rgb);
+  else if(body.includes('kcPoint.y<'))rgb=p.y.lessThan(.52).select(vec3(.57,.51,.41),rgb);
+  return vec4(rgb,materialColor.a);
+}
+export function materials(renderer){
+  const cache=new WeakMap();
+  function convert(source){
+    if(source.isNodeMaterial)return source;
+    if(cache.has(source))return cache.get(source);
+    const m=renderer.library.fromMaterial(source);
+    if(!m)throw Error('Unmapped GPU material '+source.type);
+    delete m.customProgramCacheKey;delete m.onBeforeCompile;
+    const {hybridMode:mode,finish,detail,labelAtlas}=source.userData;
+    if(mode){
+      const d=positionWorld.xz.sub(center).lengthSq();
+      m.maskNode=stream.lessThan(.5).or(mode==='tiles'?d.greaterThanEqual(22500):mode==='surface'?d.lessThan(22500):d.lessThanEqual(28900));
+    }
+    if(detail)m.colorNode=trim(finish,detail);
+    let pool=float(1),water=rain,streetGlow,bounced;
+    const b14=source.userData.b14;
+    if(b14){ // 14th Street benchmark block. Same steps as surface() in bench14.js.
+      let rgb=materialColor.rgb;
+      if(b14.second){const t=N.texture(b14.second,N.uv(b14.secondUv==='uv'?0:1).mul(b14.scale));rgb=rgb.mul(t.rgb.mul(2));}
+      const q=p.xz.add(vec2(.4,.62).mul(p.y)),stain=q.dot(vec2(.71,1.34)).add(q.y.mul(3.3).sin().mul(.6)).sin().mul(q.y.mul(.86).add(q.x.mul(2.11).sin()).sin()).mul(.5).add(.5);
+      if(b14.ground&&b14.light)water=rain.mul(smoothstep(.07,.24,N.texture(b14.light,N.uv(1)).r));
+      pool=smoothstep(.38,.74,stain);const dry=rgb.dot(vec3(.3333));
+      m.colorNode=vec4(rgb.mul(water.mul(b14.ground?b14.porous:.13).oneMinus()),materialColor.a);
+      m.roughnessNode=mix(N.materialRoughness.mul(smoothstep(.22,.06,dry).mul(.20).oneMinus()),.105,water.mul(b14.ground?pool.mul(.47).add(.49):.17));
+      if(look.dusk){const sf=N.texture(field,p.xz.add(vec2(350,140)).mul(5/2048)).rgb;streetGlow=sf.g.mul(vec3(.50,.375,.235)).add(sf.b.mul(vec3(.74,.48,.27))).mul(look.dusk*(b14.ground?.40:.30));if(!b14.ground)streetGlow=streetGlow.mul(N.max(0,p.y.sub(.3)).mul(-.24).exp());}
+      m.userData={...source.userData,baked14:!!b14.light};if(b14.light){const sky=N.texture(b14.light,N.uv(1)).r.mul(.94).add(.06);m.aoNode=source.aoMap?sky.mul(N.materialAO):sky;}
+    }else if(source.userData.weatherSurface){
+      const road=source.userData.weatherSurface==='road',q=p.xz.add(vec2(.4,.62).mul(p.y));
+      const stain=q.dot(vec2(.71,1.34)).add(q.y.mul(3.3).sin().mul(.6)).sin().mul(q.y.mul(.86).add(q.x.mul(2.11).sin()).sin()).mul(.5).add(.5);
+      water=rain.mul(smoothstep(0,1.5,N.max(abs(p.x.add(49)).sub(13),abs(p.z.sub(101)).sub(24))));
+      let gain=stain.mul(.25).add(.77).mul(water.mul(road?.42:.13).oneMinus());
+      if(road){
+        const sf=N.texture(field,p.xz.add(vec2(350,140)).mul(5/2048)).rgb;
+        if(look.dusk)streetGlow=sf.g.mul(vec3(.54,.356,.175)).add(sf.b.mul(vec3(.84,.46,.19))).mul(look.dusk);
+        gain=gain.mul(N.max(.22,sf.r.sub(.69).mul(1.7).add(1))).mul(N.texture(wear,p.xz.mul(.39)).r.mul(.60).add(.58));
+      }
+      pool=smoothstep(.38,.74,stain);
+      const base=m.colorNode||materialColor;
+      const mainRoad=finish==="asphalt"?smoothstep(7,9,abs(p.x.add(188).add(p.z.mul(.055)))).oneMinus():float(0);
+      m.colorNode=vec4(base.rgb.mul(gain).mul(mainRoad.mul(1.1).add(1)).add(mainRoad.mul(.122)).mul(finish==='asphalt'?N.texture(wear,p.xz.mul(.1333)).r.mul(.94).add(.29).mul(N.texture(repair,p.xz.div(32)).rgb):1),base.a);
+      m.roughnessNode=mix(N.materialRoughness,.105,water.mul(road?smoothstep(.38,.74,stain).mul(.47).add(.49):.17));
+    }
+    if(b14?.bounce)bounced=N.texture(b14.bounce,N.uv(1)).rgb.mul(1.56/Math.PI).mul(m.colorNode.rgb);
+    const lit=bounced?N.output.rgb.add(bounced).add(streetGlow?streetGlow.mul(m.colorNode.rgb.add(.024)):0):streetGlow?N.output.rgb.add(streetGlow.mul(m.colorNode.rgb.add(.024))):N.output.rgb;
+    if(streetGlow||bounced)m.outputNode=vec4(lit,N.output.a);
+    if(source.userData.probe){
+      const road=source.userData.probe==='road',d=N.reflectVector;
+      const uv=vec2(N.atan(d.z,d.x).mul(.15915494).add(.5),N.asin(d.y.clamp(-1,1)).mul(.31830989).add(.5));
+      const lod=road?N.roughness.mul(4).add(1):1.25;
+      const [main,street,court]=probes.map(t=>N.texture(t,uv).level(lod).rgb);
+      const image=mix(mix(main,street,smoothstep(-55,21,positionWorld.z)),court,smoothstep(18,37,positionWorld.xz.sub(vec2(50,-4)).length()).oneMinus());
+      const fres=N.positionViewDirection.dot(N.normalView).clamp().oneMinus().pow(3);
+      const gain=road?water.mul(fres.mul(.48).add(.052)).mul(pool.mul(.71).add(.29)):fres.mul(.34).add(.125);
+      let shown=mix(lit,image.mul((road?.66:.78)*look.probe),gain);
+      if(!road){ // Same street projection and glazing as reflections.js.
+        const P=positionWorld,here=P.x.greaterThan(-90).and(P.x.lessThan(-1)).and(P.z.greaterThan(43)).and(P.z.lessThan(80));
+        const B=P.clamp(vec3(-92.4,.07,49.6),vec3(-4.1,25.9,72.4)),W=d.add(vec3(P.y.mul(2.9).add(P.x.mul(1.3)).sin(),P.x.mul(2.3).add(P.z.mul(2.1)).sin(),P.y.mul(2.2).add(P.x.mul(.9)).cos()).mul(.007)).normalize();
+        const t=N.max(vec3(-4,26,72.5).sub(B).div(W),vec3(-92.5,.06,49.5).sub(B).div(W)),n=B.add(W.mul(min(t.x,min(t.y,t.z)))).sub(vec3(-48.4,3.2,61.1)).normalize();
+        const c=N.texture(probes[3],vec2(N.atan(n.z,n.x).mul(.15915494).add(.5),N.asin(n.y.clamp(-1,1)).mul(.31830989).add(.5))).level(.6).rgb.mul(1.55),hot=c.add(c.mul(c).mul(.5));
+        shown=here.select(mix(lit,hot.mul(look.probe),N.positionViewDirection.dot(N.normalView).clamp().oneMinus().pow(4).mul(.80).add(.085)),shown);
+      }
+      m.outputNode=vec4(shown,N.output.a);
+    }
+    if(source.userData.room){
+      const nn=N.normalWorldGeometry,view=N.cameraPosition.sub(positionWorld).normalize();
+      const ax=vec2(nn.z,nn.x.negate()).add(.00001).normalize();
+      const st=vec2(positionWorld.xz.dot(ax),positionWorld.y.sub(.15)).sub(vec2(view.xz.dot(ax),view.y).mul(2.18)).div(vec2(29.6,14.32));
+      const shade=smoothstep(.19,.76,view.dot(nn).abs()).mul(.7).add(.3).mul(smoothstep(.2,.65,nn.y.abs()).oneMinus());
+      const coef=source.userData.room==='mask'?shade.mul(smoothstep(.33,.54,N.materialRoughness).oneMinus()):shade;
+      const rgb=(m.outputNode||N.output).rgb;
+      m.outputNode=vec4(mix(rgb,rgb.mul(.57).add(N.texture(roomMap,st).rgb.mul(.43+look.dusk*1.05)),coef),N.output.a);
+    }
+    if(labelAtlas){
+      const rect=N.attribute('labelRect','vec4'),sample=N.texture(source.map,rect.xy.add(N.uv().mul(rect.zw)));
+      m.colorNode=sample;m.emissiveNode=sample.rgb.mul(N.reference('emissiveIntensity','float',source));
+    }else if(source.emissive)m.emissiveNode=N.materialEmissive;
+    // The original street and arena animation code still owns these scalar values.
+    if(source.emissive)Object.defineProperty(m,'emissiveIntensity',{get:()=>source.emissiveIntensity,configurable:true});
+    cache.set(source,m);return m;
+  }
+  return obj=>{if(obj.material)obj.material=Array.isArray(obj.material)?obj.material.map(convert):convert(obj.material);};
+}
+export async function pipeline(renderer,scene,camera,sun){
+  if(options.high){
+    sun.shadow.bias=-.00015;sun.shadow.camera.far=450;
+    sun.shadow.shadowNode=new CSMShadowNode(sun,{cascades:options.ultra?3:2,maxFar:145,lightMargin:215,mode:'practical'});
+  }
+  if(options.low)return {resize(){},render(){rain.value=wet.value;stream.value=live.value;renderer.render(scene,camera);}};
+  const pipe=new G.RenderPipeline(renderer);
+  const pass=N.pass(scene,camera,{samples:0});
+  // Four half-float attachments total 32 bytes/sample, including motion vectors.
+  const buffers={output:N.output,emission:N.emissive,surface:vec4(N.normalView,N.roughness)};
+  if(options.ultra)buffers.velocity=N.velocity;
+  pass.setMRT(N.mrt(buffers));
+  const color=pass.getTextureNode(),depth=pass.getTextureNode('depth'),surface=pass.getTextureNode('surface');
+  const glow=bloom(pass.getTextureNode('emission'),.16,.35,1.05);
+  let result=color.rgb;
+  if(options.ultra){
+    const [{ssgi},{ssr},{traa}]=await Promise.all([
+      import('./vendor/addons/tsl/display/SSGINode.js'),import('./vendor/addons/tsl/display/SSRNode.js'),
+      import('./vendor/addons/tsl/display/TRAANode.js')]);
+    const bounce=ssgi(color,depth,surface,camera);
+    bounce.resolutionScale=.5;bounce.sliceCount.value=2;bounce.stepCount.value=8;
+    bounce.radius.value=3;bounce.giIntensity.value=2.2;bounce.aoIntensity.value=.82;
+    bounce.thickness.value=.42;bounce.useScreenSpaceSampling.value=false;
+    const gloss=smoothstep(.13,.54,surface.a).oneMinus();
+    const reflection=ssr(color,depth,surface,{camera,metalnessNode:gloss,roughnessNode:surface.a});
+    reflection.resolutionScale=.5;reflection.maxDistance.value=30;reflection.thickness.value=.28;
+    reflection.quality.value=.36;reflection.intensity.value=.48;
+    result=result.mul(mix(float(1),bounce.getAONode().r,.74)).add(bounce.getGINode().rgb.mul(.36));
+    result=result.add(reflection.rgb.mul(gloss).mul(.65)).add(glow.rgb);
+    result=traa(vec4(result,1),depth,pass.getTextureNode('velocity'),camera).rgb;
+  }else{
+    if(options.high){
+      const contact=ao(depth,surface,camera);contact.resolutionScale=.5;contact.radius.value=1.15;contact.samples.value=8;
+      result=result.mul(mix(float(1),contact.r,.62));
+    }
+    result=smaa(vec4(result.add(glow.rgb),1)).rgb;
+  }
+  const finish=result=>{
+    const graded=mix(vec3(N.luminance(result)),result,.94).mul(vec3(1.01,1,.986)).add(vec3(.003,.004,.005));
+    // ACES everywhere, AgX inside the benchmark block. Same steps as CustomToneMapping in photo.js.
+    const base=N.acesFilmicToneMapping(graded,float(look.ev)),film=N.agxToneMapping(result.mul(lift),float(look.ev));
+    const vivid=mix(vec3(N.luminance(film)),film,1.36).max(0),punch=mix(vivid,vivid.mul(vivid).mul(vec3(3).sub(vivid.mul(2))),.38);
+    return N.renderOutput(vec4(mix(base,punch,localWeight),1),G.NoToneMapping,G.SRGBColorSpace);
+  };
+  pipe.outputColorTransform=false;pipe.outputNode=finish(result);
+  let draw={resize(){},render(){pipe.render();}};
+  if(options.lab.size)draw=await (await import('./lab31.js')).lab({renderer,scene,camera,finish,near:localWeight,stock:draw.render});
+  const tick=options.labstats?(await import('./lab-stats.js')).stats(renderer):null;
+  return {resize(){draw.resize();},render(){rain.value=wet.value;stream.value=live.value;draw.render();tick?.();}};
+}
