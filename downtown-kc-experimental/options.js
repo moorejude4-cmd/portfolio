@@ -23,6 +23,7 @@ export const options={time:['day','overcast','golden','blue','night'].includes(q
   // The upscaler and VLAM stay off unless the address asks.
   lab:new Set(!gpu||quality==='low'||quality==='medium'?[]:(q.get('lab')??(quality==='high'?'gtvbao':'')).split(',').filter(x=>['gtvbao','fsr','splat'].includes(x))),
   labq:q.get('labq')==='ultra'?'ultra':'high',labratio:Math.min(3,Math.max(1,+q.get('labratio')||0))*(+q.get('labratio')>0),labview:q.get('labview'),labsplat:q.get('labsplat'),labstats:q.has('labstats'),
+  pack:q.get('pack')!=='off', // Phase 33: BC7 pictures on desktop. See squeeze.js.
   cells:q.get('cells')==='off'?false:q.get('cells')||true, // Phase 32: draw and keep only what can be seen from here. See cells.js.
   sound:q.get('sound')!=='off',ratio:Math.min(devicePixelRatio,mobile&&quality==='low'?1.4:mobile?1.5:quality==='low'?1:quality==='ultra'?2:1.5)};
 export function retryGL(error){
