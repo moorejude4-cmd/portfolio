@@ -7,8 +7,8 @@ export const options={time:['day','overcast','golden','blue','night'].includes(q
   // Past 170 m: 'built' draws the modelled skyline, 'live' streams Google's city. Phones start on built to save memory.
   far:['built','live'].includes(q.get('far'))?q.get('far'):mobile?'built':'live',
   weather:['clear','rain','passing'].includes(q.get('weather'))?q.get('weather'):'clear',
-  // Phase 31 experiments. Empty unless the address asks, and never on phones or WebGL. See lab31.js.
-  lab:new Set(mobile||q.get('renderer')!=='webgpu'||quality==='low'?[]:(q.get('lab')||'').split(',').filter(x=>['gtvbao','fsr','splat'].includes(x))),
+  // Phase 31 experiments. Empty unless the address asks, and never on WebGL. Phones only from the test page (labstats). See lab31.js.
+  lab:new Set(mobile&&!q.has('labstats')||q.get('renderer')!=='webgpu'||quality==='low'?[]:(q.get('lab')||'').split(',').filter(x=>['gtvbao','fsr','splat'].includes(x))),
   labq:q.get('labq')==='ultra'?'ultra':'high',labratio:Math.min(3,Math.max(1,+q.get('labratio')||0))*(+q.get('labratio')>0),labview:q.get('labview'),labsplat:q.get('labsplat'),labstats:q.has('labstats'),
   sound:q.get('sound')!=='off',ratio:Math.min(devicePixelRatio,mobile&&quality==='low'?1.4:mobile?1.5:quality==='low'?1:quality==='ultra'?2:1.5)};
 export function retryGL(error){
