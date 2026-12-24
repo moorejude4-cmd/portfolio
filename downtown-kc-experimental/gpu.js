@@ -217,7 +217,7 @@ export async function pipeline(renderer,scene,camera,sun){
     const graded=mix(vec3(N.luminance(result)),result,.94).mul(vec3(1.01,1,.986)).add(vec3(.003,.004,.005));
     // ACES everywhere, AgX inside the benchmark block. Same steps as CustomToneMapping in photo.js.
     const base=N.acesFilmicToneMapping(graded,float(look.ev)),film=N.agxToneMapping(result.mul(lift),float(look.ev));
-    const vivid=mix(vec3(N.luminance(film)),film,1.36).max(0),punch=mix(vivid,vivid.mul(vivid).mul(vec3(3).sub(vivid.mul(2))),.38);
+    const vivid=mix(vec3(N.luminance(film)),film,1.10).max(0),punch=mix(vivid,vivid.mul(vivid).mul(vec3(3).sub(vivid.mul(2))),.30);
     return N.renderOutput(vec4(mix(base,punch,localWeight),1),G.NoToneMapping,G.SRGBColorSpace);
   };
   pipe.outputColorTransform=false;pipe.outputNode=finish(result);

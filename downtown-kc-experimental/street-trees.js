@@ -110,7 +110,7 @@ function grow(kind,seed){
 
 export const wind={value:0};
 function leafMaterial(kind,mass){
-  const real=kind==='real',m=new T.MeshStandardMaterial({...(real?{normalMap:pic('b14-leaves-normal.jpg',false),normalScale:new T.Vector2(.75,.75)}:{}),map:real?airy('b14-leaves.webp'):leafMap(kind,mass),alphaTest:real?.5:mass?.36:.42,side:T.DoubleSide,roughness:.86,vertexColors:true,envMapIntensity:.95,color:real?new T.Color(.98,1.26,.98):0xc9d3a0});
+  const real=kind==='real',m=new T.MeshStandardMaterial({...(real?{normalMap:pic('b14-leaves-normal.jpg',false),normalScale:new T.Vector2(.75,.75)}:{}),map:real?airy('b14-leaves.webp'):leafMap(kind,mass),alphaTest:real?.5:mass?.36:.42,side:T.DoubleSide,roughness:.86,vertexColors:true,envMapIntensity:.95,color:real?new T.Color(1.06,1.27,1.22):0xc9d3a0});
   m.userData.real=real;const prior=m.onBeforeCompile.bind(m);m.customProgramCacheKey=()=>'street-leaf-v1';m.userData.port='leaf';
   m.onBeforeCompile=(s,r)=>{prior(s,r);s.uniforms.kcWind=wind;
     s.vertexShader='uniform float kcWind;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>

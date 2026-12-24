@@ -17,8 +17,8 @@ T.ShaderChunk[chunk]=T.ShaderChunk[chunk].replace('uniform float toneMappingExpo
     if(w<.005)return base;
     vec3 p=AgXToneMapping(color*${LIFT.toFixed(2)});
     float y=dot(p,vec3(.2126,.7152,.0722));
-    p=max(vec3(0.),mix(vec3(y),p,1.36));            // AgX is neutral by design; bring color back to what the photos hold
-    p=mix(p,p*p*(3.-2.*p),.38);                      // a little contrast
+    p=max(vec3(0.),mix(vec3(y),p,1.10));            // measured against the street photos, which are far less saturated than the old 1.36
+    p=mix(p,p*p*(3.-2.*p),.30);                      // a little contrast
     return mix(base,p,w);
   }`);
 export const lift=LIFT;

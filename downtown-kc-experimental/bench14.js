@@ -118,6 +118,7 @@ export async function ground14(scene,triangles){
     for(const p of outside(t.points.map(p=>({v:p.toArray(),s:street(p.x,p.z)}))))for(let j=2;j<p.length;j++)kept.push({...t,points:[p[0],p[j-1],p[j]].map(q=>new T.Vector3(...q.v))});
   }
   triangles.length=0;for(const t of kept)triangles.push(t);
+  await crossings14(scene,grain,grainN);
   const {light,bounce}=await lighting('ground'),std=o=>new T.MeshStandardMaterial(o),mats={
     street:surface(std({map:atlas,normalMap:grainN,normalScale:new T.Vector2(.8,.8),roughness:.93}),{second:grain,light,bounce}),
     pavers:surface(std({map:paver,normalMap:paverN,normalScale:new T.Vector2(1,1),roughnessMap:paverO,aoMap:paverO,roughness:1}),{second:atlas,secondUv:'uv1',light,bounce}),
@@ -160,7 +161,7 @@ export async function walls14(city){
   if(!climateState)return;
   const {mapMeters}=await import('./finishes.js');
   const [brick,brickN,brickO,stone,stoneN,slow]=await Promise.all([sheet('b14-brick.jpg',{srgb:true}),sheet('b14-brick-normal.jpg'),sheet('b14-brick-orm.jpg'),sheet('b14-stone.jpg',{srgb:true}),sheet('b14-stone-normal.jpg'),sheet('b14-wall.jpg')]);
-  const {light,bounce}=await lighting('walls');
+  const {light,bounce}=await lighting('walls'),paint=await sheet('b14-paint.jpg',{srgb:true});
   const [plan,bin]=await Promise.all([fetch('./assets/block14-walls.json').then(r=>r.json()),fetch('./assets/block14-walls.bin').then(r=>r.arrayBuffer())]),charts=new Map();let at=0;
   for(const [n,c] of plan){const k=n+'|'+c;if(!charts.has(k))charts.set(k,[]);charts.get(k).push(new Float32Array(bin,at,c*2));at+=c*8;}
   // The baked sheet only fits the exact wall it was made for. Anything else keeps plain light.
@@ -174,12 +175,16 @@ export async function walls14(city){
   const masonry=(name,o={})=>make(name,{map:brick,normalMap:brickN,normalScale:new T.Vector2(1.1,1.1),roughnessMap:brickO,aoMap:brickO,roughness:1,side:T.DoubleSide,...o},{second:slow,scale:2.032/12});
   const plain=masonry('14th brick'),shaded=masonry('14th brick, weathered',{vertexColors:true});
   const cast=make('14th cast stone',{map:stone,color:new T.Color(.93,.96,1.06),normalMap:stoneN,normalScale:new T.Vector2(.9,.9),roughness:.9,side:T.DoubleSide},{second:slow,scale:4.8/12});
-  details14(city);
+  details14(city);corner14(city,make('14th planter stone',{map:stone,normalMap:stoneN,normalScale:new T.Vector2(.9,.9),roughness:.9,side:T.DoubleSide,color:new T.Color(.97,1,1.08)},{second:slow,scale:4.8/12,light:null,bounce:null}));
+  const coat=make('14th painted brick',{map:paint,normalMap:brickN,normalScale:new T.Vector2(.8,.8),aoMap:brickO,roughness:.72,vertexColors:true,side:T.DoubleSide},{second:slow,scale:2.032/12,light:null,bounce:null});
   const all=[];city.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)all.push(o);});
   for(const o of all){
     if(/^Building (14367343|186583315|195846019)$/.test(o.name)&&o.material.userData.finish==='heritage'){facet(o);o.material=plain;chart(o);mapMeters(o.geometry,2.032);}
     else if(/^HD Building (14367343|186583315) - stone$|Chipotle stone steps$/.test(o.name)||o.name==='Building 195846019'&&o.material.userData.finish==='ashlar'){facet(o);o.material=cast;chart(o);mapMeters(o.geometry,4.8);}
-    else if(o.name==='Cross blocks • brick'||o.name==='Cross blocks • stone'){
+    else if(o.name==='Cross blocks • painted'){
+      const g=claim(o,near);if(!g)continue;mapMeters(g,2.032);const c=g.attributes.color;for(let i=0;i<c.count;i++){const v=Math.min(1.06,Math.pow(c.getZ(i)/.235,.55));c.setXYZ(i,v,v,v);}
+      flatUv1(g);const q=new T.Mesh(g,coat);q.name='14th benchmark • painted brick';q.castShadow=q.receiveShadow=true;o.parent.add(q);
+    }else if(o.name==='Cross blocks • brick'||o.name==='Cross blocks • stone'){
       const g=claim(o,near);if(!g)continue;const isStone=o.name.endsWith('stone');mapMeters(g,isStone?4.8:2.032);
       const c=g.attributes.color;for(let i=0;i<c.count;i++){const v=Math.min(1.06,Math.pow(c.getY(i),.55));c.setXYZ(i,v,v,v);}
       if(isStone)g.deleteAttribute('color');
@@ -229,8 +234,8 @@ export function planterKit(seeded){
   const petal=new T.MeshStandardMaterial({map:airy('b14-flowers.webp'),normalMap:pic('b14-flowers-normal.jpg',false),normalScale:new T.Vector2(.7,.7),alphaTest:.5,side:T.DoubleSide,roughness:.78,color:new T.Color(2.0,1.95,1.95),envMapIntensity:.8});
   sunThrough(petal,.07);
   // Elephant ears: heart-shaped blades cut from one scanned leaf, folded on the midrib, hung from tall stalks.
-  const ear=new T.MeshStandardMaterial({map:pic('b14-ear.jpg'),normalMap:pic('b14-ear-normal.jpg',false),normalScale:new T.Vector2(.8,.8),side:T.DoubleSide,roughness:.52,color:new T.Color(.70,.80,.60),envMapIntensity:.7});
-  sunThrough(ear,.12);
+  const ear=new T.MeshStandardMaterial({map:pic('b14-ear.jpg'),normalMap:pic('b14-ear-normal.jpg',false),normalScale:new T.Vector2(.8,.8),side:T.DoubleSide,roughness:.52,color:new T.Color(.50,.62,.42),envMapIntensity:.55});
+  sunThrough(ear,.09);
   const blade=(len,wide,droop,fold)=>{
     const NU=low?3:5,NV=low?5:7,p=[],u=[],ix=[];
     for(let j=0;j<=NV;j++){const t=j/NV,w=wide*(t<.30?.62+.38*Math.sin(t/.30*Math.PI/2):Math.pow(Math.cos((t-.30)/.70*Math.PI/2),.72)),s=Math.max(.02,Math.sin(Math.acos(Math.min(1,Math.abs(2*t-1)*.985))));
@@ -280,6 +285,71 @@ export function splitInstances(o,mat,name){
   const q=make(a,mat);q.name=name;o.parent.add(q);
   // The rest keep their mesh: hide the moved ones in place.
   const Z=new T.Matrix4().makeScale(0,0,0);for(const i of a)o.setMatrixAt(i,Z);o.instanceMatrix.needsUpdate=true;return q;
+}
+// The crossings at both ends of the block are smooth red concrete around a gray center, not brick:
+// 505041097513363, 3032143457019894, 253361733200413. Sheets: tools/bench14/crossing.py.
+async function crossings14(scene,grain,grainN){
+  const [red,mid]=await Promise.all([sheet('b14-red.jpg',{srgb:true}),sheet('b14-cross.jpg',{srgb:true,wrap:false})]);
+  const all=[];scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)all.push(o);});
+  const spot=(x,z)=>Math.hypot(x+98.4,z-167)<26||Math.hypot(x+196,z-161.3)<26;
+  const std=(map,scale,o={})=>surface(new T.MeshStandardMaterial({map,normalMap:grainN,normalScale:new T.Vector2(.5,.5),roughness:.93,...o}),{second:grain,scale});
+  for(const o of all){
+    if(o.name==='District brick intersections'){
+      const g=claim(o,spot);if(!g)continue;const p=g.attributes.position,u=[];for(let i=0;i<p.count;i++){const [a,b]=street(p.getX(i),p.getZ(i));u.push(a/6,b/6);}
+      g.setAttribute('uv',new T.Float32BufferAttribute(u,2));flatUv1(g);
+      const m=std(red,2.5,{color:new T.Color(.80,.74,.72),polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});m.name='14th red concrete';m.userData.finish='b14';radial(m,'surface');
+      const q=new T.Mesh(g,m);q.name='14th benchmark • red concrete';q.receiveShadow=true;o.parent.add(q);
+    }else if(o.name==='14th and Walnut • concrete center'){
+      flatUv1(o.geometry);const m=std(mid,4,{color:new T.Color(.88,.88,.88),polygonOffset:true,polygonOffsetFactor:-9,polygonOffsetUnits:-9});m.name='14th crossing center';m.userData.finish='b14';radial(m,'surface');o.material=m;
+    }else if(o.name==='District double-line crosswalks'){
+      // One line each side: the center's own frame is the inner line.
+      const g=claim(o,(x,z)=>x>-105.9&&x<-90.9&&z>161.2&&z<172.8);g?.dispose();
+    }
+  }
+}
+// Chipotle's corner: low cast-stone planter walls either side of the steps, packed with elephant ears, red coleus and
+// trailing dark vine on the south side and clipped shrubs on the north. 505041097513363, 3032143457019894.
+function corner14(city,stone){
+  const line=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;return (s,d)=>[a[0]+ux*s-uz*d,a[1]+uz*s+ux*d];};
+  const E=line([-109.86,159.0],[-109.45,151.6]),S=line([-128.4,157.85],[-109.86,158.98]);
+  const P=[],N=[],U=[],push=(a,b,c,d,n,uv)=>{const v=[a,b,c,d],e=(i,j)=>v[j].map((q,k)=>q-v[i][k]),s=e(0,1),t=e(0,2),f=(s[1]*t[2]-s[2]*t[1])*n[0]+(s[2]*t[0]-s[0]*t[2])*n[1]+(s[0]*t[1]-s[1]*t[0])*n[2];for(const i of f>0?[0,1,2,0,2,3]:[0,2,1,0,3,2]){P.push(...v[i]);N.push(...n);U.push(...uv[i]);}};
+  const soil=[],Y0=.19;
+  // pts run around the open side of a bed; the building closes the rest.
+  function wall(pts,top,back){
+    let run=0;const T_=.17,b=.018,seg=pts.slice(1).map((q,i)=>{const p=pts[i],L=Math.hypot(q[0]-p[0],q[1]-p[1]),u=[(q[0]-p[0])/L,(q[1]-p[1])/L];return {L,u,n:[-u[1],u[0]]};});
+    const c=[pts.reduce((a,p)=>a+p[0],0)/pts.length,pts.reduce((a,p)=>a+p[1],0)/pts.length];
+    seg.forEach((g,i)=>{const p=pts[i];if((p[0]-c[0])*g.n[0]+(p[1]-c[1])*g.n[1]<0)g.n=[-g.n[0],-g.n[1]];});
+    const off=(i,d)=>{const a=seg[Math.max(0,i-1)],e=seg[Math.min(seg.length-1,i)],k=a===e?1:1/(1+a.n[0]*e.n[0]+a.n[1]*e.n[1]),n=a===e?a.n:[(a.n[0]+e.n[0])*k,(a.n[1]+e.n[1])*k];return [pts[i][0]-n[0]*d,pts[i][1]-n[1]*d];};
+    seg.forEach((g,i)=>{const r=(d,y)=>[off(i,d),off(i+1,d)].map(([x,z])=>[x,y,z]),n=[g.n[0],0,g.n[1]],u=[run/4.8,(run+g.L)/4.8],q=(A,B,n,v0,v1)=>push(A[0],A[1],B[1],B[0],n,[[u[0],v0],[u[1],v0],[u[1],v1],[u[0],v1]]),h=(top-Y0)/4.8;run+=g.L;
+      q(r(0,Y0),r(0,top-b),n,.255-h,.248);q(r(0,top-b),r(b,top),[n[0]*.7,.71,n[2]*.7],.246,.248);q(r(b,top),r(T_-b,top),[0,1,0],.10,.135);q(r(T_-b,top),r(T_,top-b),[-n[0]*.7,.71,-n[2]*.7],.246,.248);q(r(T_,top-b),r(T_,top-.16),n.map(v=>-v),.20,.235);
+    });
+    const poly=[...pts.map((_,i)=>off(i,T_)),...back],c0=T.ShapeUtils.triangulateShape(poly.map(p=>new T.Vector2(...p)),[]);
+    for(const t of c0){const [A,B,C]=t.map(i=>poly[i]);if((B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0])>0)t.reverse();for(const i of t)soil.push(poly[i][0],top-.09,poly[i][1]);}
+  }
+  const O=E(-.95,1.9),south=[S(13.6,0),S(13.6,.95),O,E(1.45,1.9),E(1.45,0)],north=[E(3.95,0),E(3.95,1.72),E(7.38,1.72)];
+  wall(south,.93,[E(0,0)]);wall(north,.70,[E(7.38,0)]);
+  const g=new T.BufferGeometry();for(const [k,a,n] of [['position',P,3],['normal',N,3],['uv',U,2]])g.setAttribute(k,new T.Float32BufferAttribute(a,n));flatUv1(g);
+  const w=new T.Mesh(g,stone);w.name='14th benchmark • planter walls';w.castShadow=w.receiveShadow=true;city.add(w);
+  const rnd=s=>()=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return s/4294967296;},k=planterKit(rnd),r=rnd(505),low=options.low;
+  const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(soil,3));sg.setAttribute('uv',new T.Float32BufferAttribute(soil.filter((_,i)=>i%3!==1),2));sg.setAttribute('normal',new T.Float32BufferAttribute(soil.map((_,i)=>i%3===1?1:0),3));
+  const sm=k.mulch.clone();sm.side=T.DoubleSide;radial(sm,'fixture');const so=new T.Mesh(sg,sm);so.name='14th benchmark • planter soil';so.receiveShadow=true;city.add(so);
+  const lists={green:[],ear0:[],ear1:[]},M=new T.Matrix4(),Q=new T.Quaternion(),R=new T.Euler();
+  const put=(key,x,y,z,s,c,tx=0,tz=0)=>{R.set(tx,r()*6.283,tz,'ZXY');lists[key].push([M.compose(new T.Vector3(x,y,z),Q.setFromEuler(R),new T.Vector3(s,s,s)).clone(),new T.Color().setRGB(...c)]);};
+  const red=()=>{const v=.8+.5*r();return [2.6*v,.22*v,.75*v];},plum=()=>{const v=.7+.5*r();return [.62*v,.20*v,1.05*v];};
+  // Beds run along the two outer walls; ears stand behind, coleus in the middle, dark vine over the edge.
+  const rows=[[(s,d)=>S(13.8+s,d),4.7,.95],[(s,d)=>E(-.75+s,d),2.1,1.9]];
+  rows.forEach(([at,L,D],i)=>{
+    const n=q=>Math.max(2,Math.round(L*q*(low?.5:1)));
+    for(let j=0,m=n(6.5);j<m;j++){const [x,z]=at((j+.5)/m*L+.1*(r()-.5),D-.12-.08*r());put('green',x,.90+.06*r(),z,.62+.3*r(),plum());}
+    for(let j=0,m=n(9);j<m;j++){const [x,z]=at((j+.5)/m*L+.12*(r()-.5),D-.03),f=r();put('green',x,.90-.34*f*f,z,.52-.2*f,plum());}
+    for(let j=0,m=n(i?11:7);j<m;j++){const [x,z]=at((j+.5)/m*L+.12*(r()-.5),D-.30-(i?.7:.2)*r());put('green',x,1.04+.14*r(),z,.66+.3*r(),red());}
+    for(let j=0,m=n(i?1.7:1.3);j<m;j++){const [x,z]=at((j+.5)/m*L+.2*(r()-.5),i?.75+.35*r():.36+.12*r());const v=.86+.2*r();put('ear'+(r()<.5?0:1),x,.86,z,1.05+.55*r(),[.86*v,.98*v,.84*v]);}
+  });
+  // Two clipped globes and a loose light green shrub between them.
+  const globe=(s,d,R0,h,c,loose)=>{const [x,z]=E(s,d),n=low?16:loose?20:34;for(let i=0;i<n;i++){const y=1-(i+.5)/n*1.35,q=Math.sqrt(Math.max(0,1-y*y)),a=i*2.39996,j=loose?.75+.5*r():.96+.06*r(),nx=Math.cos(a)*q,nz=Math.sin(a)*q;
+    M.compose(new T.Vector3(x+nx*R0*j*.8,.68+h*(.46+.42*y*j),z+nz*R0*j*.8),Q.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(nx,y+.02,nz).normalize()),new T.Vector3().setScalar(R0*(loose?1.1:.95)));const v=.8+.35*r();lists.green.push([M.clone(),new T.Color().setRGB(c[0]*v,c[1]*v,c[2]*v)]);}};
+  globe(4.65,1.0,.40,.72,[.62,.86,.55]);globe(5.75,.95,.46,.66,[1.05,1.25,.62],true);globe(6.8,1.0,.40,.72,[.62,.86,.55]);
+  for(const [key,l] of Object.entries(lists)){if(!l.length)continue;const mat=key==='green'?k.petal:k.ear,q=new T.InstancedMesh(key==='green'?k.green:k.ears[+key[3]],mat,l.length);l.forEach(([m,c],i)=>{q.setMatrixAt(i,m);q.setColorAt(i,c);});q.name='14th benchmark • corner plants '+key;q.castShadow=q.receiveShadow=true;q.computeBoundingSphere();city.add(q);}
 }
 // Frames for plain panes: every window rectangle gets a perimeter, a transom and mullions, set in the opening.
 function frames(city){
