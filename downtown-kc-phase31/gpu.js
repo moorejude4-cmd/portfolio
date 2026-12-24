@@ -46,6 +46,11 @@ export async function environment(scene){
     skyNode.colorNode=gradient.mul(clouds).add(vec3(...look.disk).mul(mu.max(0).pow(9)).mul(rain.oneMinus())).mul(mix(float(1),float(.62),rain));
   }
   scene.environment=sky;
+  if(options.mobile){ // Reflections use a half-size copy on phones. The sky you see keeps its full size.
+    const {data,width:W,height:H}=sky.image,w=W>>1,h=H>>1,out=new Uint16Array(w*h*4),half=sky.type===G.HalfFloatType,r=half?G.DataUtils.fromHalfFloat:v=>v;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)for(let k=0;k<4;k++){let v=0;for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]])v+=r(data[((y*2+b)*W+x*2+a)*4+k]);out[(y*w+x)*4+k]=G.DataUtils.toHalfFloat(Math.min(65000,v/4));}
+    const e=new G.DataTexture(out,w,h,G.RGBAFormat,G.HalfFloatType);e.mapping=G.EquirectangularReflectionMapping;e.colorSpace=sky.colorSpace;e.minFilter=e.magFilter=G.LinearFilter;e.flipY=sky.flipY;e.needsUpdate=true;scene.environment=e;
+  }
   scene.environmentRotation.y=Math.atan2(sunDirection.x,sunDirection.z)-.972544;
 }
 export function skyMaterial(){
