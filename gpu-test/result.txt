@@ -1,0 +1,26 @@
+3
+LOG Failed to load resource: the server responded with a status of 404 ()
+adapter ["apple","","",false]
+ready after 131 s renderer=webgpu&quality=high&far=built&adaptive=off&sound=off&labstats=1
+frames {"count":715,"middle":27,"slow":36}
+KC
+MISSOURI
+Downtown KC
+STREET MAP
+N ↑
+Click to exploreSettings
+Mouse to look around
+W A S D Move
+SHIFT Run
+SPACE Jump
+ESC Release mouse
+Facade photo credits
+© OpenStreetMap contributors
+gtvbao
+2:05 walking, day, clear, 960x540
+middle frame 27.1 ms (37 FPS)
+slow frames  36.7 ms
+draw calls   1163
+graphics memory 881 MB, highest 881
+apple
+Copy numbers
