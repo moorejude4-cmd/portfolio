@@ -358,7 +358,7 @@ export function crossBlocks(owner,clay,relief){
       if(o.name==='HD T-Mobile Center - base'){
         // Pale stone, storefront glass and a white band under the glass bowl. 472455657369648.
         const b=new T.MeshStandardMaterial({color:0xffffff,roughness:.62,metalness:.08,side:T.DoubleSide,emissive:0xffc98a,emissiveIntensity:.55*look.dusk});
-        b.customProgramCacheKey=()=>'kc-arena-base';
+        b.customProgramCacheKey=()=>'kc-arena-base';b.userData.port='arenaBase';
         b.onBeforeCompile=s=>{
           s.vertexShader='varying vec3 baseP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nbaseP=position;');
           s.fragmentShader='varying vec3 baseP;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -375,7 +375,7 @@ export function crossBlocks(owner,clay,relief){
       }
       if(o.name!=='HD T-Mobile Center - glass mosaic')return;
       const m=new T.MeshStandardMaterial({color:0xffffff,metalness:.42,roughness:.2,envMapIntensity:1.15,side:T.DoubleSide,emissive:0xffc98a,emissiveIntensity:.27*look.dusk});
-      m.customProgramCacheKey=()=>'kc-arena-frit';
+      m.customProgramCacheKey=()=>'kc-arena-frit';m.userData.port='arenaFrit';
       m.onBeforeCompile=s=>{
         s.vertexShader='varying vec3 fritP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfritP=position;');
         s.fragmentShader=`varying vec3 fritP;

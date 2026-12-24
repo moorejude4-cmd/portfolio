@@ -375,6 +375,7 @@ export async function loadWorld(scene, {decodeImages=true,hybrid=false,renderer=
     const pos=[],uv=[],idx=[];
     for(const cl of intersectionClusters){
       if(cl.some(w=>Math.abs(w.c[0]+201.5)<2&&Math.abs(w.c[1]-248.5)<2))continue; // Truman asphalt, 178531627478963
+      if(cl.some(w=>Math.abs(w.c[0]+106.5)<2&&Math.abs(w.c[1]-253.2)<2))continue; // Walnut and Truman is concrete, main-south.js
       const h=hull(cl.flatMap(w=>w.pts));const o=pos.length/3;
       for(const [x,z] of h){pos.push(x,.0641,z);uv.push(x/1.6,z/1.6);}
       for(let i=1;i<h.length-1;i++)idx.push(o,o+i+1,o+i);

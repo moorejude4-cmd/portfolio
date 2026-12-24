@@ -108,10 +108,10 @@ function grow(kind,seed){
   const fin=l=>mergeGeometries(l);return {wood:fin(near),leaves:fin(A),farWood:fin(far),farLeaves:fin(B)};
 }
 
-const wind={value:0};
+export const wind={value:0};
 function leafMaterial(kind,mass){
   const real=kind==='real',m=new T.MeshStandardMaterial({...(real?{normalMap:pic('b14-leaves-normal.jpg',false),normalScale:new T.Vector2(.75,.75)}:{}),map:real?airy('b14-leaves.webp'):leafMap(kind,mass),alphaTest:real?.5:mass?.36:.42,side:T.DoubleSide,roughness:.86,vertexColors:true,envMapIntensity:.95,color:real?new T.Color(.98,1.26,.98):0xc9d3a0});
-  m.userData.real=real;const prior=m.onBeforeCompile.bind(m);m.customProgramCacheKey=()=>'street-leaf-v1';
+  m.userData.real=real;const prior=m.onBeforeCompile.bind(m);m.customProgramCacheKey=()=>'street-leaf-v1';m.userData.port='leaf';
   m.onBeforeCompile=(s,r)=>{prior(s,r);s.uniforms.kcWind=wind;
     s.vertexShader='uniform float kcWind;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       { vec2 at=vec2(0.0);

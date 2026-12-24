@@ -25,7 +25,7 @@ export function buildSkyline(owner){
     mats[name]=M({map,emissive:0xffffff,emissiveMap:glow,emissiveIntensity:.012+.62*night,...o});};
   function M(o){const m=new T.MeshStandardMaterial({vertexColors:true,...o});
     // Haze for distant towers: lighter than street haze and capped on clear days, so they stay readable.
-    m.customProgramCacheKey=()=>'kc-skyline';m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <fog_fragment>',`#ifdef USE_FOG
+    m.customProgramCacheKey=()=>'kc-skyline';m.userData.port='skyline';m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <fog_fragment>',`#ifdef USE_FOG
       float fogFactor=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth*.36);fogFactor=min(fogFactor,min(1.,.30+fogDensity*160.));gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
       #endif`);};radial(m,'fixture');return m;}
   const G=(g,c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h);},K=(r,gg,b,v)=>`rgb(${r+v|0},${gg+v|0},${b+v|0})`;
@@ -226,7 +226,7 @@ export function nightWindows(root){
     const night=look.dusk,done=new Map();if(night<.1)return;
     root.traverse(o=>{if(!o.isMesh)return;const t=/One Kansas City Place - glass$/.test(o.name)?[1.7,3.95,1,.30]:/One Light - tower glass$/.test(o.name)?[3.1,3.4,1,.33]:/HD (Two Light - glass( grid)?|Three Light - (dark|light) glass)$/.test(o.name)?[3.1,3.3,1,.33]:/^(HD )?H&R Block World Headquarters( - curtain wall)?$/.test(o.name)?[3,4.1,1,.34,25]:/(Hilton President Kansas City - (shaft|top|frieze)|Power and Light Building - (shaft|upper|west|stone))$/.test(o.name)?[2.4,3.6,0,.34]:null;
       if(!t||Array.isArray(o.material))return;const old=o.material,id=old.uuid+t.join();if(done.has(id)){o.material=done.get(id);return;}
-      const prior=old.onBeforeCompile.bind(old),key=old.customProgramCacheKey(),m=old.clone();done.set(id,m);o.material=m;m.customProgramCacheKey=()=>key+'-kc-rooms-'+t.join();
+      const prior=old.onBeforeCompile.bind(old),key=old.customProgramCacheKey(),m=old.clone();done.set(id,m);o.material=m;m.customProgramCacheKey=()=>key+'-kc-rooms-'+t.join();m.userData.nightRooms=t;
       m.onBeforeCompile=(s,x)=>{prior(s,x);s.vertexShader='varying vec3 roomP,roomN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nroomP=(modelMatrix*vec4(position,1.)).xyz;roomN=mat3(modelMatrix)*normal;');
         s.fragmentShader='varying vec3 roomP,roomN;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
           vec2 rt=normalize(vec2(roomN.z,-roomN.x)+vec2(1e-4)),rq=vec2(dot(roomP.xz,rt)/${t[0].toFixed(2)},roomP.y/${t[1].toFixed(2)}),rc=floor(rq),rf=fract(rq);

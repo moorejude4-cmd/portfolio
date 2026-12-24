@@ -265,7 +265,7 @@ export function planterKit(seeded){
 }
 // Light coming through a leaf when looking toward the sun.
 function sunThrough(m,k){
-  const prior=m.onBeforeCompile.bind(m);m.customProgramCacheKey=()=>'b14-through-'+k;
+  const prior=m.onBeforeCompile.bind(m);m.customProgramCacheKey=()=>'b14-through-'+k;m.userData.through=k;
   m.onBeforeCompile=(s,r)=>{prior(s,r);s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     #if NUM_DIR_LIGHTS > 0
       { float back=pow(max(0.,dot(-geometryViewDir,directionalLights[0].direction)),2.);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.,1.06,.5)*directionalLights[0].color*back*${k.toFixed(2)}; }

@@ -1,4 +1,6 @@
 import {lift} from './photo.js';
+import {wind} from './street-trees.js';
+import {road as roadSurface,finishSurface,updateSurfaces} from './surfaces.js';
 import {repair} from "./street-repairs.js";
 import {roomMap} from './rooms.js';
 import {look} from './hours.js';
@@ -121,16 +123,16 @@ export function materials(renderer){
       const road=source.userData.weatherSurface==='road',q=p.xz.add(vec2(.4,.62).mul(p.y));
       const stain=q.dot(vec2(.71,1.34)).add(q.y.mul(3.3).sin().mul(.6)).sin().mul(q.y.mul(.86).add(q.x.mul(2.11).sin()).sin()).mul(.5).add(.5);
       water=rain.mul(smoothstep(0,1.5,N.max(abs(p.x.add(49)).sub(13),abs(p.z.sub(101)).sub(24))));
-      let gain=stain.mul(.25).add(.77).mul(water.mul(road?.42:.13).oneMinus());
+      const gain=stain.mul(.25).add(.77).mul(water.mul(road?.42:.13).oneMinus());
+      let worn=(m.colorNode||materialColor).rgb;
       if(road){
         const sf=N.texture(field,p.xz.add(vec2(350,140)).mul(5/2048)).rgb;
         if(look.dusk)streetGlow=sf.g.mul(vec3(.54,.356,.175)).add(sf.b.mul(vec3(.84,.46,.19))).mul(look.dusk);
-        gain=gain.mul(N.max(.22,sf.r.sub(.69).mul(1.7).add(1))).mul(N.texture(wear,p.xz.mul(.39)).r.mul(.60).add(.58));
+        worn=worn.mul(N.max(.22,sf.r.sub(.69).mul(1.7).add(1))).mul(N.texture(wear,p.xz.mul(.39)).r.mul(.60).add(.58));
+        if(finish==='asphalt')worn=roadSurface(worn,p.xz,N.texture(wear,p.xz.mul(.1333)).r,N.texture(repair,p.xz.div(32)).rgb,fwidth(p.xz));
       }
       pool=smoothstep(.38,.74,stain);
-      const base=m.colorNode||materialColor;
-      const mainRoad=finish==="asphalt"?smoothstep(7,9,abs(p.x.add(188).add(p.z.mul(.055)))).oneMinus():float(0);
-      m.colorNode=vec4(base.rgb.mul(gain).mul(mainRoad.mul(1.1).add(1)).add(mainRoad.mul(.122)).mul(finish==='asphalt'?N.texture(wear,p.xz.mul(.1333)).r.mul(.94).add(.29).mul(N.texture(repair,p.xz.div(32)).rgb):1),base.a);
+      m.colorNode=vec4(worn.mul(gain),(m.colorNode||materialColor).a);
       m.roughnessNode=mix(N.materialRoughness,.105,water.mul(road?smoothstep(.38,.74,stain).mul(.47).add(.49):.17));
     }
     if(b14?.bounce)bounced=N.texture(b14.bounce,N.uv(1)).rgb.mul(1.56/Math.PI).mul(m.colorNode.rgb);
@@ -169,6 +171,7 @@ export function materials(renderer){
     }else if(source.emissive)m.emissiveNode=N.materialEmissive;
     // The original street and arena animation code still owns these scalar values.
     if(source.emissive)Object.defineProperty(m,'emissiveIntensity',{get:()=>source.emissiveIntensity,configurable:true});
+    finishSurface(m,source);
     cache.set(source,m);return m;
   }
   return obj=>{if(obj.material)obj.material=Array.isArray(obj.material)?obj.material.map(convert):convert(obj.material);};
@@ -178,7 +181,7 @@ export async function pipeline(renderer,scene,camera,sun){
     sun.shadow.bias=-.00015;sun.shadow.camera.far=450;
     sun.shadow.shadowNode=new CSMShadowNode(sun,{cascades:options.ultra?3:2,maxFar:145,lightMargin:215,mode:'practical'});
   }
-  if(options.low)return {resize(){},render(){rain.value=wet.value;stream.value=live.value;renderer.render(scene,camera);}};
+  if(options.low)return {resize(){},render(){updateSurfaces(scene,sun,sunDirection,wind.value);rain.value=wet.value;stream.value=live.value;renderer.render(scene,camera);}};
   const pipe=new G.RenderPipeline(renderer);
   const pass=N.pass(scene,camera,{samples:0});
   // Four half-float attachments total 32 bytes/sample, including motion vectors.
@@ -221,5 +224,5 @@ export async function pipeline(renderer,scene,camera,sun){
   let draw={resize(){},render(){pipe.render();}};
   if(options.lab.size)draw=await (await import('./lab31.js')).lab({renderer,scene,camera,finish,near:localWeight,stock:draw.render});
   const tick=options.labstats?(await import('./lab-stats.js')).stats(renderer):null;
-  return {resize(){draw.resize();},render(){rain.value=wet.value;stream.value=live.value;draw.render();tick?.();}};
+  return {resize(){draw.resize();},render(){updateSurfaces(scene,sun,sunDirection,wind.value);rain.value=wet.value;stream.value=live.value;draw.render();tick?.();}};
 }

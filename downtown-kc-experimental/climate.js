@@ -64,7 +64,7 @@ const roadKC=`float wearKC=texture2D(wear,site.xz*.1333).r;vec3 repairKC=texture
         // Jointed gray concrete on 14th (Main to Grand) and Walnut (13th to Truman). lvl5 160914405983535, 836163956986607.
         float c14=site.z-164.45-(site.x+139.6)*.055,cWa=site.x+91.2+.063*site.z;
         float on14=(1.-smoothstep(8.6,9.3,abs(c14)))*step(-188.,site.x)*step(site.x,-16.);
-        float onWa=(1.-smoothstep(8.2,8.9,abs(cWa)))*step(23.,site.z)*step(site.z,252.);
+        float onWa=(1.-smoothstep(8.2,8.9,abs(cWa)))*step(23.,site.z)*step(site.z,268.4);
         float slab=max(on14,onWa);
         vec2 jfw=fwidth(site.xz);
         if(slab>.001){
