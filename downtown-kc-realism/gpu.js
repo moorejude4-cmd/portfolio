@@ -1,10 +1,11 @@
-import {lift} from './photo.js';
+import {film14} from './photo.js';
+import {gi,RU,RV,SHEET_RANGE} from './gi14.js';
 import {wind} from './street-trees.js';
 import {road as roadSurface,finishSurface,updateSurfaces} from './surfaces.js';
 import {repair} from "./street-repairs.js";
 import {roomMap} from './rooms.js';
 import {look} from './hours.js';
-import {probes,wear} from './reflections.js';
+import {probes,probe14,wear} from './reflections.js';
 import {wet,field} from './climate.js';
 import {CSMShadowNode} from './vendor/addons/csm/CSMShadowNode.js';
 // Three r187. One depth-tested MRT supplies emission and normals without material swaps.
@@ -93,6 +94,35 @@ function trim(kind,body){
   else if(body.includes('kcPoint.y<'))rgb=p.y.lessThan(.52).select(vec3(.57,.51,.41),rgb);
   return vec4(rgb,materialColor.a);
 }
+// ---- baked light (gi14.js), WebGPU side
+let giNode=null;
+function probeLight(leaf){ // returns {rgb, sky, w} at the shaded point
+  if(giNode)return giNode[leaf?1:0];const [nx,ny,nz]=gi.info.shape,P0=positionWorld,nn=N.normalWorld,h=q=>vec3(q.x,q.z,1),ru=vec3(...RU),rv=vec3(...RV);
+  const face=(q,f)=>N.texture3D(gi.probes,vec3(q.x.add(.5).div(nx),q.y.add(.5).div(ny),f.mul(nz).add(q.z.clamp(0,nz-1)).add(.5).div(nz*6))).level(0);
+  const s0=vec2(h(P0).dot(ru),h(P0).dot(rv));
+  const w=smoothstep(-57,-51,s0.x).mul(smoothstep(33,39,s0.x).oneMinus()).mul(smoothstep(-16.8,-14.5,s0.y)).mul(smoothstep(16.5,18.8,s0.y).oneMinus()).mul(smoothstep(10.5,14,P0.y).oneMinus());
+  const P=P0.add(nn.mul(.22)),q=vec3(h(P).dot(ru).sub(gi.info.U[0]).mul(.5),N.log2(P.y.max(-.1).add(.85)).div(.7),h(P).dot(rv).sub(gi.info.V[0]).mul(.5)),k=nn.mul(nn);
+  const back=face(q,nn.x.greaterThan(0).select(float(1),float(0))).mul(k.x).add(face(q,nn.y.greaterThan(0).select(float(3),float(2))).mul(k.y)).add(face(q,nn.z.greaterThan(0).select(float(5),float(4))).mul(k.z)); // light through thin leaves
+  const v=face(q,nn.x.greaterThan(0).select(float(0),float(1))).mul(k.x).add(face(q,nn.y.greaterThan(0).select(float(2),float(3))).mul(k.y)).add(face(q,nn.z.greaterThan(0).select(float(4),float(5))).mul(k.z));
+  return (giNode=[{v,w},{v:vec4(v.rgb.add(back.rgb.mul(.42)),v.a),w}])[leaf?1:0];
+}
+function bakedLight(m,source){
+  if(!gi.on||!gi.probes||!m.isMeshStandardNodeMaterial)return;
+  const sheet=source.userData.b14?.gi,base=m.setupLightingModel.bind(m),key=m.customProgramCacheKey?.bind(m)||(()=>'');
+  m.customProgramCacheKey=()=>key()+'-gi-'+(sheet?sheet.uuid:'probe')+(source.userData.leaf?'L':'')+(source.userData.probe||'');gi.sampled[sheet?'sheets':'probes']++;
+  m.setupLightingModel=b=>{const L=base(b),go=L.indirect.bind(L);
+    L.indirect=builder=>{const c=builder.context,dim=rain.mul(.3).oneMinus();let rgb,sky,w;
+      if(sheet){const t=N.texture(sheet,N.uv(1));rgb=t.rgb.mul(t.rgb).mul(SHEET_RANGE);sky=t.a.sub(.25).div(.75).clamp();w=float(1);}
+      else{const g=probeLight(source.userData.leaf);const v=g.v.toVar();rgb=v.rgb;sky=source.userData.probe==='specular'?float(0):v.a.mul(1.15).add(.08).clamp();w=g.w;}
+      c.irradiance.assign(mix(c.irradiance,rgb.mul(Math.PI).mul(dim),w));c.iblIrradiance.assign(c.iblIrradiance.mul(w.oneMinus()));c.radiance.assign(c.radiance.mul(mix(float(1),sky,w)));
+      go(builder);};return L;};
+}
+// Fine wear on painted steel, aluminum, car paint, rubber and cloth, from FLUX materials packed eight to two pictures.
+function wearDetail(m,fx){
+  const P=fx.local?N.positionGeometry:positionWorld,nn=(fx.local?N.normalGeometry:N.normalWorldGeometry).abs(),w0=nn.mul(nn).mul(nn),k=w0.div(w0.x.add(w0.y).add(w0.z).max(.0001)),c='xyzw'[fx.ch],S=P.mul(1/fx.scale);
+  const v=N.texture(fx.tex,S.zy)[c].mul(k.x).add(N.texture(fx.tex,S.xz)[c].mul(k.y)).add(N.texture(fx.tex,S.xy)[c].mul(k.z)),d=v.sub(.5).mul(2).mul(fx.k),base=m.colorNode||materialColor;
+  m.colorNode=vec4(base.rgb.mul(d.add(1).max(.2)),base.a);m.roughnessNode=(m.roughnessNode||N.materialRoughness).mul(d.mul(-fx.rough).add(1)).clamp(.05,1);
+}
 export function materials(renderer){
   const cache=new WeakMap();
   function convert(source){
@@ -107,18 +137,21 @@ export function materials(renderer){
       m.maskNode=stream.lessThan(.5).or(mode==='tiles'?d.greaterThanEqual(22500):mode==='surface'?d.lessThan(22500):d.lessThanEqual(28900));
     }
     if(detail)m.colorNode=trim(finish,detail);
+    if(source.userData.fx&&!labelAtlas)wearDetail(m,source.userData.fx);
+    bakedLight(m,source);
     let pool=float(1),water=rain,streetGlow,bounced;
     const b14=source.userData.b14;
     if(b14){ // 14th Street benchmark block. Same steps as surface() in bench14.js.
       let rgb=materialColor.rgb;
       if(b14.second){const t=N.texture(b14.second,N.uv(b14.secondUv==='uv'?0:1).mul(b14.scale));rgb=rgb.mul(t.rgb.mul(2));}
       const q=p.xz.add(vec2(.4,.62).mul(p.y)),stain=q.dot(vec2(.71,1.34)).add(q.y.mul(3.3).sin().mul(.6)).sin().mul(q.y.mul(.86).add(q.x.mul(2.11).sin()).sin()).mul(.5).add(.5);
-      if(b14.ground&&b14.light)water=rain.mul(smoothstep(.07,.24,N.texture(b14.light,N.uv(1)).r));
+      const skyMask=b14.gi?N.texture(b14.gi,N.uv(1)).a.sub(.25).div(.75):b14.light?N.texture(b14.light,N.uv(1)).r:null;
+      if(b14.ground&&skyMask)water=rain.mul(smoothstep(.07,.24,skyMask));
       pool=smoothstep(.38,.74,stain);const dry=rgb.dot(vec3(.3333));
       m.colorNode=vec4(rgb.mul(water.mul(b14.ground?b14.porous:.13).oneMinus()),materialColor.a);
       m.roughnessNode=mix(N.materialRoughness.mul(smoothstep(.22,.06,dry).mul(.20).oneMinus()),.105,water.mul(b14.ground?pool.mul(.47).add(.49):.17));
       if(look.dusk){const sf=N.texture(field,p.xz.add(vec2(350,140)).mul(5/2048)).rgb;streetGlow=sf.g.mul(vec3(.50,.375,.235)).add(sf.b.mul(vec3(.74,.48,.27))).mul(look.dusk*(b14.ground?.40:.30));if(!b14.ground)streetGlow=streetGlow.mul(N.max(0,p.y.sub(.3)).mul(-.24).exp());}
-      m.userData={...source.userData,baked14:!!b14.light};if(b14.light){const sky=N.texture(b14.light,N.uv(1)).r.pow(b14.ground?.80:.62).mul(b14.ground?.90:.83).add(b14.ground?.10:.17);m.aoNode=source.aoMap?sky.mul(N.materialAO):sky;}
+      m.userData={...source.userData,baked14:!!(b14.light||b14.gi)};if(b14.gi){if(source.aoMap)m.aoNode=N.materialAO;}else if(b14.light){const sky=N.texture(b14.light,N.uv(1)).r.pow(b14.ground?.80:.62).mul(b14.ground?.90:.83).add(b14.ground?.10:.17);m.aoNode=source.aoMap?sky.mul(N.materialAO):sky;}
     }else if(source.userData.weatherSurface){
       const road=source.userData.weatherSurface==='road',q=p.xz.add(vec2(.4,.62).mul(p.y));
       const stain=q.dot(vec2(.71,1.34)).add(q.y.mul(3.3).sin().mul(.6)).sin().mul(q.y.mul(.86).add(q.x.mul(2.11).sin()).sin()).mul(.5).add(.5);
@@ -135,7 +168,7 @@ export function materials(renderer){
       m.colorNode=vec4(worn.mul(gain),(m.colorNode||materialColor).a);
       m.roughnessNode=mix(N.materialRoughness,.105,water.mul(road?smoothstep(.38,.74,stain).mul(.47).add(.49):.17));
     }
-    if(b14?.bounce)bounced=N.texture(b14.bounce,N.uv(1)).rgb.mul((b14.ground?2.00:2.70)/Math.PI).mul(m.colorNode.rgb);
+    if(b14?.bounce&&!b14.gi)bounced=N.texture(b14.bounce,N.uv(1)).rgb.mul((b14.ground?2.00:2.70)/Math.PI).mul(m.colorNode.rgb);
     const lit=bounced?N.output.rgb.add(bounced).add(streetGlow?streetGlow.mul(m.colorNode.rgb.add(.024)):0):streetGlow?N.output.rgb.add(streetGlow.mul(m.colorNode.rgb.add(.024))):N.output.rgb;
     if(streetGlow||bounced)m.outputNode=vec4(lit,N.output.a);
     if(source.userData.probe){
@@ -147,14 +180,25 @@ export function materials(renderer){
       const fres=N.positionViewDirection.dot(N.normalView).clamp().oneMinus().pow(3);
       const gain=road?water.mul(fres.mul(.48).add(.052)).mul(pool.mul(.71).add(.29)):fres.mul(.34).add(.125);
       let shown=mix(lit,image.mul((road?.66:.78)*look.probe),gain);
+      let alpha=N.output.a;
       if(!road){ // Same street projection and glazing as reflections.js.
         const P=positionWorld,here=P.x.greaterThan(-90).and(P.x.lessThan(-1)).and(P.z.greaterThan(43)).and(P.z.lessThan(80));
         const B=P.clamp(vec3(-92.4,.07,49.6),vec3(-4.1,25.9,72.4)),W=d.add(vec3(P.y.mul(2.9).add(P.x.mul(1.3)).sin(),P.x.mul(2.3).add(P.z.mul(2.1)).sin(),P.y.mul(2.2).add(P.x.mul(.9)).cos()).mul(.007)).normalize();
+        const F=N.positionViewDirection.dot(N.normalView).clamp().oneMinus().pow(4).mul(.80).add(.085);
+        if(probe14.map){
+          const south=P.z.greaterThan(P.x.add(50.504).mul(.0375).add(60.19)).select(float(1),float(0)),k=P.x.sub(probe14.at[0][0]).div(20).clamp(0,1.999),i0=k.floor(),dir=d.add(W.sub(d).mul(.43)).normalize();
+          const at=i=>{const c=vec3(-70.1330,1.7500,49.8450).add(vec3(19.9890,0.0000,0.7510).mul(i)).add(vec3(-0.7200,0.0000,19.1900).mul(south)),s2=south.mul(2).sub(1),street=c.z.sub(s2.mul(4.6)),wall=c.z.add(s2.mul(4.4)),lo=vec3(-92.5,.2,min(street,wall)),hi=vec3(-4,26,N.max(street,wall)),b=P.clamp(lo.add(.05),hi.sub(.05)),
+            t=N.max(hi.sub(b).div(dir),lo.sub(b).div(dir)),n=b.add(dir.mul(min(t.x,min(t.y,t.z)))).sub(c).normalize(),
+            s=N.texture(probe14.map,vec2(N.atan(n.z,n.x).mul(.15915494).add(.5),N.asin(n.y.clamp(-1,1)).mul(.31830989).add(.5).clamp(.004,.996).add(i).add(south.mul(3)).div(6))).level(.3).rgb;return s.mul(s).mul(4);};
+          const hot=mix(at(i0),at(i0.add(1)),smoothstep(.2,.8,k.sub(i0))),a0=N.output.a;
+          if(m.transparent){const A=a0.oneMinus().mul(F.oneMinus()).oneMinus();shown=here.select(lit.mul(a0).mul(F.oneMinus()).add(hot.mul(F)).div(A.max(.001)),shown);alpha=here.select(A,a0);}
+          else shown=here.select(mix(lit,hot,F),shown);
+        }else{
         const t=N.max(vec3(-4,26,72.5).sub(B).div(W),vec3(-92.5,.06,49.5).sub(B).div(W)),n=B.add(W.mul(min(t.x,min(t.y,t.z)))).sub(vec3(-48.4,3.2,61.1)).normalize();
         const c=N.texture(probes[3],vec2(N.atan(n.z,n.x).mul(.15915494).add(.5),N.asin(n.y.clamp(-1,1)).mul(.31830989).add(.5))).level(.6).rgb.mul(1.55),hot=c.add(c.mul(c).mul(.5));
-        shown=here.select(mix(lit,hot.mul(look.probe),N.positionViewDirection.dot(N.normalView).clamp().oneMinus().pow(4).mul(.80).add(.085)),shown);
+        shown=here.select(mix(lit,hot.mul(look.probe),F),shown);}
       }
-      m.outputNode=vec4(shown,N.output.a);
+      m.outputNode=vec4(shown,alpha);
     }
     if(source.userData.room){
       const nn=N.normalWorldGeometry,view=N.cameraPosition.sub(positionWorld).normalize();
@@ -163,7 +207,7 @@ export function materials(renderer){
       const shade=smoothstep(.19,.76,view.dot(nn).abs()).mul(.7).add(.3).mul(smoothstep(.2,.65,nn.y.abs()).oneMinus());
       const coef=source.userData.room==='mask'?shade.mul(smoothstep(.33,.54,N.materialRoughness).oneMinus()):shade;
       const rgb=(m.outputNode||N.output).rgb;
-      m.outputNode=vec4(mix(rgb,rgb.mul(.57).add(N.texture(roomMap,st).rgb.mul(.43+look.dusk*1.05)),coef),N.output.a);
+      m.outputNode=vec4(mix(rgb,rgb.mul(.57).add(N.texture(roomMap,st).rgb.mul((gi.on?.15:.43)+look.dusk*1.05)),coef),N.output.a);
     }
     if(labelAtlas){
       const rect=N.attribute('labelRect','vec4'),sample=N.texture(source.map,rect.xy.add(N.uv().mul(rect.zw)));
@@ -216,8 +260,8 @@ export async function pipeline(renderer,scene,camera,sun){
   const finish=result=>{
     const graded=mix(vec3(N.luminance(result)),result,.94).mul(vec3(1.01,1,.986)).add(vec3(.003,.004,.005));
     // ACES everywhere, AgX inside the benchmark block. Same steps as CustomToneMapping in photo.js.
-    const base=N.acesFilmicToneMapping(graded,float(look.ev)),film=N.agxToneMapping(result.mul(lift),float(look.ev));
-    const vivid=mix(vec3(N.luminance(film)),film,1.30).max(0),punch=mix(vivid,vivid.mul(vivid).mul(vec3(3).sub(vivid.mul(2))),.30);
+    const base=N.acesFilmicToneMapping(graded,float(look.ev)),film=N.agxToneMapping(result.mul(vec3(...film14.slice(1,4)).mul(film14[0])),float(look.ev));
+    const vivid=mix(vec3(N.luminance(film)),film,film14[4]).max(0),punch=mix(vivid,vivid.mul(vivid).mul(vec3(3).sub(vivid.mul(2))),film14[5]);
     return N.renderOutput(vec4(mix(base,punch,localWeight),1),G.NoToneMapping,G.SRGBColorSpace);
   };
   pipe.outputColorTransform=false;pipe.outputNode=finish(result);

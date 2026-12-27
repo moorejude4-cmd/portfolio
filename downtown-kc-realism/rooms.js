@@ -1,5 +1,6 @@
 // A virtual layer of interior light through existing glazing. The existing roughness
 // masks isolate the photograph's glass. Interior decor is illustrative, never survey data.
+import {gi} from './gi14.js';
 import * as T from './vendor/three.module.js';
 import {seeded} from './district-materials.js';
 import {look} from './hours.js';
@@ -84,7 +85,7 @@ export function glazing(city){
        float shadeR=(.3+.7*smoothstep(.19,.76,abs(dot(vR,roomN))))*(1.-smoothstep(.2,.65,abs(roomN.y)));
        float maskR=${photo?'1.-smoothstep(.33,.54,roughnessFactor)':'1.'};
        float weightR=shadeR*maskR;
-       outgoingLight=mix(outgoingLight,outgoingLight*.57+rr*${(.43+look.dusk*1.05).toFixed(3)},weightR);
+       outgoingLight=mix(outgoingLight,outgoingLight*.57+rr*${((gi.on?.15:.43)+look.dusk*1.05).toFixed(3)},weightR);
        #include <opaque_fragment>`);
    };
  });

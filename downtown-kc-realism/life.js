@@ -52,7 +52,11 @@ export async function streetLife(scene,city,world,renderer){
   const [{scene:models},inventory,cars]=await Promise.all([
     loadModel(renderer,'./assets/street_life.glb'),
     fetch('./assets/street-details.json').then(r=>r.json()),fetch('./assets/parked-cars.json').then(r=>r.json())]);
-  const people=options.high?(await loadModel(renderer,'./assets/crowd.glb').catch(()=>null))?.scene:null;
+  const people=options.high?(await loadModel(renderer,'./assets/crowd14.glb').catch(()=>null))?.scene:null;
+  if(people){ // the same six people, dressed by FLUX and projected onto their own meshes (tools/overhaul/people_tex.py)
+    const t=await new T.TextureLoader().loadAsync('./assets/crowd14'+(options.mobile?'-phone':'')+'.webp').catch(()=>null);
+    if(t){t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.name='crowd14';const m=new T.MeshStandardMaterial({map:t,roughness:.84,name:'FLUX pedestrians'});people.traverse(o=>{if(o.isMesh)o.material=m;});}
+  }
   people?.updateMatrixWorld(true);
   models.updateMatrixWorld(true);
   const animations=[],shades=[];

@@ -4,6 +4,7 @@ import * as T from './vendor/three.module.js';
 import {options} from './options.js';
 import {radial} from './hybrid.js';
 import {look} from './hours.js';
+import {gi as giState,giSheet,loadGI,SHEET_RANGE} from './gi14.js';
 const ORG=[-139.6,164.45],N=Math.hypot(1,.055),UX=1/N,UZ=.055/N;
 export const street=(x,z)=>{const a=x-ORG[0],b=z-ORG[1];return [a*UX+b*UZ,b*UX-a*UZ];};
 const RECT=[-51.9,-12.1,34.1,13.1],RECESS=[-21.5,-24,12,-12.1];
@@ -55,26 +56,28 @@ function carve(mesh){
 //   light:  baked light on uv1. Red = open sky, green = sun by day, blue = low sun
 // Light baked in Blender (tools/bench14/bake.py): open sky, sun reach and one bounce sheet per time of day.
 async function lighting(part){
-  const [light,bounce]=await Promise.all([sheet('b14-light-'+part+'.jpg',{wrap:false}),
+  await loadGI();if(giState.on){const sheet=await giSheet(part).catch(e=>{console.warn('Baked sheet unavailable:',e);return null;});if(sheet)return {gi:sheet,light:options.mobile&&options.low?await sheet14('b14-light-'+part+'.jpg'):null,bounce:null};}
+  const [light,bounce]=await Promise.all([sheet14('b14-light-'+part+'.jpg'),
     ['day','golden','overcast'].includes(options.time)?sheet('b14-bounce-'+part+'-'+options.time+'.jpg',{srgb:true,wrap:false,}):null]);
   for(const t of [light,bounce])if(t)t.flipY=false;
   return {light,bounce};
 }
+const sheet14=async n=>{const t=await sheet(n,{wrap:false});t.flipY=false;return t;};
 export const BOUNCE='2.70',BOUNCE_GROUND='2.00'; // sheet range 1.2, lifted 30% for light paths beyond the fourth bounce
 let climateState=null;
-export function surface(m,{second=null,secondUv='uv',scale=1,ground=true,light=null,bounce=null,porous=.42}={}){
-  m.userData.b14={second,secondUv,scale,ground,light,bounce,porous};m.userData.weatherSurface=ground?'road':'masonry';
-  m.customProgramCacheKey=()=>'b14-'+[!!second,secondUv,scale,ground,!!light,!!bounce,porous,options.time].join('-');
+export function surface(m,{second=null,secondUv='uv',scale=1,ground=true,light=null,bounce=null,gi=null,porous=.42}={}){
+  m.userData.b14={second,secondUv,scale,ground,light,bounce,gi,porous};if(gi)giState.sampled.sheets++;m.userData.weatherSurface=ground?'road':'masonry';
+  m.customProgramCacheKey=()=>'b14-'+[!!second,secondUv,scale,ground,!!light,!!bounce,!!gi,porous,options.time].join('-');
   m.onBeforeCompile=s=>{
     const {wet,clock,field,wear}=climateState;
-    Object.assign(s.uniforms,{kcSecond:{value:second},kcField:{value:field},kcWear:{value:wear},wet,sSeconds:clock,kcLight:{value:light},kcBounce:{value:bounce}});
+    Object.assign(s.uniforms,{kcSecond:{value:second},kcField:{value:field},kcWear:{value:wear},wet,sSeconds:clock,kcLight:{value:light||gi},kcBounce:{value:bounce},kcGI:{value:gi}});
     s.vertexShader='#ifndef USE_UV1\nattribute vec2 uv1;\n#endif\nvarying vec3 site;varying vec2 kcA,kcB;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsite=position;kcA=uv;kcB=uv1;');
-    s.fragmentShader='uniform sampler2D kcSecond,kcField,kcWear,kcLight,kcBounce;uniform float wet,sSeconds;varying vec3 site;varying vec2 kcA,kcB;\n'+s.fragmentShader
+    s.fragmentShader='uniform sampler2D kcSecond,kcField,kcWear,kcLight,kcBounce,kcGI;uniform float wet,sSeconds;varying vec3 site;varying vec2 kcA,kcB;\n'+s.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
         ${second?`diffuseColor.rgb*=2.*texture2D(kcSecond,${secondUv==='uv'?'kcA':'kcB'}*${scale.toFixed(3)}).rgb;`:''}
         vec2 qKC=site.xz+site.y*vec2(.4,.62);
         float stainKC=sin(dot(qKC,vec2(.71,1.34))+.6*sin(qKC.y*3.3))*sin(qKC.y*.86+sin(qKC.x*2.11))*.5+.5;
-        float poolKC=smoothstep(.38,.74,stainKC),waterKC=wet${ground&&light?'*smoothstep(.07,.24,texture2D(kcLight,kcB).r)':''}; // dry under the canopies
+        float poolKC=smoothstep(.38,.74,stainKC),waterKC=wet${ground&&(light||gi)?(gi?'*smoothstep(.07,.24,(texture2D(kcGI,kcB).a-.25)/.75)':'*smoothstep(.07,.24,texture2D(kcLight,kcB).r)'):''}; // dry under the canopies
         ${look.dusk?'vec3 sfKC=texture2D(kcField,(site.xz+vec2(350.,140.))*(5./2048.)).rgb;vec3 glowKC=(sfKC.g*vec3(.50,.375,.235)+sfKC.b*vec3(.74,.48,.27))'+(ground?'':'*exp(-.24*max(0.,site.y-.3))')+';':''} // walls take the light thrown back by the lit pavement
         float drySum=dot(diffuseColor.rgb,vec3(.3333));
         diffuseColor.rgb*=1.-waterKC*${ground?porous.toFixed(2):'.13'};`)
@@ -83,8 +86,9 @@ export function surface(m,{second=null,secondUv='uv',scale=1,ground=true,light=n
         roughnessFactor=mix(roughnessFactor,.105,waterKC*${ground?'(.49+.47*poolKC)':'.17'});`)
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
         ${ground?'vec2 rippleKC=vec2(texture2D(kcWear,site.xz*.27+sSeconds*.026).r,texture2D(kcWear,site.zx*.19-sSeconds*.013).r)-.7;normal=normalize(normal+waterKC*.042*vec3(rippleKC.x,0.,rippleKC.y));':''}`)
+      .replace('#include <lights_fragment_end>',(gi?`{vec4 giT=texture2D(kcGI,kcB);irradiance=giT.rgb*giT.rgb*${(SHEET_RANGE*Math.PI).toFixed(5)}*(1.-.3*wet);iblIrradiance=vec3(0.);radiance*=clamp((giT.a-.25)/.75,0.,1.);}`:'')+'\n#include <lights_fragment_end>')
       .replace('#include <aomap_fragment>',`#include <aomap_fragment>
-        ${light?`vec3 blKC=texture2D(kcLight,kcB).rgb;
+        ${light&&!gi?`vec3 blKC=texture2D(kcLight,kcB).rgb;
         reflectedLight.indirectDiffuse*=${ground?'.10+.90*pow(blKC.r,.80)':'.17+.83*pow(blKC.r,.62)'};reflectedLight.indirectSpecular*=mix(blKC.r,1.,.25);
         ${bounce?`reflectedLight.indirectDiffuse+=texture2D(kcBounce,kcB).rgb*${ground?BOUNCE_GROUND:BOUNCE}*BRDF_Lambert(diffuseColor.rgb);`:''}
         ${options.mobile&&options.low?`reflectedLight.directDiffuse*=${options.time==='golden'?'blKC.b':options.time==='day'?'blKC.g':'1.'};reflectedLight.directSpecular*=${options.time==='golden'?'blKC.b':options.time==='day'?'blKC.g':'1.'};`:''}`:''}`)
@@ -119,11 +123,11 @@ export async function ground14(scene,triangles){
   }
   triangles.length=0;for(const t of kept)triangles.push(t);
   await crossings14(scene,grain,grainN);
-  const {light,bounce}=await lighting('ground'),std=o=>new T.MeshStandardMaterial(o),mats={
-    street:surface(std({map:atlas,normalMap:grainN,normalScale:new T.Vector2(.8,.8),roughness:.93}),{second:grain,light,bounce}),
-    pavers:surface(std({map:paver,normalMap:paverN,normalScale:new T.Vector2(1.5,1.5),roughnessMap:paverO,aoMap:paverO,roughness:1}),{second:atlas,secondUv:'uv1',light,bounce}),
-    curb:surface(std({map:curb,roughness:.93}),{light,bounce}),
-    iron:surface(std({map:iron,normalMap:ironN,normalScale:new T.Vector2(1,-1),roughness:.62,metalness:.35,alphaTest:.5,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),{light,bounce})
+  const lit=await lighting('ground'),std=o=>new T.MeshStandardMaterial(o),mats={
+    street:surface(std({map:atlas,normalMap:grainN,normalScale:new T.Vector2(.8,.8),roughness:.93}),{second:grain,...lit}),
+    pavers:surface(std({map:paver,normalMap:paverN,normalScale:new T.Vector2(1.5,1.5),roughnessMap:paverO,aoMap:paverO,roughness:1}),{second:atlas,secondUv:'uv1',...lit}),
+    curb:surface(std({map:curb,roughness:.93}),{...lit}),
+    iron:surface(std({map:iron,normalMap:ironN,normalScale:new T.Vector2(1,-1),roughness:.62,metalness:.35,alphaTest:.5,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),{...lit})
   };
   let at=0;const take=(n,C=Float32Array)=>{const a=new C(buf,at,n);at+=n*4;return a;},made=[];
   for(const [key,{count,index}] of Object.entries(info.parts)){
@@ -161,7 +165,7 @@ export async function walls14(city){
   if(!climateState)return;
   const {mapMeters}=await import('./finishes.js');
   const [brick,brickN,brickO,stone,stoneN,slow]=await Promise.all([sheet('b14-brick.jpg',{srgb:true}),sheet('b14-brick-normal.jpg'),sheet('b14-brick-orm.jpg'),sheet('b14-stone.jpg',{srgb:true}),sheet('b14-stone-normal.jpg'),sheet('b14-wall.jpg')]);
-  const {light,bounce}=await lighting('walls'),paint=await sheet('b14-paint.jpg',{srgb:true});
+  const lit=await lighting('walls'),{light,bounce}=lit,paint=await sheet('b14-paint.jpg',{srgb:true});
   const [plan,bin]=await Promise.all([fetch('./assets/block14-walls.json').then(r=>r.json()),fetch('./assets/block14-walls.bin').then(r=>r.arrayBuffer())]),charts=new Map();let at=0;
   for(const [n,c] of plan){const k=n+'|'+c;if(!charts.has(k))charts.set(k,[]);charts.get(k).push(new Float32Array(bin,at,c*2));at+=c*8;}
   // The baked sheet only fits the exact wall it was made for. Anything else keeps plain light.
@@ -170,13 +174,13 @@ export async function walls14(city){
     const g=o.geometry,a=charts.get(o.name+'|'+g.attributes.position.count)?.shift();
     if(a)g.setAttribute('uv1',new T.BufferAttribute(a,2));else{console.warn('No baked light for',o.name,g.attributes.position.count);flatUv1(g);const c=plainOf(o.material);o.material=c;}
   };
-  const plainOf=m=>{const c=m.clone();surface(c,{...m.userData.b14,light:null,bounce:null});radial(c,"fixture");return c;};
-  const make=(name,o,opt)=>{const m=surface(new T.MeshStandardMaterial(o),{ground:false,light,bounce,...opt});m.name=name;m.userData.finish='b14';radial(m,'fixture');return m;};
+  const plainOf=m=>{const c=m.clone();surface(c,{...m.userData.b14,light:null,bounce:null,gi:null});radial(c,"fixture");return c;};
+  const make=(name,o,opt)=>{const m=surface(new T.MeshStandardMaterial(o),{ground:false,...lit,...opt});m.name=name;m.userData.finish='b14';radial(m,'fixture');return m;};
   const masonry=(name,o={})=>make(name,{map:brick,normalMap:brickN,normalScale:new T.Vector2(1.45,1.45),roughnessMap:brickO,aoMap:brickO,roughness:1,side:T.DoubleSide,...o},{second:slow,scale:2.032/12});
   const plain=masonry('14th brick'),shaded=masonry('14th brick, weathered',{vertexColors:true});
   const cast=make('14th cast stone',{map:stone,color:new T.Color(.93,.96,1.06),normalMap:stoneN,normalScale:new T.Vector2(.9,.9),roughness:.9,side:T.DoubleSide},{second:slow,scale:4.8/12});
-  details14(city);corner14(city,make('14th planter stone',{map:stone,normalMap:stoneN,normalScale:new T.Vector2(.9,.9),roughness:.9,side:T.DoubleSide,color:new T.Color(.97,1,1.08)},{second:slow,scale:4.8/12,light:null,bounce:null}));
-  const coat=make('14th painted brick',{map:paint,normalMap:brickN,normalScale:new T.Vector2(.8,.8),aoMap:brickO,roughness:.72,vertexColors:true,side:T.DoubleSide},{second:slow,scale:2.032/12,light:null,bounce:null});
+  details14(city);corner14(city,make('14th planter stone',{map:stone,normalMap:stoneN,normalScale:new T.Vector2(.9,.9),roughness:.9,side:T.DoubleSide,color:new T.Color(.97,1,1.08)},{second:slow,scale:4.8/12,light:null,bounce:null,gi:null}));
+  const coat=make('14th painted brick',{map:paint,normalMap:brickN,normalScale:new T.Vector2(.8,.8),aoMap:brickO,roughness:.72,vertexColors:true,side:T.DoubleSide},{second:slow,scale:2.032/12,light:null,bounce:null,gi:null});
   const all=[];city.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)all.push(o);});
   for(const o of all){
     if(/^Building (14367343|186583315|195846019)$/.test(o.name)&&o.material.userData.finish==='heritage'){facet(o);o.material=plain;chart(o);mapMeters(o.geometry,2.032);}
@@ -231,10 +235,10 @@ export function planterKit(seeded){
     const g=join(l),n=g.attributes.normal,p=g.attributes.position,v=new T.Vector3();
     for(let k=0;k<n.count;k++){v.set(p.getX(k)*1.6,.62,p.getZ(k)*1.6).normalize();n.setXYZ(k,v.x,v.y,v.z);}return g;
   };
-  const petal=new T.MeshStandardMaterial({map:airy('b14-flowers.webp'),normalMap:pic('b14-flowers-normal.jpg',false),normalScale:new T.Vector2(.7,.7),alphaTest:.5,side:T.DoubleSide,roughness:.78,color:new T.Color(2.0,1.95,1.95),envMapIntensity:.8});
+  const petal=new T.MeshStandardMaterial({map:airy('b14-flowers.webp'),normalMap:pic('b14-flowers-normal.jpg',false),normalScale:new T.Vector2(.7,.7),alphaTest:.5,side:T.DoubleSide,roughness:.78,color:giState.on?new T.Color(1.18,1.22,1.12):new T.Color(2.0,1.95,1.95),envMapIntensity:.8});
   sunThrough(petal,.07);
   // Elephant ears: heart-shaped blades cut from one scanned leaf, folded on the midrib, hung from tall stalks.
-  const ear=new T.MeshStandardMaterial({map:pic('b14-ear.jpg'),normalMap:pic('b14-ear-normal.jpg',false),normalScale:new T.Vector2(.8,.8),side:T.DoubleSide,roughness:.52,color:new T.Color(.50,.62,.42),envMapIntensity:.55});
+  const ear=new T.MeshStandardMaterial({map:pic('b14-ear.jpg'),normalMap:pic('b14-ear-normal.jpg',false),normalScale:new T.Vector2(.8,.8),side:T.DoubleSide,roughness:.52,color:giState.on?new T.Color(1.12,1.22,1.0):new T.Color(.50,.62,.42),envMapIntensity:.55});
   sunThrough(ear,.09);
   const blade=(len,wide,droop,fold)=>{
     const NU=low?3:5,NV=low?5:7,p=[],u=[],ix=[];
@@ -269,7 +273,7 @@ export function planterKit(seeded){
   return kit14={white:clump(low?[0,0,2]:[0,0,2,0,0]),pink:clump(low?[1,1,2]:[1,1,2,1,1]),green:clump(low?[3,3,3]:[3,3,3,3,3]),petal,ears:[plant(low?6:11,51),plant(low?5:9,87)],ear,box,metal,mulch};
 }
 // Light coming through a leaf when looking toward the sun.
-function sunThrough(m,k){
+function sunThrough(m,k){m.userData.leaf=true;
   const prior=m.onBeforeCompile.bind(m);m.customProgramCacheKey=()=>'b14-through-'+k;m.userData.through=k;
   m.onBeforeCompile=(s,r)=>{prior(s,r);s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     #if NUM_DIR_LIGHTS > 0
@@ -383,6 +387,8 @@ export function details14(city){
   for(const o of all){
     if(o.isInstancedMesh)continue;
     if(/^Cross blocks • (glass|shop|dining)$/.test(o.name)){const g=claim(o,near);if(!g)continue;const m=o.material.clone();m.userData.finish='glass14';m.vertexColors=true;radial(m,'fixture');const q=new T.Mesh(g,m);q.name='14th benchmark • '+o.name.split('• ')[1];q.receiveShadow=true;o.parent.add(q);}
+    else if(giState.on&&o.name==='Cross blocks • glass • Main south'){ // frosted wall beside the hotel: reflects this street, not the open sky
+      const g=claim(o,near);if(!g)continue;const m=o.material.clone();m.userData.finish='glass14';m.metalness=.15;m.roughness=.3;m.emissiveIntensity=0;radial(m,'fixture');const q=new T.Mesh(g,m);q.name='14th benchmark • frosted glass';q.receiveShadow=true;o.parent.add(q);}
     else if(o.name==='HD Building 195846019 - Chipotle glass'){ // dark, slightly green shopfront glass, 505041097513363
       const m=new T.MeshStandardMaterial({color:0x223032,roughness:.12,metalness:.1,side:T.DoubleSide,envMapIntensity:.6});m.userData={finish:'glass14',interior:true};radial(m,'fixture');facet(o);o.material=m;}
     else if(o.name==='Dining panorama'&&near(o.geometry.attributes.position.getX(0),o.geometry.attributes.position.getZ(0))){o.material=o.material.clone();o.material.userData.finish='glass14';radial(o.material,'fixture');}

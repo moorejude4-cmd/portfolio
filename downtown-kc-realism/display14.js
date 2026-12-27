@@ -6,12 +6,13 @@ import {loadModel} from './asset-loader.js';
 import {radial} from './hybrid.js';
 import {look} from './hours.js';
 import {options} from './options.js';
+import {gi} from './gi14.js';
 export async function displays(city,shapes,renderer){
   const {box,face,tube,steel,wood,bronze,black,signBack,silver}=shapes;
   const keys={'Bristol Seafood Grill':'bristol','Insomnia Cookies':'cookies','801 Chophouse':'chop','BRGR Kitchen + Bar':'brgr'};
   const rooms={},loader=new T.TextureLoader();
   const light=(color,intensity)=>new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:intensity});
-  const ink=light(0xffe8bd,.12+look.dusk*.89);
+  const ink=light(0xffe8bd,(gi.on?.02:.12)+look.dusk*.89); // same letters; their daytime glow was set for the old, darker exposure
   const milk=light(0xffcd89,.77+look.dusk*1.2);
   const pane=new T.MeshStandardMaterial({color:0x82989e,transparent:true,opacity:.207,roughness:.117,metalness:.49,depthWrite:false});
   const slate=new T.MeshStandardMaterial({color:0x192221,metalness:.53,roughness:.43});
@@ -21,7 +22,7 @@ export async function displays(city,shapes,renderer){
       const tex=await loader.loadAsync('./assets/room-'+id+'.webp');
       tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
       rooms[id]=new T.MeshStandardMaterial({color:0x292629,map:tex,roughness:1,
-        emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.43+look.dusk*.26});
+        emissive:0xffffff,emissiveMap:tex,emissiveIntensity:gi.on?.17:.43+look.dusk*.26});
     })]);
     letters.scene.updateMatrixWorld(true);letters.scene.traverse(o=>{if(o.isMesh){
       // main-south.js letters the corner building itself.
