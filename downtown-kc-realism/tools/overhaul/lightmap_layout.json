@@ -1,0 +1,1 @@
+{"ground": {"size": [2048, 768], "covered": 0.808, "overlapping_share_of_used": 0.0, "area_m2": 2560, "texels_per_metre": 22.3}, "walls": {"size": [2048, 2048], "covered": 0.168, "overlapping_share_of_used": 0.0, "area_m2": 3994, "texels_per_metre": 13.3}}

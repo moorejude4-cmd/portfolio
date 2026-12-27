@@ -6,6 +6,7 @@ import {seeded} from './district-materials.js';
 export const probes=[];
 export const probe14={map:null,at:[[-70.133, 1.75, 49.845], [-50.144, 1.75, 50.596], [-30.154, 1.75, 51.346], [-70.853, 1.75, 69.035], [-50.864, 1.75, 69.785], [-30.875, 1.75, 70.536]]}; // three along the north sidewalk, three along the south
 import {gi} from './gi14.js';
+import {picture} from './pack14.js';
 function abrasion(){
   const r=seeded(614),c=document.createElement('canvas');c.width=c.height=1024;
   const ctx=c.getContext('2d'),data=ctx.createImageData(1024,1024);
@@ -43,7 +44,7 @@ export async function reflections(city,wet){
   })));
   const street=await loader.loadAsync('./assets/probe-block14.jpg');street.colorSpace=T.SRGBColorSpace;street.wrapS=T.RepeatWrapping;probes.push(street);
   // Three captures along 14th, stacked in one picture and stored as sqrt(radiance / 4): the block after its new light.
-  if(gi.on)probe14.map=await loader.loadAsync('./assets/gi/'+(options.mobile?'phone/':'')+'reflect-'+options.time+'.webp').then(t=>{t.colorSpace=T.NoColorSpace;t.wrapS=T.RepeatWrapping;t.name='14th reflections';gi.loaded.push('reflect-'+options.time);return t;}).catch(e=>{console.warn('Local reflections unavailable:',e);return null;});
+  if(gi.on)probe14.map=await picture('./assets/gi/'+(options.mobile?'phone/':'')+'reflect-'+options.time+'.webp').then(t=>{t.colorSpace=T.NoColorSpace;t.wrapS=T.RepeatWrapping;t.name='14th reflections';gi.loaded.push('reflect-'+options.time);return t;}).catch(e=>{console.warn('Local reflections unavailable:',e);return null;});
   const seen=new Set();
   city.traverse(o=>{
     const m=o.material;if(!m?.isMeshStandardMaterial||seen.has(m)||o.name.startsWith('HD ')&&m.userData.finish!=='glass14')return;

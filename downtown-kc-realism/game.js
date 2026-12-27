@@ -4,6 +4,7 @@ import {theaterShading} from './recess.js';
 import {walls14} from './bench14.js';
 import {fx14,wearWebGL} from './fx14.js';
 import {giWebGL} from './gi14.js';
+import {openPack,closePack} from './pack14.js';
 import {camera14} from './photo.js';
 import {localLights} from './pools.js';
 import {glazing} from './rooms.js';
@@ -54,6 +55,7 @@ async function main(){
   Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:220});
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.02;sun.shadow.bias=-.0005;scene.add(sun,sun.target);
   const localCity=new T.Group();scene.add(localCity);
+  if(gl)await openPack(renderer);
   const [city,footprints]=await Promise.all([loadWorld(localCity,{hybrid:true,renderer:gl ? renderer : null}),fetch('./assets/spawn-footprints.json').then(r=>r.json()),gpu?gpu.environment(scene):gl?installEnvironment(renderer,scene):null]);
   const updateStreetLevel=await streetLevel(localCity,gl?renderer:null);
   const {triangles,meshes}=city;
@@ -66,7 +68,7 @@ async function main(){
   const traffic=await trafficView(localCity,world,gl?renderer:null).catch(e=>{console.warn('Traffic unavailable:',e);return null;});localCity.userData.traffic=traffic;
   if(gl){await walls14(localCity);treatments(localCity);await Promise.all([reflections(localCity,wet),theaterShading(localCity)]);glazing(localCity);nightWindows(localCity);}
   const pools=gl?localLights(scene,localCity):null;
-  if(gl){await fx14(scene,localCity);if(!gpu){wearWebGL(scene);giWebGL(scene);}}
+  if(gl){await fx14(scene,localCity);closePack();if(!gpu){wearWebGL(scene);giWebGL(scene);}}
   if(gpu){renderer.kcPrepare=gpu.materials(renderer);scene.traverse(renderer.kcPrepare);}
   let updateTiles=null;
   if(gl&&options.far==='built')get('stream-status').hidden=true;

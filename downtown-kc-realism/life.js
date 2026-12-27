@@ -8,6 +8,7 @@ import {gridToLocal} from './geo-frame.js';
 import {PLATFORMS,mainNB,mainSB} from './traffic.js';
 import {radial} from './hybrid.js';
 import {options} from './options.js';
+import {picture} from './pack14.js';
 import {seeded} from './district-materials.js';
 const up=new T.Vector3(0,1,0);
 function transform(x,y,z,angle=0,s=1){
@@ -54,7 +55,7 @@ export async function streetLife(scene,city,world,renderer){
     fetch('./assets/street-details.json').then(r=>r.json()),fetch('./assets/parked-cars.json').then(r=>r.json())]);
   const people=options.high?(await loadModel(renderer,'./assets/crowd14.glb').catch(()=>null))?.scene:null;
   if(people){ // the same six people, dressed by FLUX and projected onto their own meshes (tools/overhaul/people_tex.py)
-    const t=await new T.TextureLoader().loadAsync('./assets/crowd14'+(options.mobile?'-phone':'')+'.webp').catch(()=>null);
+    const t=await picture('./assets/crowd14'+(options.mobile?'-phone':'')+'.webp').catch(()=>null);
     if(t){t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.name='crowd14';const m=new T.MeshStandardMaterial({map:t,roughness:.84,name:'FLUX pedestrians'});people.traverse(o=>{if(o.isMesh)o.material=m;});}
   }
   people?.updateMatrixWorld(true);

@@ -4,6 +4,7 @@ import * as T from './vendor/three.module.js';
 import {options} from './options.js';
 import {radial} from './hybrid.js';
 import {look} from './hours.js';
+import {picture} from './pack14.js';
 import {gi as giState,giSheet,loadGI,SHEET_RANGE} from './gi14.js';
 const ORG=[-139.6,164.45],N=Math.hypot(1,.055),UX=1/N,UZ=.055/N;
 export const street=(x,z)=>{const a=x-ORG[0],b=z-ORG[1];return [a*UX+b*UZ,b*UX-a*UZ];};
@@ -18,7 +19,7 @@ export function setback(x,z){
 export const onBlock=(x,z)=>{const [u,v]=street(x,z);return u>-46&&u<24.6&&Math.abs(v)<9;};
 const loader=new T.TextureLoader(),DIR='./assets/textures/'+(options.mobile?'phone/':'');
 export async function sheet(name,{srgb=false,wrap=true,channel=0,aniso=options.mobile?4:8}={}){
-  const t=await loader.loadAsync(DIR+name);t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;
+  const t=await picture(DIR+name);t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;
   if(wrap)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=aniso;t.channel=channel;return t;
 }
 // Splits a triangle against the block rectangle. Returns the parts that stay outside.
@@ -127,7 +128,7 @@ export async function ground14(scene,triangles){
     street:surface(std({map:atlas,normalMap:grainN,normalScale:new T.Vector2(.8,.8),roughness:.93}),{second:grain,...lit}),
     pavers:surface(std({map:paver,normalMap:paverN,normalScale:new T.Vector2(1.5,1.5),roughnessMap:paverO,aoMap:paverO,roughness:1}),{second:atlas,secondUv:'uv1',...lit}),
     curb:surface(std({map:curb,roughness:.93}),{...lit}),
-    iron:surface(std({map:iron,normalMap:ironN,normalScale:new T.Vector2(1,-1),roughness:.62,metalness:.35,alphaTest:.5,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),{...lit})
+    iron:surface(std({map:iron,normalMap:ironN,normalScale:new T.Vector2(1,-1),roughness:.62,metalness:.35,alphaTest:.5,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),{...lit,gi:null,light:lit.gi?null:lit.light})
   };
   let at=0;const take=(n,C=Float32Array)=>{const a=new C(buf,at,n);at+=n*4;return a;},made=[];
   for(const [key,{count,index}] of Object.entries(info.parts)){

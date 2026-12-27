@@ -2,7 +2,7 @@
 import sys,time,base64,subprocess,os,json
 from playwright.sync_api import sync_playwright
 A='  let previous=performance.now(),acc=0;const fixed=1/90;'
-HOOK=A+"\n  window.__d={T,player,renderer,scene,localCity,camera,sun,look:lighting,go(y,p){yaw=y;pitch=p;first=true;},put(x,z){player.x=x;player.z=z;},where(){return [player.x,player.y,player.z]},free:null};"
+HOOK=A+"\n  window.__snap=true;window.__d={T,player,renderer,scene,localCity,camera,sun,look:lighting,go(y,p){yaw=y;pitch=p;first=true;},put(x,z){player.x=x;player.z=z;},where(){return [player.x,player.y,player.z]},free:null};"
 CAM="avatar.update(player"
 class Game:
     def __init__(s,d='game',mode='webgpu',q='',size=(1280,720),phone=False,quality='high',tm='day',log=True):

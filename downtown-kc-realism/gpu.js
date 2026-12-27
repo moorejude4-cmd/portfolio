@@ -20,6 +20,7 @@ import {playerXZ,live} from './hybrid.js';
 import {sunDirection} from './live-render.js';
 const {float,vec2,vec3,vec4,uniform,mix,smoothstep,positionWorld,positionLocal:p,normalLocal:n,materialColor,abs,fract,fwidth,min}=N;
 const rain=uniform(0);
+export const localLift=uniform(film14[0]); // metered exposure, see photo.js
 export const localWeight=uniform(0); // how far into the 14th Street block the camera is, see photo.js
 let skyNode;
 const center=uniform(playerXZ.value),stream=uniform(0);
@@ -260,7 +261,7 @@ export async function pipeline(renderer,scene,camera,sun){
   const finish=result=>{
     const graded=mix(vec3(N.luminance(result)),result,.94).mul(vec3(1.01,1,.986)).add(vec3(.003,.004,.005));
     // ACES everywhere, AgX inside the benchmark block. Same steps as CustomToneMapping in photo.js.
-    const base=N.acesFilmicToneMapping(graded,float(look.ev)),film=N.agxToneMapping(result.mul(vec3(...film14.slice(1,4)).mul(film14[0])),float(look.ev));
+    const base=N.acesFilmicToneMapping(graded,float(look.ev)),film=N.agxToneMapping(result.mul(vec3(...film14.slice(1,4))).mul(localLift),float(look.ev));
     const vivid=mix(vec3(N.luminance(film)),film,film14[4]).max(0),punch=mix(vivid,vivid.mul(vivid).mul(vec3(3).sub(vivid.mul(2))),film14[5]);
     return N.renderOutput(vec4(mix(base,punch,localWeight),1),G.NoToneMapping,G.SRGBColorSpace);
   };

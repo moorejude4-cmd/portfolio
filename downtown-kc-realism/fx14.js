@@ -1,7 +1,8 @@
-// FLUX wear on every painted, metal, rubber and cloth surface of 14th Street that has no picture of its own, plus fallen leaves.
+// FLUX wear on every painted, metal, rubber and cloth surface of 14th Street that has no picture of its own, plus fallen leaves and small debris.
 // fx-metal: R green painted steel, G black powder coat, B aluminum, A soffit paint. fx-cloth: R rubber, G car paint, B awning canvas, A street grime.
 import * as T from './vendor/three.module.js';
 import {options} from './options.js';
+import {picture} from './pack14.js';
 const DIR='./assets/textures/'+(options.mobile?'phone/':'');
 const RULES=[ // name, picture, channel, metres per repeat, strength, roughness response
  [/canopy|green/i,'metal',0,1.7,.30,.45],[/^Parked cars .*paint$|Traffic.*paint|body paint/i,'cloth',1,1.3,.075,.5],[/wheels|tire/i,'cloth',0,.5,.35,.3],
@@ -10,7 +11,7 @@ const RULES=[ // name, picture, channel, metres per repeat, strength, roughness 
  [/window frames|painted metal|metal detail|paint detail|lamp iron|lamp_iron|poles|arms and housings|mullions|rails|trim|hood|pendant (shade|cage)|handle|rod|tall lamps$|reveals|nosings|frames|housing|Window return|indicator|bollard|hydrant|yellowRod|litter baskets|kiosk|meter|drip/i,'metal',1,1.1,.32,.5]];
 export const fx={assigned:[],litter:0};
 export async function fx14(scene,city){
-  const L=new T.TextureLoader(),load=async n=>{const t=await L.loadAsync(DIR+n);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.NoColorSpace;t.premultiplyAlpha=false;t.anisotropy=options.mobile?2:4;t.name=n;return t;};
+  const L=new T.TextureLoader(),load=async n=>{const t=await picture(DIR+n);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.NoColorSpace;t.premultiplyAlpha=false;t.anisotropy=options.mobile?2:4;t.name=n;return t;};
   try{
     const [metal,cloth,leaf,spots]=await Promise.all([load('fx-metal.png'),load('fx-cloth.png'),L.loadAsync(DIR+'fx-litter.webp'),fetch('./assets/litter14.json').then(r=>r.json())]),pic={metal,cloth};
     const seen=new Set();
@@ -22,10 +23,10 @@ export async function fx14(scene,city){
     await walk(city,L);
     leaf.colorSpace=T.SRGBColorSpace;leaf.anisotropy=4;
     const p=[],u=[],n=[],ix=[];
-    for(const [x,y,z,a,s,k,t] of spots){const b=p.length/3,c=Math.cos(a)*s,d=Math.sin(a)*s,U=(k%4)/4,V=1-((k>>2)+1)/4;
-      for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]]){p.push(x+i*c-j*d,y+.006+(j>0?t:0)+(i>0?t*.5:0),z+i*d+j*c);n.push(0,1,0);u.push(U+(i+1)/8,V+(1-j)/8);}ix.push(b,b+2,b+1,b,b+3,b+2);}
+    for(const [x,y,z,a,s,k,t] of spots){const b=p.length/3,c=Math.cos(a)*s,d=Math.sin(a)*s,U=(k%4)/4,V=1-((k>>2)+1)/8;
+      for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]]){p.push(x+i*c-j*d,y+.006+(j>0?t:0)+(i>0?t*.5:0),z+i*d+j*c);n.push(0,1,0);u.push(U+(i+1)/8,V+(1-j)/16);}ix.push(b,b+2,b+1,b,b+3,b+2);}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(ix);
-    const m=new T.MeshStandardMaterial({map:leaf,alphaTest:.45,roughness:.92,side:T.DoubleSide,color:0xd8cfc4}),o=new T.Mesh(g,m);o.name='14th fallen leaves';o.receiveShadow=true;city.add(o);fx.litter=spots.length;
+    const m=new T.MeshStandardMaterial({map:leaf,alphaTest:.45,roughness:.92,side:T.DoubleSide,color:0xd8cfc4}),o=new T.Mesh(g,m);o.name='14th fallen leaves and debris';o.receiveShadow=true;city.add(o);fx.litter=spots.length;
   }catch(e){console.warn('Surface wear unavailable:',e);}
 }
 // WebGL version of the same wear.
@@ -41,7 +42,7 @@ export function wearWebGL(scene){
 
 // The raised walk along Bristol's side: 14th's survey stops at the curb wall, so this strip was only bare base ground.
 async function walk(city,L){
-  const get=async(n,c)=>{const t=await L.loadAsync(DIR+n);t.wrapS=t.wrapT=T.RepeatWrapping;if(c)t.colorSpace=T.SRGBColorSpace;t.anisotropy=options.mobile?4:8;return t;};
+  const get=async(n,c)=>{const t=await picture(DIR+n);t.wrapS=t.wrapT=T.RepeatWrapping;if(c)t.colorSpace=T.SRGBColorSpace;t.anisotropy=options.mobile?4:8;return t;};
   const [map,normalMap]=await Promise.all([get('fx-walk.jpg',true),get('fx-walk-normal.jpg')]).catch(()=>[]);if(!map)return;
   const O=[-139.6,164.45],n=Math.hypot(1,.055),p=[],u=[],q=[[-46.1,13],[30,13],[30,18.5],[-46.1,18.5]];
   for(const [a,b] of q){p.push(O[0]+(a-.055*b)/n,.014,O[1]+(b+.055*a)/n);u.push(a/3.05,b/3.05);}
