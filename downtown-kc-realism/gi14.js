@@ -18,7 +18,7 @@ export async function loadGI(){
   if(!gi.on||gi.info)return;
   try{
     const [info,buf]=await Promise.all([fetch(DIR+'probes.json').then(r=>r.json()),fetch(DIR+'probes-'+options.time+'.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer();})]);
-    gi.meter=new Uint16Array(buf);const cells=DARK?gi.meter.map((v,i)=>i%4===3?v:0):gi.meter;
+    gi.meter=new Uint16Array(buf);const cells=DARK?new Uint16Array(gi.meter.length):gi.meter;
     const [nx,ny,nz]=info.shape,t=new T.Data3DTexture(cells,nx,ny,nz*6);
     t.format=T.RGBAFormat;t.type=T.HalfFloatType;t.minFilter=t.magFilter=T.LinearFilter;t.wrapS=t.wrapT=t.wrapR=T.ClampToEdgeWrapping;t.unpackAlignment=1;t.needsUpdate=true;t.name='14th light probes';
     gi.probes=t;gi.info=info;gi.loaded.push('probes-'+options.time);
@@ -28,7 +28,7 @@ export async function giSheet(part){
   if(!gi.on)return null;
   if(!gi.sheet[part])gi.sheet[part]=picture(DIR+(options.mobile?'phone/':'')+part+'-'+options.time+'.webp').then(t=>{
     t.colorSpace=T.NoColorSpace;t.flipY=false;t.channel=1;t.anisotropy=options.mobile?2:4;t.premultiplyAlpha=false;t.name='14th baked light '+part;gi.loaded.push(part+'-'+options.time);
-    if(DARK){const k=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1);k.needsUpdate=true;k.channel=1;return k;}return t;});
+    if(DARK){const k=new T.DataTexture(new Uint8Array([0,0,0,64]),1,1);k.needsUpdate=true;k.channel=1;return k;}return t;});
   return gi.sheet[part];
 }
 // The same grid read on the processor, for the camera's exposure meter. Returns average light and open-sky share at a point.

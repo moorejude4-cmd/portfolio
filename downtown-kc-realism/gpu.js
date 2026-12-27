@@ -123,6 +123,10 @@ function wearDetail(m,fx){
   const P=fx.local?N.positionGeometry:positionWorld,nn=(fx.local?N.normalGeometry:N.normalWorldGeometry).abs(),w0=nn.mul(nn).mul(nn),k=w0.div(w0.x.add(w0.y).add(w0.z).max(.0001)),c='xyzw'[fx.ch],S=P.mul(1/fx.scale);
   const v=N.texture(fx.tex,S.zy)[c].mul(k.x).add(N.texture(fx.tex,S.xz)[c].mul(k.y)).add(N.texture(fx.tex,S.xy)[c].mul(k.z)),d=v.sub(.5).mul(2).mul(fx.k),base=m.colorNode||materialColor;
   m.colorNode=vec4(base.rgb.mul(d.add(1).max(.2)),base.a);m.roughnessNode=(m.roughnessNode||N.materialRoughness).mul(d.mul(-fx.rough).add(1)).clamp(.05,1);
+  // Dust and scuffs lie on top of the finish, after car and vertex colours, heavier near the road.
+  const low=fx.local&&!fx.wheel?smoothstep(.95,.18,N.positionGeometry.y).mul(.8).add(.2):float(1),amt=smoothstep(.40,.82,v).mul(fx.dust).mul(low).mul(rain.mul(.8).oneMinus()),base2=m.setupDiffuseColor.bind(m),key=m.customProgramCacheKey?.bind(m)||(()=>'');
+  m.customProgramCacheKey=()=>key()+'-wear'+[fx.ch,fx.scale,fx.dust,fx.local,fx.wheel].join('_');
+  m.setupDiffuseColor=(...a)=>{base2(...a);N.diffuseColor.rgb.assign(mix(N.diffuseColor.rgb,vec3(.33,.30,.26),amt));};
 }
 export function materials(renderer){
   const cache=new WeakMap();
@@ -176,8 +180,8 @@ export function materials(renderer){
       const road=source.userData.probe==='road',d=N.reflectVector;
       const uv=vec2(N.atan(d.z,d.x).mul(.15915494).add(.5),N.asin(d.y.clamp(-1,1)).mul(.31830989).add(.5));
       const lod=road?N.roughness.mul(4).add(1):1.25;
-      const [main,street,court]=probes.map(t=>N.texture(t,uv).level(lod).rgb);
-      const image=mix(mix(main,street,smoothstep(-55,21,positionWorld.z)),court,smoothstep(18,37,positionWorld.xz.sub(vec2(50,-4)).length()).oneMinus());
+      const near=road&&gi.on?2:3,[main,street,court]=probes.slice(0,near).map(t=>N.texture(t,uv).level(lod).rgb); // asphalt is at the 16-picture limit and never sits in the court
+      const along=mix(main,street,smoothstep(-55,21,positionWorld.z)),image=court?mix(along,court,smoothstep(18,37,positionWorld.xz.sub(vec2(50,-4)).length()).oneMinus()):along;
       const fres=N.positionViewDirection.dot(N.normalView).clamp().oneMinus().pow(3);
       const gain=road?water.mul(fres.mul(.48).add(.052)).mul(pool.mul(.71).add(.29)):fres.mul(.34).add(.125);
       let shown=mix(lit,image.mul((road?.66:.78)*look.probe),gain);
