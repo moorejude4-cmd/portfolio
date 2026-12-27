@@ -1,0 +1,58 @@
+{
+ "previous phone": {
+  "load_s": 9.4,
+  "download_MB": 57.1,
+  "files": 358,
+  "software_frame_ms": 1825,
+  "textures": 685,
+  "compressed": 294,
+  "textureMB": 229.3,
+  "geometryMB": 46.2,
+  "meshes": 1948,
+  "calls": 467,
+  "triangles": 1007126,
+  "errors": []
+ },
+ "previous desktop": {
+  "load_s": 11.4,
+  "download_MB": 61.4,
+  "files": 358,
+  "software_frame_ms": 3764,
+  "textures": 685,
+  "compressed": 294,
+  "textureMB": 744.5,
+  "geometryMB": 46.2,
+  "meshes": 1948,
+  "calls": 1294,
+  "triangles": 2092691,
+  "errors": []
+ },
+ "updated phone": {
+  "load_s": 9.0,
+  "download_MB": 59.5,
+  "files": 370,
+  "software_frame_ms": 6990,
+  "textures": 689,
+  "compressed": 318,
+  "textureMB": 228.3,
+  "geometryMB": 46.4,
+  "meshes": 1951,
+  "calls": 469,
+  "triangles": 1008560,
+  "errors": []
+ },
+ "updated desktop": {
+  "load_s": 11.7,
+  "download_MB": 67.2,
+  "files": 369,
+  "software_frame_ms": 4163,
+  "textures": 689,
+  "compressed": 294,
+  "textureMB": 807.6,
+  "geometryMB": 46.4,
+  "meshes": 1951,
+  "calls": 1298,
+  "triangles": 2095559,
+  "errors": []
+ }
+}

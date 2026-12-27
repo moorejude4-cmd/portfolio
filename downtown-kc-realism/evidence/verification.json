@@ -1,0 +1,393 @@
+{
+ "passed": 37,
+ "total": 37,
+ "checks": [
+  {
+   "check": "generated assets exist",
+   "passed": true,
+   "detail": "81 files, missing 0"
+  },
+  {
+   "check": "generated assets are valid pictures (open, right size, not blank)",
+   "passed": true,
+   "detail": "all"
+  },
+  {
+   "check": "normal maps are unit length and point outward",
+   "passed": true,
+   "detail": "all"
+  },
+  {
+   "check": "light probe volumes are complete and finite",
+   "passed": true,
+   "detail": "50x6x19 cells, 6 directions, 3 times"
+  },
+  {
+   "check": "lightmap layouts do not overlap",
+   "passed": true,
+   "detail": {
+    "ground": {
+     "size": [
+      2048,
+      768
+     ],
+     "covered": 0.808,
+     "overlapping_share_of_used": 0.0,
+     "area_m2": 2560,
+     "texels_per_metre": 22.3
+    },
+    "walls": {
+     "size": [
+      2048,
+      2048
+     ],
+     "covered": 0.168,
+     "overlapping_share_of_used": 0.0,
+     "area_m2": 3994,
+     "texels_per_metre": 13.3
+    }
+   }
+  },
+  {
+   "check": "new light sheets are not the old ones scaled or renamed",
+   "passed": true,
+   "detail": {
+    "correlation_with_old": [
+     0.162,
+     0.127
+    ]
+   }
+  },
+  {
+   "check": "raw Cycles output recorded",
+   "passed": true,
+   "detail": "27 raw sheets hashed"
+  },
+  {
+   "check": "FLUX generation records",
+   "passed": true,
+   "detail": "81 pictures, model FLUX.2-klein-4B, 538 s of generation"
+  },
+  {
+   "check": "FLUX pictures match their recorded hashes",
+   "passed": true,
+   "detail": "81 of 81 matched"
+  },
+  {
+   "check": "updated pictures are referenced by game code",
+   "passed": true,
+   "detail": "all"
+  },
+  {
+   "check": "no broken imports",
+   "passed": true,
+   "detail": "75 modules"
+  },
+  {
+   "check": "phone KTX2 files exist",
+   "passed": true,
+   "detail": "31 files"
+  },
+  {
+   "check": "production game unchanged",
+   "passed": true,
+   "detail": "compared with dc0c602"
+  },
+  {
+   "check": "experimental page unchanged",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "check": "player character files unchanged",
+   "passed": true,
+   "detail": [
+    "assets/Jude_v7.glb"
+   ]
+  },
+  {
+   "check": "store lettering unchanged",
+   "passed": true,
+   "detail": "letters14.glb, businesses.json"
+  },
+  {
+   "check": "no Mapillary token in the page",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "check": "webgpu: no script or shader errors",
+   "passed": true,
+   "detail": "none"
+  },
+  {
+   "check": "webgpu: no missing files",
+   "passed": true,
+   "detail": "404 requests"
+  },
+  {
+   "check": "webgpu: new light loaded",
+   "passed": true,
+   "detail": [
+    "probes-day",
+    "ground-day",
+    "walls-day",
+    "reflect-day"
+   ]
+  },
+  {
+   "check": "webgpu: new light sampled by materials",
+   "passed": true,
+   "detail": {
+    "sheets": 12,
+    "probes": 912
+   }
+  },
+  {
+   "check": "webgpu: updated materials bound to intended geometry",
+   "passed": true,
+   "detail": {
+    "wear": [
+     "HD Building 186583444 - canopy",
+     "HD Building 186583444 - soffit",
+     "HD Building 186583444 - courtyard deck canopy",
+     "HD Building 186583444 - courtyard steel rod",
+     "HD Building 193222145 - canopy",
+     "HD Building 193222145 - soffit",
+     "HD 1400 Main Street - marquee frame canopy",
+     "Mainstreet \u2022 perimeter lamps",
+     "mainstreet-doors \u2022 reveals and drip edges"
+    ],
+    "sheet": [
+     "Building 186583315",
+     "HD Building 186583315 - stone",
+     "Building 195846019",
+     "HD Building 195846019 - Chipotle stone steps",
+     "Building 14367343",
+     "HD Building 14367343 - stone",
+     "14th benchmark \u2022 street",
+     "14th benchmark \u2022 pavers",
+     "14th benchmark \u2022 curb"
+    ],
+    "leaf": [
+     "Street tree leaves block 0",
+     "Street tree leaves block 0 far",
+     "Street tree leaves block 1",
+     "Street tree leaves block 1 far",
+     "Vinca green -2,2",
+     "Vinca white -2,2",
+     "Elephant ears 14 1 -2,2",
+     "Vinca pink -2,2",
+     "Elephant ears 14 0 -2,2"
+    ],
+    "walk": [
+     "14th raised walk"
+    ],
+    "litter": [
+     "14th fallen leaves and debris"
+    ],
+    "people": [
+     "District guest0",
+     "District guest1",
+     "District guest2",
+     "District guest3",
+     "District guest4",
+     "District guest5",
+     "14th sidewalk guest"
+    ]
+   }
+  },
+  {
+   "check": "WebGPU renderer really in use",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "check": "WebGPU materials within the 16-texture limit",
+   "passed": true,
+   "detail": 16
+  },
+  {
+   "check": "webgl: no script or shader errors",
+   "passed": true,
+   "detail": "none"
+  },
+  {
+   "check": "webgl: no missing files",
+   "passed": true,
+   "detail": "375 requests"
+  },
+  {
+   "check": "webgl: new light loaded",
+   "passed": true,
+   "detail": [
+    "probes-day",
+    "ground-day",
+    "walls-day",
+    "reflect-day"
+   ]
+  },
+  {
+   "check": "webgl: new light sampled by materials",
+   "passed": true,
+   "detail": {
+    "sheets": 6,
+    "probes": 912
+   }
+  },
+  {
+   "check": "webgl: updated materials bound to intended geometry",
+   "passed": true,
+   "detail": {
+    "wear": [
+     "HD Building 186583444 - canopy",
+     "HD Building 186583444 - soffit",
+     "HD Building 186583444 - courtyard deck canopy",
+     "HD Building 186583444 - courtyard steel rod",
+     "HD Building 193222145 - canopy",
+     "HD Building 193222145 - soffit",
+     "HD 1400 Main Street - marquee frame canopy",
+     "Mainstreet \u2022 perimeter lamps",
+     "mainstreet-doors \u2022 reveals and drip edges"
+    ],
+    "sheet": [
+     "Building 186583315",
+     "HD Building 186583315 - stone",
+     "Building 195846019",
+     "HD Building 195846019 - Chipotle stone steps",
+     "Building 14367343",
+     "HD Building 14367343 - stone",
+     "14th benchmark \u2022 street",
+     "14th benchmark \u2022 pavers",
+     "14th benchmark \u2022 curb"
+    ],
+    "leaf": [
+     "Street tree leaves block 0",
+     "Street tree leaves block 0 far",
+     "Street tree leaves block 1",
+     "Street tree leaves block 1 far",
+     "Vinca green -2,2",
+     "Vinca white -2,2",
+     "Elephant ears 14 1 -2,2",
+     "Vinca pink -2,2",
+     "Elephant ears 14 0 -2,2"
+    ],
+    "walk": [
+     "14th raised walk"
+    ],
+    "litter": [
+     "14th fallen leaves and debris"
+    ],
+    "people": [
+     "District guest0",
+     "District guest1",
+     "District guest2",
+     "District guest3",
+     "District guest4",
+     "District guest5",
+     "14th sidewalk guest"
+    ]
+   }
+  },
+  {
+   "check": "webgl phone size: no script or shader errors",
+   "passed": true,
+   "detail": "none"
+  },
+  {
+   "check": "webgl phone size: no missing files",
+   "passed": true,
+   "detail": "378 requests"
+  },
+  {
+   "check": "webgl phone size: new light loaded",
+   "passed": true,
+   "detail": [
+    "probes-day",
+    "ground-day",
+    "walls-day",
+    "reflect-day"
+   ]
+  },
+  {
+   "check": "webgl phone size: new light sampled by materials",
+   "passed": true,
+   "detail": {
+    "sheets": 6,
+    "probes": 912
+   }
+  },
+  {
+   "check": "webgl phone size: updated materials bound to intended geometry",
+   "passed": true,
+   "detail": {
+    "wear": [
+     "HD Building 186583444 - canopy",
+     "HD Building 186583444 - soffit",
+     "HD Building 186583444 - courtyard deck canopy",
+     "HD Building 186583444 - courtyard steel rod",
+     "HD Building 193222145 - canopy",
+     "HD Building 193222145 - soffit",
+     "HD 1400 Main Street - marquee frame canopy",
+     "Mainstreet \u2022 perimeter lamps",
+     "mainstreet-doors \u2022 reveals and drip edges"
+    ],
+    "sheet": [
+     "Building 186583315",
+     "HD Building 186583315 - stone",
+     "Building 195846019",
+     "HD Building 195846019 - Chipotle stone steps",
+     "Building 14367343",
+     "HD Building 14367343 - stone",
+     "14th benchmark \u2022 street",
+     "14th benchmark \u2022 pavers",
+     "14th benchmark \u2022 curb"
+    ],
+    "leaf": [
+     "Street tree leaves block 0",
+     "Street tree leaves block 0 far",
+     "Street tree leaves block 1",
+     "Street tree leaves block 1 far",
+     "Vinca green -2,2",
+     "Vinca white -2,2",
+     "Elephant ears 14 1 -2,2",
+     "Vinca pink -2,2",
+     "Elephant ears 14 0 -2,2"
+    ],
+    "walk": [
+     "14th raised walk"
+    ],
+    "litter": [
+     "14th fallen leaves and debris"
+    ],
+    "people": [
+     "District guest0",
+     "District guest1",
+     "District guest2",
+     "District guest3",
+     "District guest4",
+     "District guest5",
+     "14th sidewalk guest"
+    ]
+   }
+  },
+  {
+   "check": "webgl phone size: compressed pictures in use",
+   "passed": true,
+   "detail": 25
+  },
+  {
+   "check": "baked light changes the rendered picture (bake on against off)",
+   "passed": true,
+   "detail": [
+    49.5,
+    46.6
+   ]
+  },
+  {
+   "check": "every completed item has evidence",
+   "passed": true,
+   "detail": "110 items"
+  }
+ ]
+}

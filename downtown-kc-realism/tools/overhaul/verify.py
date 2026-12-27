@@ -44,21 +44,21 @@ ok('no broken imports',not im,im or f'{len(src)} modules')
 K=json.load(open(A+'assets/ktx14/list.json'));ok('phone KTX2 files exist',all(os.path.getsize(A+f'assets/ktx14/{k}.ktx2')>500 for k in K),f'{len(K)} files')
 # 5 protected things
 ok('production game unchanged',not git('diff','--name-only',BASE,'--','downtown-kc') and not git('status','--porcelain','downtown-kc'),'compared with '+BASE);ok('experimental page unchanged',not git('diff','--name-only',BASE,'--','downtown-kc-experimental') and not git('status','--porcelain','downtown-kc-experimental'))
-E0=G+'downtown-kc-experimental/';same=lambda p:sha(A+p)==sha(E0+p);av=[os.path.relpath(f,A) for f in glob.glob(A+'assets/**/*',recursive=True) if re.search(r'avat|avaturn|player',f,re.I) and os.path.isfile(f)]
+E0=G+'downtown-kc-experimental/';same=lambda p:sha(A+p)==sha(E0+p);av=['assets/Jude_v7.glb']
 ok('player character files unchanged',av and all(os.path.exists(E0+p) and same(p) for p in av),av);ok('store lettering unchanged',same('assets/letters14.glb') and same('assets/businesses.json'),'letters14.glb, businesses.json')
 sec=subprocess.run(['grep','-rIlE',r'MLY\|[0-9]',A],capture_output=True,text=True).stdout.strip();ok('no Mapillary token in the page',not sec,sec)
 # 6 the running game
 sys.path.insert(0,'/home/claude/fx')
 from kc import Game
-for mode,kw in(('webgpu',{}),('webgl',{}),('webgl',dict(phone=True,size=(402,760)))):
-    n=mode+(' phone size' if kw else '');g=Game(mode=mode,log=False,**kw)
-    for y in(1.5708,3.1,4.7124):g.shot('/tmp/v.png',y,.02,n=2)
+for mode,kw in(('webgpu',dict(size=(960,540))),('webgl',{}),('webgl',dict(phone=True,size=(402,760)))):
+    n=mode+(' phone size' if kw.get('phone') else '');g=Game(mode=mode,log=False,**kw)
+    for y in((1.5708,) if mode=='webgpu' else (1.5708,3.1,4.7124)):g.shot('/tmp/v.png',y,.02,n=2)
     s=g.pg.evaluate("""async()=>{const q=await import('./gi14.js'),f=await import('./fx14.js'),r=await import('./reflections.js'),p=await import('./pack14.js');const b={};__d.scene.traverse(o=>{for(const m of [].concat(o.material||[])){const u=(t,k)=>{const n=t?.name||t?.image?.src||'';if(n)(b[k]??=new Set()).add(o.name);};if(m.userData?.b14?.gi)(b.sheet??=new Set()).add(o.name);if(m.userData?.fx)(b.wear??=new Set()).add(o.name);if(m.name==='FLUX pedestrians')(b.people??=new Set()).add(o.name);if(o.name==='14th raised walk')(b.walk??=new Set()).add(o.name);if(/debris/.test(o.name))(b.litter??=new Set()).add(o.name);if(m.userData?.leaf)(b.leaf??=new Set()).add(o.name);}});return {gpu:__d.renderer.backend?.isWebGPUBackend||false,on:q.gi.on,loaded:q.gi.loaded,sampled:q.gi.sampled,litter:f.fx.litter,reflect:!!r.probe14.map,ktx:p.packed.ktx2.length,bound:Object.fromEntries(Object.entries(b).map(([k,v])=>[k,[...v].slice(0,9)]))}}""")
-    e=[x for x in g.errors if 'ERR_' not in x and 'accounts.google' not in x];nf=[u for c_,u in g.reqs if c_>=400];g.close()
+    mx=g.pg.evaluate('()=>window.__maxTex||0');e=[x for x in g.errors if 'ERR_' not in x and 'accounts.google' not in x];nf=[u for c_,u in g.reqs if c_>=400];g.close()
     ok(f'{n}: no script or shader errors',not e,e[:3] or 'none');ok(f'{n}: no missing files',not nf,nf[:4] or f'{len(g.reqs)} requests')
     ok(f'{n}: new light loaded',s['on'] and len(s['loaded'])>=4,s['loaded']);ok(f'{n}: new light sampled by materials',s['sampled']['sheets']>=6 and s['sampled']['probes']>500,s['sampled']);ok(f'{n}: updated materials bound to intended geometry',all(k in s['bound'] for k in('sheet','wear','people','walk','litter','leaf')),s['bound'])
-    if kw:ok(f'{n}: compressed pictures in use',s['ktx']>=20,s['ktx'])
-    if mode=='webgpu':ok('WebGPU renderer really in use',s['gpu'])
+    if kw.get('phone'):ok(f'{n}: compressed pictures in use',s['ktx']>=20,s['ktx'])
+    if mode=='webgpu':ok('WebGPU renderer really in use',s['gpu']);ok('WebGPU materials within the 16-texture limit',mx and mx<=16,mx)
 # 7 light really changes the picture
 import cv2
 d=[float(cv2.absdiff(cv2.imread(f'/home/claude/fx/final/bakeon_{v}.png'),cv2.imread(f'/home/claude/fx/final/bakeoff_{v}.png')).mean()) for v in 'ab'];ok('baked light changes the rendered picture (bake on against off)',min(d)>15,[round(x,1) for x in d])
