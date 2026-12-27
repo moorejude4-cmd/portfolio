@@ -1,0 +1,59 @@
+{
+  "name": "bal-screen",
+  "source": "district-streets/baltimore-14th-to-truman/2019-04-08_northbound_3780554772043266.jpg",
+  "credit": "Mapillary 3780554772043266 by aqua07, 2019-04-08, https://www.mapillary.com/app/?pKey=3780554772043266, CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/",
+  "metres": [
+    8,
+    6
+  ],
+  "pixels_per_metre": 38,
+  "retain_weathering": true,
+  "views": [
+    {
+      "file": "3780554772043266.jpg",
+      "source_size": [
+        1280,
+        720
+      ],
+      "corners": [
+        [
+          78,
+          14
+        ],
+        [
+          196,
+          64
+        ],
+        [
+          196,
+          194
+        ],
+        [
+          78,
+          170
+        ]
+      ]
+    }
+  ],
+  "glass": [
+    [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ]
+  ],
+  "glass_max_luminance": 0.43
+}

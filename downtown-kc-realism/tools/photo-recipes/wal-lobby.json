@@ -1,0 +1,40 @@
+{
+  "name": "wal-lobby",
+  "metres": [
+    4,
+    5
+  ],
+  "pixels_per_metre": 30,
+  "retain_weathering": true,
+  "views": [
+    {
+      "file": "136360858532115.jpg",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "corners": [
+        [
+          243,
+          273
+        ],
+        [
+          303,
+          291
+        ],
+        [
+          303,
+          426
+        ],
+        [
+          243,
+          417
+        ]
+      ],
+      "source": "district-streets/walnut-13th-to-14th/2018-09-14_southbound_136360858532115.jpg"
+    }
+  ],
+  "credit": [
+    "[136360858532115](https://www.mapillary.com/app/?pKey=136360858532115) \u2022 lvl5 \u2022 2018-09-14 \u2022 Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)"
+  ]
+}

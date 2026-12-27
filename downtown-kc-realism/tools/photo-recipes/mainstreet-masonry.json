@@ -1,0 +1,70 @@
+{
+  "metres": [
+    0.72,
+    0.98
+  ],
+  "pixels_per_metre": 100,
+  "views": [
+    {
+      "file": "2865351873775447.jpg",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "corners": [
+        [
+          1690,
+          435
+        ],
+        [
+          1755,
+          435
+        ],
+        [
+          1755,
+          549
+        ],
+        [
+          1690,
+          549
+        ]
+      ],
+      "photographer": "lvl5",
+      "url": "https://www.mapillary.com/app/?pKey=2865351873775447",
+      "lit_reference": [
+        983,
+        71,
+        989,
+        77
+      ]
+    },
+    {
+      "file": "1209723392790411.jpg",
+      "source_size": [
+        1280,
+        720
+      ],
+      "corners": [
+        [
+          946,
+          178
+        ],
+        [
+          964,
+          178
+        ],
+        [
+          964,
+          219
+        ],
+        [
+          946,
+          219
+        ]
+      ],
+      "photographer": "aqua07",
+      "url": "https://www.mapillary.com/app/?pKey=1209723392790411"
+    }
+  ],
+  "glass": []
+}

@@ -1,0 +1,40 @@
+{
+  "name": "bal-12-spandrel",
+  "metres": [
+    6,
+    1.5
+  ],
+  "pixels_per_metre": 20,
+  "retain_weathering": true,
+  "views": [
+    {
+      "file": "1386907595001515.jpg",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "corners": [
+        [
+          230,
+          3
+        ],
+        [
+          457,
+          86
+        ],
+        [
+          457,
+          162
+        ],
+        [
+          230,
+          88
+        ]
+      ],
+      "source": "district-streets/12th-baltimore-to-main/2018-08-25_eastbound_1386907595001515.jpg"
+    }
+  ],
+  "credit": [
+    "[1386907595001515](https://www.mapillary.com/app/?pKey=1386907595001515) \u2022 lvl5 \u2022 2018-08-25 \u2022 Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)"
+  ]
+}

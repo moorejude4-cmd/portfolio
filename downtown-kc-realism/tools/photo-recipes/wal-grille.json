@@ -1,0 +1,40 @@
+{
+  "name": "wal-grille",
+  "metres": [
+    5,
+    4
+  ],
+  "pixels_per_metre": 30,
+  "retain_weathering": true,
+  "views": [
+    {
+      "file": "466838081063121.jpg",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "corners": [
+        [
+          1623,
+          177
+        ],
+        [
+          1794,
+          93
+        ],
+        [
+          1782,
+          567
+        ],
+        [
+          1611,
+          543
+        ]
+      ],
+      "source": "district-streets/walnut-13th-to-14th/2018-09-14_southbound_466838081063121.jpg"
+    }
+  ],
+  "credit": [
+    "[466838081063121](https://www.mapillary.com/app/?pKey=466838081063121) \u2022 lvl5 \u2022 2018-09-14 \u2022 Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)"
+  ]
+}

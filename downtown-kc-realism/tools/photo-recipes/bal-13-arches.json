@@ -1,0 +1,40 @@
+{
+  "name": "bal-13-arches",
+  "metres": [
+    5.8,
+    14
+  ],
+  "pixels_per_metre": 48,
+  "retain_weathering": true,
+  "views": [
+    {
+      "file": "182688723729005.jpg",
+      "source_size": [
+        2048,
+        1536
+      ],
+      "corners": [
+        [
+          1288,
+          205
+        ],
+        [
+          1364,
+          62
+        ],
+        [
+          1364,
+          493
+        ],
+        [
+          1288,
+          566
+        ]
+      ],
+      "source": "district-streets/13th-baltimore-to-main/2020-01-15_westbound_182688723729005.jpg"
+    }
+  ],
+  "credit": [
+    "[182688723729005](https://www.mapillary.com/app/?pKey=182688723729005) \u2022 eric64113 \u2022 2020-01-15 \u2022 Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)"
+  ]
+}

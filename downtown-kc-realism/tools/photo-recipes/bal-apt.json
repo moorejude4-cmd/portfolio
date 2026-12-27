@@ -1,0 +1,59 @@
+{
+  "name": "bal-apt",
+  "source": "district-streets/baltimore-13th-to-14th/2018-08-25_northbound_184447460114670.jpg",
+  "credit": "Mapillary 184447460114670 by lvl5, 2018-08-25, https://www.mapillary.com/app/?pKey=184447460114670, CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/",
+  "metres": [
+    4,
+    3
+  ],
+  "pixels_per_metre": 38,
+  "retain_weathering": true,
+  "views": [
+    {
+      "file": "184447460114670.jpg",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "corners": [
+        [
+          324,
+          39
+        ],
+        [
+          390,
+          99
+        ],
+        [
+          390,
+          255
+        ],
+        [
+          324,
+          225
+        ]
+      ]
+    }
+  ],
+  "glass": [
+    [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ]
+  ],
+  "glass_max_luminance": 0.43
+}

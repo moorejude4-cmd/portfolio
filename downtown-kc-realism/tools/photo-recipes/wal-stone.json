@@ -1,0 +1,67 @@
+{
+  "name": "wal-stone",
+  "metres": [
+    4,
+    2
+  ],
+  "pixels_per_metre": 30,
+  "retain_weathering": true,
+  "views": [
+    {
+      "file": "136360858532115.jpg",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "corners": [
+        [
+          1521,
+          135
+        ],
+        [
+          1710,
+          24
+        ],
+        [
+          1707,
+          99
+        ],
+        [
+          1521,
+          198
+        ]
+      ],
+      "source": "district-streets/walnut-13th-to-14th/2018-09-14_southbound_136360858532115.jpg"
+    },
+    {
+      "file": "466838081063121.jpg",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "corners": [
+        [
+          1488,
+          150
+        ],
+        [
+          1641,
+          69
+        ],
+        [
+          1635,
+          132
+        ],
+        [
+          1485,
+          210
+        ]
+      ],
+      "source": "district-streets/walnut-13th-to-14th/2018-09-14_southbound_466838081063121.jpg"
+    }
+  ],
+  "credit": [
+    "[136360858532115](https://www.mapillary.com/app/?pKey=136360858532115) \u2022 lvl5 \u2022 2018-09-14 \u2022 Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)",
+    "[466838081063121](https://www.mapillary.com/app/?pKey=466838081063121) \u2022 lvl5 \u2022 2018-09-14 \u2022 Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)"
+  ]
+}

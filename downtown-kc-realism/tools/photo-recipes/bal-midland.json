@@ -1,0 +1,59 @@
+{
+  "name": "bal-midland",
+  "source": "district-streets/baltimore-12th-to-13th/2018-09-01_southbound_262761658972637.jpg",
+  "credit": "Mapillary 262761658972637 by lvl5, 2018-09-01, https://www.mapillary.com/app/?pKey=262761658972637, CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/",
+  "metres": [
+    5.8,
+    4
+  ],
+  "pixels_per_metre": 38,
+  "retain_weathering": true,
+  "views": [
+    {
+      "file": "262761658972637.jpg",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "corners": [
+        [
+          459,
+          252
+        ],
+        [
+          597,
+          273
+        ],
+        [
+          597,
+          384
+        ],
+        [
+          456,
+          411
+        ]
+      ]
+    }
+  ],
+  "glass": [
+    [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ]
+  ],
+  "glass_max_luminance": 0.43
+}

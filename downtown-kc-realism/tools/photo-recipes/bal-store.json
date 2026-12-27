@@ -1,0 +1,59 @@
+{
+  "name": "bal-store",
+  "source": "district-streets/baltimore-13th-to-14th/2018-08-25_northbound_325647632326773.jpg",
+  "credit": "Mapillary 325647632326773 by lvl5, 2018-08-25, https://www.mapillary.com/app/?pKey=325647632326773, CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/",
+  "metres": [
+    8,
+    3.5
+  ],
+  "pixels_per_metre": 38,
+  "retain_weathering": true,
+  "views": [
+    {
+      "file": "325647632326773.jpg",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "corners": [
+        [
+          1608,
+          378
+        ],
+        [
+          1830,
+          303
+        ],
+        [
+          1830,
+          519
+        ],
+        [
+          1608,
+          528
+        ]
+      ]
+    }
+  ],
+  "glass": [
+    [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ]
+  ],
+  "glass_max_luminance": 0.43
+}

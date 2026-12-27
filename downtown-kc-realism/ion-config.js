@@ -1,0 +1,3 @@
+// Public client access token for the configured Cesium ion tileset.
+export const assetId = 2275207;
+export const apiToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6Im1MV05xb1Z3VDFqLW9jN1kiLCJqdGkiOiI0YTg1YjViMi00YWY0LTQzMTAtYmIyMC0zNjI4ZTBjNTM2MjciLCJpZCI6NTY3NjM5LCJzdWIiOiJNb29yZWp1ZGUiLCJpc3MiOiJodHRwczovL2FwaS5jZXNpdW0uY29tIiwiYXVkIjoiS0NQJkwiLCJpYXQiOjE3OTcxMzkzODZ9.wav_xVMEoLOwTFy7f_IqBnl-YULp-qea3QWHusDOyvg';

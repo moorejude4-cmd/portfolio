@@ -1,0 +1,40 @@
+{
+  "name": "bal-14-president",
+  "metres": [
+    4.5,
+    5
+  ],
+  "pixels_per_metre": 20,
+  "retain_weathering": true,
+  "views": [
+    {
+      "file": "746122582746597.jpg",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "corners": [
+        [
+          1561,
+          477
+        ],
+        [
+          1700,
+          384
+        ],
+        [
+          1700,
+          811
+        ],
+        [
+          1561,
+          771
+        ]
+      ],
+      "source": "district-streets/14th-baltimore-to-main/2018-08-21_westbound_746122582746597.jpg"
+    }
+  ],
+  "credit": [
+    "[746122582746597](https://www.mapillary.com/app/?pKey=746122582746597) \u2022 lvl5 \u2022 2018-08-21 \u2022 Mapillary [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)"
+  ]
+}

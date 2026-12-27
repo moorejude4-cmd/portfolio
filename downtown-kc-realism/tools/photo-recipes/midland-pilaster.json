@@ -1,0 +1,37 @@
+{
+  "metres": [
+    1.0,
+    15.0
+  ],
+  "pixels_per_metre": 54,
+  "views": [
+    {
+      "file": "MidlandTheaterFront.jpg",
+      "source_size": [
+        800,
+        669
+      ],
+      "corners": [
+        [
+          393,
+          226
+        ],
+        [
+          420,
+          226
+        ],
+        [
+          418,
+          428
+        ],
+        [
+          394,
+          428
+        ]
+      ],
+      "photographer": "BlueGold73",
+      "url": "https://commons.wikimedia.org/wiki/File:MidlandTheaterFront.jpg"
+    }
+  ],
+  "glass": []
+}
