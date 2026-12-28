@@ -22,7 +22,9 @@ export const options={time:['day','overcast','golden','blue','night'].includes(q
   // GT-VBAO contact shading is on in WebGPU High, 14th Street block only. ?lab=off turns it off. See lab31.js.
   // The upscaler and VLAM stay off unless the address asks.
   lab:new Set(!gpu||quality==='low'||quality==='medium'?[]:(q.get('lab')??(quality==='high'?'gtvbao':'')).split(',').filter(x=>['gtvbao','fsr','splat'].includes(x))),
-  labq:q.get('labq')==='ultra'?'ultra':'high',labratio:Math.min(3,Math.max(1,+q.get('labratio')||0))*(+q.get('labratio')>0),labview:q.get('labview'),labsplat:q.get('labsplat'),labstats:q.has('labstats'),
+  labq:q.get('labq')==='ultra'?'ultra':'high',
+  // Contact shading is worked out at half size on phones and widened along edges. ?ao=full or ?ao=half overrides, for comparison.
+  aoHalf:q.get('ao')==='half'||mobile&&q.get('ao')!=='full',labratio:Math.min(3,Math.max(1,+q.get('labratio')||0))*(+q.get('labratio')>0),labview:q.get('labview'),labsplat:q.get('labsplat'),labstats:q.has('labstats'),
   pack:q.get('pack')!=='off', // Phase 33: BC7 pictures on desktop. See squeeze.js.
   cells:q.get('cells')==='off'?false:q.get('cells')||true, // Phase 32: draw and keep only what can be seen from here. See cells.js.
   cap:[30,60].includes(+q.get('cap'))?+q.get('cap'):0, // frames a second. 0: whatever the browser offers

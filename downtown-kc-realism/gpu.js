@@ -29,6 +29,8 @@ export async function openGPU(canvas,watch){
   const r=new G.WebGPURenderer({canvas,antialias:false,powerPreference:'high-performance',trackTimestamp:!!watch});
   await r.init();
   if(!r.backend.isWebGPUBackend)throw Error('No native backend');
+  // three keeps the device but not the adapter it came from, so the diagnostics ask the browser for the same one again.
+  if(watch)r.kcAdapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance',featureLevel:'compatibility'}).catch(()=>null);
   watch?.watchDevice(r);
   r.onDeviceLost=retryGL;
   r.backend.device.addEventListener('uncapturederror',e=>{console.error(e.error.message);retryGL(e.error);},{once:true});

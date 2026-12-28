@@ -51,7 +51,7 @@ export async function lab({renderer,scene,camera,finish,near,stock}){
       const clean=gtvbaoDenoise(node.getTextureNode(),pd,pn,camera,{linearDepthSource:node});
       // The library sizes itself from the canvas. With the upscaler the scene is smaller, so hand it that size.
       const size=node.setSize.bind(node);node.setSize=(w,h)=>size(Math.floor(w*scale),Math.floor(h*scale));
-      applyGtvbaoPreset(node,{...GTVBAO_PRESETS['No Temporal High'],resolutionScale:Q.scale,sliceCount:Q.slices,stepCount:Q.steps,
+      applyGtvbaoPreset(node,{...GTVBAO_PRESETS['No Temporal High'],resolutionScale:options.aoHalf?.5:Q.scale,sliceCount:Q.slices,stepCount:Q.steps,
         useScreenSpaceSampling:false,radius:1.15,useLinearThickness:false,thickness:.42,maxThickness:.42},clean);
       report.pre=pre;shareDepth(renderer,pre);renderPassAfter(node,pre);renderPassAfter(clean,node);renderPassAfter(pass,pre);renderPassAfter(pass,clean);
       const seen=node.createDepthAwareAo(clean.getTextureNode(),{screenUv:N.screenUV,viewPosition:N.positionView,viewNormal:N.normalView});

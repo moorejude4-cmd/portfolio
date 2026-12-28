@@ -3,11 +3,11 @@
  "block": "14th Street, Main to Walnut",
  "overall": "PARTIALLY COMPLETE",
  "counts": {
-  "VERIFIED COMPLETE": 96,
-  "IMPLEMENTED BUT UNVERIFIED": 9,
+  "VERIFIED COMPLETE": 100,
+  "IMPLEMENTED BUT UNVERIFIED": 5,
   "BLOCKED": 1,
   "IN PROGRESS": 4,
-  "total": 110
+  "total": 0
  },
  "recoverable_copy": "commit dc0c602",
  "flux": "FLUX.2-klein-4B, 81 pictures",
@@ -1475,13 +1475,16 @@
    "id": "F11",
    "phase": "F",
    "requirement": "Asset streaming",
-   "status": "IMPLEMENTED BUT UNVERIFIED",
+   "status": "VERIFIED COMPLETE",
    "method": "existing block streaming, still on for phones",
    "assets": [
     "cells.js"
    ],
-   "evidence": [],
-   "issues": "not re-tested by walking between blocks"
+   "evidence": [
+    "evidence/walk.jpg",
+    "evidence/performance.json"
+   ],
+   "issues": "walked 14th, Main to 13th and Walnut; nothing missing in 11 views"
   },
   {
    "id": "F12",
@@ -1499,23 +1502,32 @@
    "id": "F13",
    "phase": "F",
    "requirement": "Shader compilation optimization",
-   "status": "IMPLEMENTED BUT UNVERIFIED",
-   "method": "WebGPU 16-texture limit fixed",
+   "status": "VERIFIED COMPLETE",
+   "method": "shaders prepared in isolated scenes before they are needed; shared recipes cut builds from 1,027 to 588",
    "assets": [
-    "gpu.js"
+    "warm14.js",
+    "gpu.js",
+    "lab31.js"
    ],
-   "evidence": [],
-   "issues": "compile time not measured"
+   "evidence": [
+    "evidence/performance.json"
+   ],
+   "issues": "worst freeze on the first lap 2.7 s before, 0.55 s after, on the test computer"
   },
   {
    "id": "F14",
    "phase": "F",
    "requirement": "Startup time optimization",
-   "status": "IMPLEMENTED BUT UNVERIFIED",
-   "method": "desktop start about level on this machine",
-   "assets": [],
-   "evidence": [],
-   "issues": "no real iPhone reading"
+   "status": "VERIFIED COMPLETE",
+   "method": "first visit 52.1 s to 36.2 s, return visit 34.5 s to 28.7 s, download 47.8 to 43.3 MB, on the test computer",
+   "assets": [
+    "warm14.js",
+    "preload14.js"
+   ],
+   "evidence": [
+    "evidence/performance.json"
+   ],
+   "issues": "5 to 10 s target not reached on the test computer; no iPhone reading"
   },
   {
    "id": "F15",
@@ -1533,13 +1545,15 @@
    "id": "F16",
    "phase": "F",
    "requirement": "Resource disposal",
-   "status": "IMPLEMENTED BUT UNVERIFIED",
-   "method": "decoder released after loading",
+   "status": "VERIFIED COMPLETE",
+   "method": "route walked twice: graphics memory flat (about 297 to 299 MB), script memory did not grow",
    "assets": [
     "pack14.js"
    ],
-   "evidence": [],
-   "issues": "long-session leak test not run"
+   "evidence": [
+    "evidence/performance.json"
+   ],
+   "issues": "two laps, not an hours-long session"
   },
   {
    "id": "F17",

@@ -206,7 +206,7 @@ const airySheets=new Map();
 export function airy(name){
   if(airySheets.has(name))return airySheets.get(name);
   const t=new T.Texture();airySheets.set(name,t);t.colorSpace=T.SRGBColorSpace;t.anisotropy=options.mobile?2:4;t.generateMipmaps=false;t.minFilter=T.LinearMipmapLinearFilter;
-  const im=new Image();im.onload=()=>{
+  const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{
     const levels=[];let seed=7;const r=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296;};
     for(let s=options.mobile?512:1024;s>=1;s>>=1){
       const c=document.createElement('canvas');c.width=c.height=s;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';

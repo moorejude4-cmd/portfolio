@@ -1,0 +1,1013 @@
+{
+ "machine": "2-core cloud computer, software graphics (SwiftShader), 402x760, network held to 50 Mbps / 40 ms. For comparing builds only. NOT iPhone results.",
+ "builds": {
+  "old": "bac0fbe, before the performance work",
+  "new1/new2/new_*": "ce9595a",
+  "new3/new4": "ce9595a plus lossless file packing and half-size contact shading on phones",
+  "full/half": "same build, ?ao=full against the phone default"
+ },
+ "startup": {
+  "old1": {
+   "cold": {
+    "first_frame_s": 22.0,
+    "controls_s": 51.8,
+    "prepared_s": 51.8,
+    "requests": 697,
+    "cache_hits": 9,
+    "wire_MB": 47.8,
+    "encoded_MB": 48.55,
+    "decoded_MB": 64.14,
+    "last_byte_before_controls_s": 21.7,
+    "sync_pipelines_before_controls": 556,
+    "sync_pipelines_after": 0,
+    "long_tasks_before": [
+     46,
+     32269,
+     6006
+    ],
+    "long_tasks_after": [
+     2,
+     276,
+     210
+    ]
+   },
+   "warm": {
+    "first_frame_s": 5.4,
+    "controls_s": 35.0,
+    "prepared_s": 35.0,
+    "requests": 697,
+    "cache_hits": 410,
+    "wire_MB": 0.0,
+    "encoded_MB": 48.55,
+    "decoded_MB": 64.14,
+    "last_byte_before_controls_s": 5.1,
+    "sync_pipelines_before_controls": 556,
+    "sync_pipelines_after": 0,
+    "long_tasks_before": [
+     47,
+     31959,
+     5770
+    ],
+    "long_tasks_after": [
+     1,
+     177,
+     177
+    ]
+   }
+  },
+  "old2": {
+   "cold": {
+    "first_frame_s": 21.9,
+    "controls_s": 52.3,
+    "prepared_s": 52.3,
+    "requests": 697,
+    "cache_hits": 9,
+    "wire_MB": 47.8,
+    "encoded_MB": 48.55,
+    "decoded_MB": 64.14,
+    "last_byte_before_controls_s": 21.7,
+    "sync_pipelines_before_controls": 556,
+    "sync_pipelines_after": 0,
+    "long_tasks_before": [
+     46,
+     32707,
+     5858
+    ],
+    "long_tasks_after": [
+     1,
+     114,
+     114
+    ]
+   },
+   "warm": {
+    "first_frame_s": 5.2,
+    "controls_s": 34.0,
+    "prepared_s": 34.0,
+    "requests": 697,
+    "cache_hits": 410,
+    "wire_MB": 0.0,
+    "encoded_MB": 48.55,
+    "decoded_MB": 64.14,
+    "last_byte_before_controls_s": 5.0,
+    "sync_pipelines_before_controls": 556,
+    "sync_pipelines_after": 0,
+    "long_tasks_before": [
+     47,
+     31182,
+     6059
+    ],
+    "long_tasks_after": [
+     1,
+     59,
+     59
+    ]
+   }
+  },
+  "new1": {
+   "cold": {
+    "first_frame_s": 21.9,
+    "controls_s": 37.3,
+    "prepared_s": 52.9,
+    "requests": 704,
+    "cache_hits": 11,
+    "wire_MB": 47.82,
+    "encoded_MB": 48.73,
+    "decoded_MB": 64.36,
+    "last_byte_before_controls_s": 13.4,
+    "sync_pipelines_before_controls": 63,
+    "sync_pipelines_after": 0,
+    "long_tasks_before": [
+     27,
+     4342,
+     747
+    ],
+    "long_tasks_after": [
+     110,
+     7350,
+     122
+    ]
+   },
+   "warm": {
+    "first_frame_s": 13.8,
+    "controls_s": 28.9,
+    "prepared_s": 43.8,
+    "requests": 704,
+    "cache_hits": 416,
+    "wire_MB": 0.0,
+    "encoded_MB": 48.73,
+    "decoded_MB": 64.36,
+    "last_byte_before_controls_s": 5.8,
+    "sync_pipelines_before_controls": 63,
+    "sync_pipelines_after": 0,
+    "long_tasks_before": [
+     26,
+     4388,
+     702
+    ],
+    "long_tasks_after": [
+     98,
+     6501,
+     139
+    ]
+   }
+  },
+  "new2": {
+   "cold": {
+    "first_frame_s": 21.7,
+    "controls_s": 36.6,
+    "prepared_s": 53.0,
+    "requests": 704,
+    "cache_hits": 11,
+    "wire_MB": 47.82,
+    "encoded_MB": 48.73,
+    "decoded_MB": 64.36,
+    "last_byte_before_controls_s": 13.3,
+    "sync_pipelines_before_controls": 63,
+    "sync_pipelines_after": 0,
+    "long_tasks_before": [
+     25,
+     4248,
+     721
+    ],
+    "long_tasks_after": [
+     112,
+     7361,
+     118
+    ]
+   },
+   "warm": {
+    "first_frame_s": 13.8,
+    "controls_s": 28.8,
+    "prepared_s": 44.3,
+    "requests": 704,
+    "cache_hits": 416,
+    "wire_MB": 0.0,
+    "encoded_MB": 48.73,
+    "decoded_MB": 64.36,
+    "last_byte_before_controls_s": 5.6,
+    "sync_pipelines_before_controls": 63,
+    "sync_pipelines_after": 0,
+    "long_tasks_before": [
+     29,
+     4347,
+     648
+    ],
+    "long_tasks_after": [
+     99,
+     6628,
+     107
+    ]
+   }
+  },
+  "new3": {
+   "cold": {
+    "first_frame_s": 20.7,
+    "controls_s": 35.3,
+    "prepared_s": 52.5,
+    "requests": 704,
+    "cache_hits": 11,
+    "wire_MB": 43.33,
+    "encoded_MB": 44.25,
+    "decoded_MB": 59.88,
+    "last_byte_before_controls_s": 12.7,
+    "sync_pipelines_before_controls": 63,
+    "sync_pipelines_after": 0,
+    "long_tasks_before": [
+     24,
+     3905,
+     629
+    ],
+    "long_tasks_after": [
+     103,
+     7073,
+     115
+    ]
+   },
+   "warm": {
+    "first_frame_s": 13.4,
+    "controls_s": 27.5,
+    "prepared_s": 48.5,
+    "requests": 704,
+    "cache_hits": 416,
+    "wire_MB": 0.0,
+    "encoded_MB": 44.25,
+    "decoded_MB": 59.88,
+    "last_byte_before_controls_s": 5.6,
+    "sync_pipelines_before_controls": 63,
+    "sync_pipelines_after": 0,
+    "long_tasks_before": [
+     26,
+     4040,
+     615
+    ],
+    "long_tasks_after": [
+     160,
+     11428,
+     180
+    ]
+   }
+  },
+  "new4": {
+   "cold": {
+    "first_frame_s": 21.1,
+    "controls_s": 37.1,
+    "prepared_s": 48.6,
+    "requests": 703,
+    "cache_hits": 10,
+    "wire_MB": 43.33,
+    "encoded_MB": 44.2,
+    "decoded_MB": 59.83,
+    "last_byte_before_controls_s": 12.7,
+    "sync_pipelines_before_controls": 63,
+    "sync_pipelines_after": 0,
+    "long_tasks_before": [
+     26,
+     4013,
+     632
+    ],
+    "long_tasks_after": [
+     44,
+     2835,
+     118
+    ]
+   },
+   "warm": {
+    "first_frame_s": 14.1,
+    "controls_s": 29.9,
+    "prepared_s": 43.5,
+    "requests": 704,
+    "cache_hits": 416,
+    "wire_MB": 0.0,
+    "encoded_MB": 44.25,
+    "decoded_MB": 59.88,
+    "last_byte_before_controls_s": 5.8,
+    "sync_pipelines_before_controls": 63,
+    "sync_pipelines_after": 0,
+    "long_tasks_before": [
+     24,
+     4227,
+     679
+    ],
+    "long_tasks_after": [
+     79,
+     5038,
+     155
+    ]
+   }
+  }
+ },
+ "benchmark": {
+  "old_fixed": {
+   "complete": true,
+   "flags": [],
+   "controls_s": 40.49,
+   "peakMB": 312.9,
+   "laps": [
+    {
+     "lap": "cold",
+     "averageFPS": 9.6,
+     "framesDrawn": 860,
+     "frameIntervalMs": {
+      "samples": 860,
+      "median": 83.3,
+      "p95": 216.7,
+      "p99": 366.6,
+      "worst": 2699.9
+     },
+     "onePercentLowFPS": 1.3,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 11,
+     "requests": 16,
+     "graphicsMemoryMB": {
+      "pictures": 151.5,
+      "render targets": 81.6,
+      "depth and shadow": 25,
+      "geometry": 42.9,
+      "uniforms": 2.5,
+      "other": 0.1,
+      "total": 303.5
+     },
+     "scriptMemoryMB": {
+      "end": 438,
+      "highest": 465.8
+     }
+    },
+    {
+     "lap": "warm",
+     "averageFPS": 4.4,
+     "framesDrawn": 400,
+     "frameIntervalMs": {
+      "samples": 400,
+      "median": 216.6,
+      "p95": 383.3,
+      "p99": 700,
+      "worst": 983.4
+     },
+     "onePercentLowFPS": 1.3,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 10,
+     "requests": 0,
+     "graphicsMemoryMB": {
+      "pictures": 154.9,
+      "render targets": 81.6,
+      "depth and shadow": 25,
+      "geometry": 43,
+      "uniforms": 2.6,
+      "other": 0.1,
+      "total": 307.1
+     },
+     "scriptMemoryMB": {
+      "end": 399.9,
+      "highest": 469.2
+     }
+    }
+   ]
+  },
+  "old_f2": {
+   "complete": true,
+   "flags": [],
+   "controls_s": 37.12,
+   "peakMB": 313.3,
+   "laps": [
+    {
+     "lap": "cold",
+     "averageFPS": 10,
+     "framesDrawn": 900,
+     "frameIntervalMs": {
+      "samples": 900,
+      "median": 83.3,
+      "p95": 200,
+      "p99": 316.7,
+      "worst": 2633.3
+     },
+     "onePercentLowFPS": 1.4,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 11,
+     "requests": 16,
+     "graphicsMemoryMB": {
+      "pictures": 147.5,
+      "render targets": 81.6,
+      "depth and shadow": 25,
+      "geometry": 42.9,
+      "uniforms": 2.5,
+      "other": 0.1,
+      "total": 299.5
+     },
+     "scriptMemoryMB": {
+      "end": 537.4,
+      "highest": 542.2
+     }
+    },
+    {
+     "lap": "warm",
+     "averageFPS": 4.7,
+     "framesDrawn": 422,
+     "frameIntervalMs": {
+      "samples": 422,
+      "median": 200,
+      "p95": 383.4,
+      "p99": 566.7,
+      "worst": 950
+     },
+     "onePercentLowFPS": 1.4,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 10,
+     "requests": 0,
+     "graphicsMemoryMB": {
+      "pictures": 154.3,
+      "render targets": 81.6,
+      "depth and shadow": 25,
+      "geometry": 43,
+      "uniforms": 2.6,
+      "other": 0.1,
+      "total": 306.5
+     },
+     "scriptMemoryMB": {
+      "end": 406.4,
+      "highest": 547.1
+     }
+    }
+   ]
+  },
+  "new_fixed2": {
+   "complete": true,
+   "flags": [],
+   "controls_s": 29.66,
+   "peakMB": 306.1,
+   "laps": [
+    {
+     "lap": "cold",
+     "averageFPS": 10.4,
+     "framesDrawn": 939,
+     "frameIntervalMs": {
+      "samples": 939,
+      "median": 83.3,
+      "p95": 233.3,
+      "p99": 316.7,
+      "worst": 549.9
+     },
+     "onePercentLowFPS": 2.5,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 2,
+     "requests": 16,
+     "graphicsMemoryMB": {
+      "pictures": 145.6,
+      "render targets": 81.6,
+      "depth and shadow": 25,
+      "geometry": 43,
+      "uniforms": 2.6,
+      "other": 0.1,
+      "total": 297.8
+     },
+     "scriptMemoryMB": {
+      "end": 409.2,
+      "highest": 425.4
+     }
+    },
+    {
+     "lap": "warm",
+     "averageFPS": 4.4,
+     "framesDrawn": 396,
+     "frameIntervalMs": {
+      "samples": 396,
+      "median": 216.6,
+      "p95": 416.6,
+      "p99": 583.4,
+      "worst": 850
+     },
+     "onePercentLowFPS": 1.5,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 0,
+     "requests": 0,
+     "graphicsMemoryMB": {
+      "pictures": 147.8,
+      "render targets": 81.6,
+      "depth and shadow": 25,
+      "geometry": 43.1,
+      "uniforms": 2.8,
+      "other": 0.1,
+      "total": 300.3
+     },
+     "scriptMemoryMB": {
+      "end": 360,
+      "highest": 433.8
+     }
+    }
+   ]
+  },
+  "new_f3": {
+   "complete": true,
+   "flags": [],
+   "controls_s": 30.16,
+   "peakMB": 305.8,
+   "laps": [
+    {
+     "lap": "cold",
+     "averageFPS": 10.6,
+     "framesDrawn": 951,
+     "frameIntervalMs": {
+      "samples": 951,
+      "median": 83.3,
+      "p95": 216.7,
+      "p99": 316.8,
+      "worst": 550
+     },
+     "onePercentLowFPS": 2.5,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 2,
+     "requests": 16,
+     "graphicsMemoryMB": {
+      "pictures": 144.6,
+      "render targets": 81.6,
+      "depth and shadow": 25,
+      "geometry": 42.9,
+      "uniforms": 2.6,
+      "other": 0.1,
+      "total": 296.8
+     },
+     "scriptMemoryMB": {
+      "end": 417,
+      "highest": 438.3
+     }
+    },
+    {
+     "lap": "warm",
+     "averageFPS": 4.4,
+     "framesDrawn": 398,
+     "frameIntervalMs": {
+      "samples": 398,
+      "median": 216.6,
+      "p95": 450,
+      "p99": 600,
+      "worst": 700
+     },
+     "onePercentLowFPS": 1.6,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 0,
+     "requests": 0,
+     "graphicsMemoryMB": {
+      "pictures": 147.4,
+      "render targets": 81.6,
+      "depth and shadow": 25,
+      "geometry": 43,
+      "uniforms": 2.8,
+      "other": 0.1,
+      "total": 299.7
+     },
+     "scriptMemoryMB": {
+      "end": 378.7,
+      "highest": 438.8
+     }
+    }
+   ]
+  },
+  "full_1": {
+   "complete": true,
+   "flags": [],
+   "controls_s": 30.56,
+   "peakMB": 306.8,
+   "laps": [
+    {
+     "lap": "cold",
+     "averageFPS": 10.3,
+     "framesDrawn": 929,
+     "frameIntervalMs": {
+      "samples": 929,
+      "median": 83.3,
+      "p95": 233.3,
+      "p99": 349.9,
+      "worst": 533.3
+     },
+     "onePercentLowFPS": 2.4,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 2,
+     "requests": 16,
+     "graphicsMemoryMB": {
+      "pictures": 147.3,
+      "render targets": 81.6,
+      "depth and shadow": 25,
+      "geometry": 43,
+      "uniforms": 2.6,
+      "other": 0.1,
+      "total": 299.6
+     },
+     "scriptMemoryMB": {
+      "end": 424.8,
+      "highest": 429.4
+     }
+    },
+    {
+     "lap": "warm",
+     "averageFPS": 4.4,
+     "framesDrawn": 392,
+     "frameIntervalMs": {
+      "samples": 392,
+      "median": 216.7,
+      "p95": 433.3,
+      "p99": 716.7,
+      "worst": 783.3
+     },
+     "onePercentLowFPS": 1.3,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 0,
+     "requests": 0,
+     "graphicsMemoryMB": {
+      "pictures": 148,
+      "render targets": 81.6,
+      "depth and shadow": 25,
+      "geometry": 43.1,
+      "uniforms": 2.8,
+      "other": 0.1,
+      "total": 300.5
+     },
+     "scriptMemoryMB": {
+      "end": 365.1,
+      "highest": 434.7
+     }
+    }
+   ]
+  },
+  "full_2": {
+   "complete": true,
+   "flags": [],
+   "controls_s": 32.01,
+   "peakMB": 306.3,
+   "laps": [
+    {
+     "lap": "cold",
+     "averageFPS": 10.3,
+     "framesDrawn": 925,
+     "frameIntervalMs": {
+      "samples": 925,
+      "median": 83.3,
+      "p95": 233.3,
+      "p99": 350,
+      "worst": 516.6
+     },
+     "onePercentLowFPS": 2.6,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 2,
+     "requests": 16,
+     "graphicsMemoryMB": {
+      "pictures": 145,
+      "render targets": 81.6,
+      "depth and shadow": 25,
+      "geometry": 43,
+      "uniforms": 2.6,
+      "other": 0.1,
+      "total": 297.2
+     },
+     "scriptMemoryMB": {
+      "end": 427.5,
+      "highest": 427.5
+     }
+    },
+    {
+     "lap": "warm",
+     "averageFPS": 4.4,
+     "framesDrawn": 400,
+     "frameIntervalMs": {
+      "samples": 400,
+      "median": 216.7,
+      "p95": 399.9,
+      "p99": 600,
+      "worst": 800
+     },
+     "onePercentLowFPS": 1.5,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 0,
+     "requests": 0,
+     "graphicsMemoryMB": {
+      "pictures": 148.1,
+      "render targets": 81.6,
+      "depth and shadow": 25,
+      "geometry": 43.1,
+      "uniforms": 2.8,
+      "other": 0.1,
+      "total": 300.5
+     },
+     "scriptMemoryMB": {
+      "end": 346.6,
+      "highest": 429.7
+     }
+    }
+   ]
+  },
+  "half_1": {
+   "complete": true,
+   "flags": [],
+   "controls_s": 30.44,
+   "peakMB": 306.2,
+   "laps": [
+    {
+     "lap": "cold",
+     "averageFPS": 10.4,
+     "framesDrawn": 937,
+     "frameIntervalMs": {
+      "samples": 937,
+      "median": 83.3,
+      "p95": 216.7,
+      "p99": 300.1,
+      "worst": 550
+     },
+     "onePercentLowFPS": 2.6,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 2,
+     "requests": 16,
+     "graphicsMemoryMB": {
+      "pictures": 146.6,
+      "render targets": 80,
+      "depth and shadow": 25,
+      "geometry": 43,
+      "uniforms": 2.6,
+      "other": 0.1,
+      "total": 297.3
+     },
+     "scriptMemoryMB": {
+      "end": 412.9,
+      "highest": 438.3
+     }
+    },
+    {
+     "lap": "warm",
+     "averageFPS": 4.5,
+     "framesDrawn": 402,
+     "frameIntervalMs": {
+      "samples": 402,
+      "median": 216.6,
+      "p95": 400.1,
+      "p99": 633.3,
+      "worst": 849.9
+     },
+     "onePercentLowFPS": 1.3,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 0,
+     "requests": 0,
+     "graphicsMemoryMB": {
+      "pictures": 148.4,
+      "render targets": 80,
+      "depth and shadow": 25,
+      "geometry": 43.1,
+      "uniforms": 2.8,
+      "other": 0.1,
+      "total": 299.2
+     },
+     "scriptMemoryMB": {
+      "end": 361,
+      "highest": 440.5
+     }
+    }
+   ]
+  },
+  "half_2": {
+   "complete": true,
+   "flags": [],
+   "controls_s": 30.41,
+   "peakMB": 305.6,
+   "laps": [
+    {
+     "lap": "cold",
+     "averageFPS": 10.3,
+     "framesDrawn": 928,
+     "frameIntervalMs": {
+      "samples": 928,
+      "median": 83.3,
+      "p95": 233.3,
+      "p99": 316.7,
+      "worst": 566.5
+     },
+     "onePercentLowFPS": 2.5,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 2,
+     "requests": 16,
+     "graphicsMemoryMB": {
+      "pictures": 147.2,
+      "render targets": 80,
+      "depth and shadow": 25,
+      "geometry": 42.7,
+      "uniforms": 2.6,
+      "other": 0.1,
+      "total": 297.5
+     },
+     "scriptMemoryMB": {
+      "end": 400.1,
+      "highest": 428.4
+     }
+    },
+    {
+     "lap": "warm",
+     "averageFPS": 4.3,
+     "framesDrawn": 383,
+     "frameIntervalMs": {
+      "samples": 383,
+      "median": 216.7,
+      "p95": 433.3,
+      "p99": 616.7,
+      "worst": 966.7
+     },
+     "onePercentLowFPS": 1.3,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 0,
+     "requests": 0,
+     "graphicsMemoryMB": {
+      "pictures": 148.1,
+      "render targets": 80,
+      "depth and shadow": 25,
+      "geometry": 43.1,
+      "uniforms": 2.8,
+      "other": 0.1,
+      "total": 299
+     },
+     "scriptMemoryMB": {
+      "end": 355.4,
+      "highest": 432.5
+     }
+    }
+   ]
+  },
+  "old_a1": {
+   "complete": true,
+   "flags": [],
+   "controls_s": 38.12,
+   "peakMB": 312.8,
+   "laps": [
+    {
+     "lap": "cold",
+     "averageFPS": 9.9,
+     "framesDrawn": 890,
+     "frameIntervalMs": {
+      "samples": 890,
+      "median": 83.3,
+      "p95": 216.6,
+      "p99": 316.6,
+      "worst": 2766.6
+     },
+     "onePercentLowFPS": 1.4,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 11,
+     "requests": 16,
+     "graphicsMemoryMB": {
+      "pictures": 147.8,
+      "render targets": 81.6,
+      "depth and shadow": 25,
+      "geometry": 42.7,
+      "uniforms": 2.4,
+      "other": 0.1,
+      "total": 299.5
+     },
+     "scriptMemoryMB": {
+      "end": 397.6,
+      "highest": 568.1
+     }
+    },
+    {
+     "lap": "warm",
+     "averageFPS": 4.6,
+     "framesDrawn": 416,
+     "frameIntervalMs": {
+      "samples": 416,
+      "median": 200,
+      "p95": 383.4,
+      "p99": 550,
+      "worst": 1016.6
+     },
+     "onePercentLowFPS": 1.4,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 10,
+     "requests": 0,
+     "graphicsMemoryMB": {
+      "pictures": 153.3,
+      "render targets": 81.6,
+      "depth and shadow": 25,
+      "geometry": 43,
+      "uniforms": 2.6,
+      "other": 0.1,
+      "total": 305.5
+     },
+     "scriptMemoryMB": {
+      "end": 369.3,
+      "highest": 441.2
+     }
+    }
+   ]
+  },
+  "new_a1": {
+   "complete": true,
+   "flags": [],
+   "controls_s": 30.38,
+   "peakMB": 306.9,
+   "laps": [
+    {
+     "lap": "cold",
+     "averageFPS": 10.3,
+     "framesDrawn": 924,
+     "frameIntervalMs": {
+      "samples": 924,
+      "median": 83.3,
+      "p95": 216.7,
+      "p99": 333.3,
+      "worst": 566.6
+     },
+     "onePercentLowFPS": 2.4,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 2,
+     "requests": 16,
+     "graphicsMemoryMB": {
+      "pictures": 144.8,
+      "render targets": 81.6,
+      "depth and shadow": 25,
+      "geometry": 42.7,
+      "uniforms": 2.6,
+      "other": 0.1,
+      "total": 296.7
+     },
+     "scriptMemoryMB": {
+      "end": 423.6,
+      "highest": 435.8
+     }
+    },
+    {
+     "lap": "warm",
+     "averageFPS": 4.4,
+     "framesDrawn": 396,
+     "frameIntervalMs": {
+      "samples": 396,
+      "median": 216.7,
+      "p95": 416.6,
+      "p99": 650,
+      "worst": 916.6
+     },
+     "onePercentLowFPS": 1.3,
+     "gpuMsPerFrame": null,
+     "shadersBuiltMidFrame": 0,
+     "requests": 0,
+     "graphicsMemoryMB": {
+      "pictures": 150.2,
+      "render targets": 81.6,
+      "depth and shadow": 25,
+      "geometry": 43.1,
+      "uniforms": 2.8,
+      "other": 0.1,
+      "total": 302.7
+     },
+     "scriptMemoryMB": {
+      "end": 376.3,
+      "highest": 438.4
+     }
+    }
+   ]
+  }
+ },
+ "finishedGraphicsMsPerFrame": {
+  "note": "one system off at a time; east and west views on 14th; median of 6 frames waited to completion, outside gameplay",
+  "baseline": [
+   [
+    8947,
+    7856
+   ],
+   [
+    8680,
+    7600
+   ],
+   [
+    8754,
+    7592
+   ]
+  ],
+  "contact shading off": [
+   5268,
+   4471
+  ],
+  "contact shading half size": [
+   7291,
+   6178
+  ],
+  "baked light off": [
+   7732,
+   6926
+  ],
+  "sun shadows off": [
+   8687,
+   7814
+  ],
+  "tree leaves off": [
+   9011,
+   7883
+  ],
+  "wall reflections off": [
+   8806,
+   7754
+  ]
+ },
+ "frameCap": {
+  "native": 60.0,
+  "60": 60.0,
+  "30": 30.0,
+  "note": "real frame loop in a 60 Hz browser, drawing switched off so the loop could reach full speed"
+ },
+ "notMeasured": [
+  "any iPhone",
+  "WebGPU graphics time during the 90 s benchmark on this machine: readings here were over the old 2 s sanity limit",
+  "driver overhead memory"
+ ]
+}

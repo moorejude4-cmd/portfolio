@@ -19,7 +19,7 @@ class Game:
             if t not in s.errors:
                 s.errors.append(t)
                 if log:print(k,t[:400],flush=True)
-        pg.on('pageerror',lambda x:e('PAGEERR',str(x)));pg.on('console',lambda m:e(m.type,m.text) if m.type=='error' or 'rror' in m.text else None);pg.on('response',lambda r:s.reqs.append((r.status,r.url.split('/',3)[-1])))
+        pg.on('pageerror',lambda x:e('PAGEERR',str(x)));pg.on('console',lambda m:e(m.type,m.text) if m.type=='error' or 'rror' in m.text or 'prepar' in m.text else None);pg.on('response',lambda r:s.reqs.append((r.status,r.url.split('/',3)[-1])))
         pg.add_init_script("""const R=window.requestAnimationFrame.bind(window);let q=[];window.requestAnimationFrame=f=>window.__d?(q.push(f),0):R(f);window.__step=()=>{const a=q;q=[];for(const f of a)f(performance.now());};""")
         if mode=='webgpu':pg.add_init_script("""// this machine has no presentable WebGPU surface: the game draws into an ordinary texture that is read back
           const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){if(k!=='webgpu')return get.call(this,k,...a);if(this.__ctx)return this.__ctx;const cv=this;let c=null,t=null;
