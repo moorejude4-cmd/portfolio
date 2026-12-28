@@ -80,7 +80,7 @@ export async function cells({T,scene,city,renderer,camera,sun,gpu,phone}){
   // A worker does it instead. Without one, large pictures simply stay as they are.
   let clerk=null,ticket=0;const slips=new Map();
   try{if(phone&&typeof OffscreenCanvas==='function'&&OffscreenCanvas.prototype.convertToBlob&&typeof createImageBitmap==='function'){
-    clerk=new Worker(URL.createObjectURL(new Blob([`onmessage=async({data:{id,bmp}})=>{try{const c=new OffscreenCanvas(bmp.width,bmp.height);c.getContext('2d').drawImage(bmp,0,0);bmp.close();postMessage({id,png:await c.convertToBlob({type:'image/png'})});}catch(e){postMessage({id,fault:String(e)});}}`],{type:'text/javascript'})));
+    clerk=new Worker(URL.createObjectURL(new Blob([`onmessage=async({data:{id,bmp}})=>{try{const c=new OffscreenCanvas(bmp.width,bmp.height);c.getContext('2d').drawImage(bmp,0,0);bmp.close();const png=await c.convertToBlob({type:'image/png'});c.width=c.height=0;postMessage({id,png});}catch(e){postMessage({id,fault:String(e)});}}`],{type:'text/javascript'})));
     clerk.onmessage=({data:{id,png,fault}})=>{const s=slips.get(id);slips.delete(id);png?s?.[0](png):s?.[1](Error(fault));};clerk.onerror=e=>{e.preventDefault?.();clerk=null;for(const s of slips.values())s[1](Error('worker stopped'));slips.clear();};
   }}catch{clerk=null;}
   const png=async im=>{const bmp=await createImageBitmap(im);if(!clerk){bmp.close();throw Error('no worker');}return new Promise((yes,no)=>{const id=++ticket;slips.set(id,[yes,no]);clerk.postMessage({id,bmp},[bmp]);});};

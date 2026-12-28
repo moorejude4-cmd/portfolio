@@ -35,8 +35,13 @@ for(const control of document.querySelectorAll('canvas, #stick, #start, #run, #j
   control.addEventListener('contextmenu',event=>event.preventDefault());
 }
 import {options,retryGL,graphicsPanel,adaptiveResolution} from './options.js';
-// Startup milestones, read by diag14.js and the measuring scripts. Costs nothing.
-const kc=window.__kc={t:{},prepared:0},mark=n=>{kc.t[n]=Math.round(performance.now());try{performance.mark('kc:'+n);}catch{}};
+// How far this visit got, kept on the device only. If the phone closes the page without a goodbye, the next diagnostics report says where.
+const trail=(()=>{const key='kc-trail';let now={when:new Date().toISOString(),renderer:options.gpu?'WebGPU':'WebGL 2',step:'loading',seconds:0,onScreen:true,closed:false};
+  const save=()=>{try{localStorage.setItem(key,JSON.stringify(now));}catch{}};let last=null;try{last=JSON.parse(localStorage.getItem(key));}catch{}
+  const beat=()=>{now.seconds=Math.round(performance.now()/1000);const m=window.__kcDiag?.memory?.();if(m)now.graphicsMemoryMB=m;const l=window.__kcDiag?.place?.();if(l)now.benchmark=l;save();};save();setInterval(()=>{if(!document.hidden)beat();},2000);
+  document.addEventListener('visibilitychange',()=>{now.onScreen=!document.hidden;beat();});addEventListener('pagehide',()=>{now.closed=true;beat();});addEventListener('pageshow',e=>{if(e.persisted){now.closed=false;save();}});
+  const f=n=>{now.step=n;beat();};f.last=last&&!last.closed?last:null;return f;})();
+const kc=window.__kc={t:{},prepared:0},mark=n=>{kc.t[n]=Math.round(performance.now());trail(n);try{performance.mark('kc:'+n);}catch{}};
 // Three.js throws a shader away when the last thing using it leaves, then builds it again in the middle of a walk.
 // There are only a few hundred, so they are kept for the visit.
 function keepShaders(renderer){const p=renderer._pipelines;if(p&&typeof p._releasePipeline==='function'&&typeof p._releaseProgram==='function'){p._releasePipeline=p._releaseProgram=()=>{};}}
@@ -118,6 +123,9 @@ async function main(){
     }catch(e){console.warn('Shaders not prepared:',e);}
     for(let k=1;k<=6;k++){stand(yaw+k*1.047,k+1);pipeline.render(0);await tick();}mark('looked round');
   }
+  // The light WebGL version built its shaders the first time each thing came into view: one stop of five seconds on an iPhone.
+  // The standard call builds them side by side before Start instead. Nothing is drawn or changed.
+  if(gl&&!gpu&&economy&&renderer.compileAsync){hint.textContent='Getting the street ready';try{await Promise.race([renderer.compileAsync(scene,camera),new Promise(r=>setTimeout(r,12000))]);}catch(e){console.warn('Shaders not prepared:',e);}mark('light shaders');}
   // North-up map from the same mesh triangles as the playable scene.
   const mini=get('mini'),ctx=mini.getContext('2d'),map=document.createElement('canvas');
   map.width=300;map.height=200;const ink=map.getContext('2d');
@@ -155,7 +163,7 @@ async function main(){
       await canvas.requestPointerLock();play();
     }catch{dragFallback=true;play();}
   }
-  const diag=gl?look14?.diag({renderer,gl,gpu,player,kc,canvas,blocks}):null;await diag?.ready();
+  const diag=gl?look14?.diag({trail,renderer,gl,gpu,player,kc,canvas,blocks}):null;await diag?.ready();
   mark('controls');start.disabled=false;start.textContent=touch?'Start walking':'Click to explore';
   hint.textContent=touch?'Left thumb to move · Drag the view to look':'Mouse to look around';
   start.onclick=enter;
@@ -198,7 +206,7 @@ async function main(){
     let idle=false;
     if(economy){
       if(document.hidden){previous=now;requestAnimationFrame(frame);return;}
-      const moving=stickId!==null||lookId!==null||wantJump||touchRun||keys.size>0||!player.grounded;
+      const moving=diag?.driving()||stickId!==null||lookId!==null||wantJump||touchRun||keys.size>0||!player.grounded;
       const save=active&&!panel.open?(moving?30:15):8;idle=save<30;
       if(!due(now,options.cap?Math.min(options.cap,save):save)){requestAnimationFrame(frame);return;}
     }else if(!due(now,options.cap)){requestAnimationFrame(frame);return;}

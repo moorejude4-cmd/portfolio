@@ -8,7 +8,7 @@ try:
     ex='/usr/bin/google-chrome';b=p.chromium.launch(**({'executable_path':ex} if os.path.exists(ex) else {}),headless=True,args=['--no-sandbox','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--use-angle=swiftshader','--enable-unsafe-webgpu','--use-webgpu-adapter=swiftshader','--disable-gpu-watchdog','--enable-precise-memory-info'])
     pg=b.new_context(viewport={'width':W,'height':H},has_touch=True,is_mobile=True).new_page();pg.set_default_timeout(700000);pg.add_init_script(SHIM);er=[]
     pg.on('console',lambda m:er.append(m.text[:300]) if (m.type=='error' or 'prepar' in m.text) and 'ERR_' not in m.text and '404' not in m.text else None);pg.on('pageerror',lambda e:er.append('PAGE '+str(e)[:300]))
-    pg.goto(f'http://localhost:{port}/index.html?renderer={R}&quality=high&time=day&far=built&sound=off&bench={M}{X}',wait_until='domcontentloaded');pg.wait_for_function('document.querySelector("#start").disabled===false',polling=300);pg.tap('#start')
+    pg.goto(f'http://localhost:{port}/index.html?renderer={R}&quality={os.environ.get('QUAL','high')}&time=day&far=built&sound=off&bench={M}{X}',wait_until='domcontentloaded');pg.wait_for_function('document.querySelector("#start").disabled===false',polling=300);pg.tap('#start')
     try:pg.wait_for_function('window.__kcBench',polling=1000,timeout=330000)
     except Exception as e:er.append('bench did not finish');print('state',pg.evaluate("document.querySelector('#hint').textContent"))
     r=pg.evaluate('window.__kcBench||window.__kcDiag?.report()');r['harness_errors']=er[:6];b.close()

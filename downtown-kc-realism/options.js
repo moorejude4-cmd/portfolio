@@ -9,12 +9,16 @@ if(!asked&&fine&&navigator.gpu)try{
   capable=!!a&&!(a.info?.isFallbackAdapter??a.isFallbackAdapter);
 }catch{}
 // A phone that ran out of memory reloads the page without warning. Next time it starts in the lighter version.
-if(mobile&&capable){if(note.get())capable=false;}
+// Only that once: the start after that tries the full version again.
+let why=null;
+if(mobile&&capable){if(note.get()){capable=false;why='the full version closed early last time';note.set(null);}}
+else if(mobile&&!asked&&fine)why='this browser offered no usable WebGPU';
 const gpu=asked==='webgpu'||capable;
-if(mobile&&gpu&&!asked){note.set('1');setTimeout(()=>note.set(null),60000);addEventListener('pagehide',()=>note.set(null));}
+// Being put in the background and closed there is not a crash, so the note is only up while the page is on screen.
+if(mobile&&gpu&&!asked){const till=Date.now()+60000,up=()=>note.set(!document.hidden&&Date.now()<till?'1':null);up();setTimeout(up,60500);document.addEventListener('visibilitychange',up);addEventListener('pagehide',()=>note.set(null));}
 const requested=['low','medium','high','ultra'].includes(q.get('quality'))?q.get('quality'):mobile&&!gpu?'low':'high';
 const quality=mobile && requested==='ultra'?'high':requested;
-export const options={time:['day','overcast','golden','blue','night'].includes(q.get('time'))?q.get('time'):'day',quality,mobile,gpu,low:quality==='low',
+export const options={time:['day','overcast','golden','blue','night'].includes(q.get('time'))?q.get('time'):'day',quality,mobile,gpu,why,low:quality==='low',
   high:['high','ultra'].includes(quality),ultra:quality==='ultra',adaptive:q.get('adaptive')!=='off',
   // Past 170 m: 'built' draws the modelled skyline, 'live' streams Google's city. Phones start on built to save memory.
   far:['built','live'].includes(q.get('far'))?q.get('far'):mobile?'built':'live',

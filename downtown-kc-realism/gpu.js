@@ -289,6 +289,15 @@ export async function pipeline(renderer,scene,camera,sun){
   pipe.outputColorTransform=false;pipe.outputNode=finish(result);
   let draw={resize(){},render(){pipe.render();}},prime=false;const stock=()=>pipe.render(),city=[{name:'city',pass}];
   if(options.lab.size)draw=await (await import('./lab31.js')).lab({renderer,scene,camera,finish,near:localWeight,stock:draw.render});
+  // The block and the city each have their own set of drawing surfaces. On a phone that is over 50 MB for a view nobody is
+  // looking at. Five seconds after a switch the unused set is let go. three makes it again when that view is next drawn.
+  const drawn={block:new Map(),city:new Map()};let who=null,since=0,freed=0;
+  if(options.mobile&&draw.passes&&renderer._textures?.updateRenderTarget){const t=renderer._textures,up=t.updateRenderTarget;t.updateRenderTarget=function(target,...a){if(who&&target)drawn[who].set(target,1);return up.call(this,target,...a);};}
+  const release=now=>{
+    if(!options.mobile||!draw.passes)return;const busy=who;if(release.busy!==busy){release.busy=busy;since=now;return;}if(renderer.kcPreparing){since=now;return;}if(now-since<5000)return;since=now;
+    const idle=busy==='block'?'city':'block',W=renderer.domElement.width,H=renderer.domElement.height;
+    for(const t of drawn[idle].keys()){if(drawn[busy].has(t)||t.isCubeRenderTarget||t.texture?.mapping===G.CubeUVReflectionMapping||t.width>W+2||t.height>H+2||Math.abs(t.width/t.height-W/H)>.12)continue;if(renderer._textures.get(t).initialized){t.dispose();freed++;}}
+  };
   const tick=options.labstats?(await import('./lab-stats.js')).stats(renderer):null;
   return {resize(){draw.resize();},
     // Which passes draw the block and which the rest of the city, for warm14.js.
@@ -296,6 +305,6 @@ export async function pipeline(renderer,scene,camera,sun){
     // Builds the city pipeline's own screen effects ahead of the first step out of the block. The camera sees nothing for that one draw, and the real frame follows at once.
     // With `full` it draws the city once for real, so the last pieces of that pass exist too.
     prime(full){prime=draw.passes?full&&localWeight.value>0?2:1:0;},
-    render(){if(prime){const m=camera.layers.mask;if(prime===1)camera.layers.mask=0;prime=0;try{stock();}finally{camera.layers.mask=m;}}
-      updateSurfaces(scene,sun,sunDirection,wind.value);rain.value=wet.value;stream.value=live.value;draw.render();tick?.();}};
+    render(){if(prime){const m=camera.layers.mask;if(prime===1)camera.layers.mask=0;prime=0;who='city';try{stock();}finally{camera.layers.mask=m;}}
+      updateSurfaces(scene,sun,sunDirection,wind.value);rain.value=wet.value;stream.value=live.value;who=draw.passes&&localWeight.value>0?'block':'city';try{draw.render();}finally{release(performance.now());who=null;}tick?.();}};
 }

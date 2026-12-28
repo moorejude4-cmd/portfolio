@@ -39,10 +39,12 @@ export function warmer({renderer:r,scene,camera,passes,pictures=null}){
   const levels=new Map(),watched=new Set();
   const watch=pass=>{if(watched.has(pass))return;watched.add(pass);const draw=pass.updateBefore;pass.updateBefore=function(f){levels.set(pass,r._callDepth);return draw.call(this,f);};};
   // The shaders, buffers and pipeline of some stand-ins for one pass.
-  async function compile(pass,list,pause,real=false){
+  // While this counts above zero, gpu.js keeps the drawing surfaces of the view that is not on screen: shaders are being made for them.
+  async function compile(...a){r.kcPreparing=(r.kcPreparing||0)+1;try{return await prepare(...a);}finally{r.kcPreparing--;}}
+  async function prepare(pass,list,pause,real=false){
     watch(pass);
     const target=pass.renderTarget,mrt=pass._mrt??null;target.samples=pass.options?.samples??0;
-    const size=r.getDrawingBufferSize(new T.Vector2());pass.setSize(size.x,size.y);
+    const size=r.getDrawingBufferSize(new T.Vector2());real?pass.setSize(8,8):pass.setSize(size.x,size.y); /* the pass being connected is not on screen, and takes its real size when next drawn */
     const own=pass.contextNode?pass._getContextNode(r):null;let saved=null,item=null,side=null;
     let context=null;
     const enter=()=>{saved=[r._renderTarget,r._activeCubeFace,r._activeMipmapLevel,r._mrt,r.contextNode,r._currentRenderContext,r._callDepth];r.setRenderTarget(target);r.setMRT(mrt);if(own)r.contextNode=own;if(real)r._callDepth=levels.get(pass)+1;else r._callDepth++;if(context)r._currentRenderContext=context;if(item){side=item.material.side;item.material.side=item.side;}};
