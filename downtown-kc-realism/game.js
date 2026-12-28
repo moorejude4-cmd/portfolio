@@ -7,6 +7,7 @@ import {giWebGL} from './gi14.js';
 import {openPack,closePack} from './pack14.js';
 import {pacer} from './pace14.js';
 import {preload} from './preload14.js';
+import {klein14} from './klein14.js';
 import {camera14,weight,wayOut,wayIn} from './photo.js';
 import {localLights} from './pools.js';
 import {glazing} from './rooms.js';
@@ -83,7 +84,7 @@ async function main(){
   const traffic=await trafficView(localCity,world,gl?renderer:null).catch(e=>{console.warn('Traffic unavailable:',e);return null;});localCity.userData.traffic=traffic;
   if(gl){await walls14(localCity);treatments(localCity);await Promise.all([reflections(localCity,wet),theaterShading(localCity)]);glazing(localCity);nightWindows(localCity);}
   const pools=gl?localLights(scene,localCity):null;
-  if(gl){await fx14(scene,localCity);closePack();if(!gpu){wearWebGL(scene);giWebGL(scene);}}
+  if(gl){await fx14(scene,localCity);await klein14(localCity);closePack();if(!gpu){wearWebGL(scene);giWebGL(scene);}}
   if(gpu){renderer.kcPrepare=gpu.materials(renderer);scene.traverse(renderer.kcPrepare);}
   let updateTiles=null;
   if(gl&&options.far==='built')get('stream-status').hidden=true;

@@ -1,6 +1,7 @@
 import {film14} from './photo.js';
 import {gi,RU,RV,SHEET_RANGE} from './gi14.js';
 import {wind} from './street-trees.js';
+import {klein} from './klein14.js';
 import {road as roadSurface,finishSurface,updateSurfaces} from './surfaces.js';
 import {repair} from "./street-repairs.js";
 import {roomMap} from './rooms.js';
@@ -131,11 +132,19 @@ function wearDetail(m,fx){
   m.customProgramCacheKey=()=>key()+'-wear'+[fx.ch,fx.scale,fx.dust,fx.local,fx.wheel].join('_');
   m.setupDiffuseColor=(...a)=>{base2(...a);N.diffuseColor.rgb.assign(mix(N.diffuseColor.rgb,vec3(.33,.30,.26),amt));};
 }
+// Klein's paint for a building front, laid on by position along the street and height. See klein14.js.
+function kleinPaint(m){
+  const {u0,u1,y0,y1,v0,v1,near}=klein.box,h=vec3(positionWorld.x,positionWorld.z,1),u=h.dot(vec3(...RU)),v=h.dot(vec3(...RV)),y=positionWorld.y;
+  const st=vec2(u.sub(u0).div(u1-u0),float(y1).sub(y).div(y1-y0)),d=N.texture(klein.depth,st).level(0).r.mul(v1-v0).add(v0);
+  const inside=u.greaterThan(u0).and(u.lessThan(u1)).and(y.greaterThan(y0)).and(y.lessThan(y1)).and(abs(v.sub(d)).lessThan(near)),w=smoothstep(.35,.7,abs(N.normalWorldGeometry.z));
+  const base=m.setupDiffuseColor.bind(m),key=m.customProgramCacheKey?.bind(m)||(()=>'');m.customProgramCacheKey=()=>key()+'-klein';
+  m.setupDiffuseColor=(...a)=>{base(...a);const t=N.texture(klein.map,st);N.diffuseColor.rgb.assign(inside.select(mix(N.diffuseColor.rgb,t.rgb,w),N.diffuseColor.rgb));};
+}
 // Everything convert() reads from a material when it writes nodes. Two materials with the same recipe get the same nodes,
 // so three.js builds one shader for both instead of the same text twice. Colours, maps and roughness are looked up per
 // object while drawing and stay each material's own.
 export const recipeStats={recipes:0,reused:0,own:0};
-const NODE_INPUTS=['hybridMode','detail','labelAtlas','fx','leaf','probe','b14','weatherSurface','room','port','through','nightRooms'];
+const NODE_INPUTS=['hybridMode','detail','labelAtlas','fx','leaf','probe','b14','weatherSurface','room','port','through','nightRooms','klein'];
 function recipe(source){
   const u=source.userData;if(u.labelAtlas)return null; // sign sheets read their own material directly
   let plain=true;const show=v=>{if(v?.isTexture)return 't:'+v.uuid;if(Array.isArray(v))return v.map(show);if(v&&typeof v==='object'){if(Object.getPrototypeOf(v)!==Object.prototype)plain=false;return Object.fromEntries(Object.keys(v).sort().map(k=>[k,show(v[k])]));}if(typeof v==='function')plain=false;return v;};
@@ -235,6 +244,7 @@ export function materials(renderer){
     // The original street and arena animation code still owns these scalar values.
     if(source.emissive)Object.defineProperty(m,'emissiveIntensity',{get:()=>source.emissiveIntensity,configurable:true});
     finishSurface(m,source);
+    if(source.userData.klein&&klein.map&&m.isMeshStandardNodeMaterial)kleinPaint(m);
     if(!source.map&&!source.alphaMap&&!(source.alphaTest>0)&&!source.transparent&&!labelAtlas&&!source.userData.port)m.kcSolid=true; // its colour never makes a hole in its shadow, see lab31.js
     const text=recipe(source);
     if(text){const first=recipes.get(text);if(first){for(const [k,v] of first)m[k]=v;shared.reused++;}else{recipes.set(text,Object.entries(m).filter(([k,v])=>k.endsWith('Node')&&v?.isNode));shared.recipes++;}}else shared.own++;
