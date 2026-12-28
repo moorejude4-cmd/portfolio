@@ -294,7 +294,8 @@ export async function pipeline(renderer,scene,camera,sun){
     // Which passes draw the block and which the rest of the city, for warm14.js.
     passes:()=>[...(draw.passes?.()||[]),...city],near:()=>draw.passes&&localWeight.value>0?draw.passes().map(p=>p.name):['city'],
     // Builds the city pipeline's own screen effects ahead of the first step out of the block. The camera sees nothing for that one draw, and the real frame follows at once.
-    prime(){prime=!!draw.passes;},
-    render(){if(prime){prime=false;const m=camera.layers.mask;camera.layers.mask=0;try{stock();}finally{camera.layers.mask=m;}}
+    // With `full` it draws the city once for real, so the last pieces of that pass exist too.
+    prime(full){prime=draw.passes?full&&localWeight.value>0?2:1:0;},
+    render(){if(prime){const m=camera.layers.mask;if(prime===1)camera.layers.mask=0;prime=0;try{stock();}finally{camera.layers.mask=m;}}
       updateSurfaces(scene,sun,sunDirection,wind.value);rain.value=wet.value;stream.value=live.value;draw.render();tick?.();}};
 }

@@ -1,0 +1,243 @@
+{
+ "what": "Downtown KC test page",
+ "when": "2026-12-28T04:15:25.897Z",
+ "benchmark": "adaptive",
+ "route": "90 s: one full turn at the start, then 14th, Main to 13th and back, Walnut and back, at 5 m/s",
+ "onePercentLow": "1% low FPS = 1000 / (average of the slowest 1% of frame intervals in ms, at least one frame)",
+ "settings": {
+  "adaptiveResolution": true,
+  "frameCap": "browser native",
+  "contactShading": "half size",
+  "weather": "clear"
+ },
+ "environment": {
+  "limits": {
+   "maxSampledTexturesPerShaderStage": {
+    "adapter": 44,
+    "enabled": 16
+   },
+   "maxSamplersPerShaderStage": {
+    "adapter": 22,
+    "enabled": 16
+   },
+   "maxBindGroups": {
+    "adapter": 11,
+    "enabled": 4
+   },
+   "maxBindingsPerBindGroup": {
+    "adapter": 65535,
+    "enabled": 1000
+   },
+   "maxUniformBuffersPerShaderStage": {
+    "adapter": 44,
+    "enabled": 12
+   },
+   "maxStorageBuffersPerShaderStage": {
+    "adapter": 44,
+    "enabled": 8
+   },
+   "maxUniformBufferBindingSize": {
+    "adapter": 1073741824,
+    "enabled": 65536
+   },
+   "maxStorageBufferBindingSize": {
+    "adapter": 1073741824,
+    "enabled": 134217728
+   },
+   "maxBufferSize": {
+    "adapter": 1073741824,
+    "enabled": 268435456
+   },
+   "maxTextureDimension2D": {
+    "adapter": 16384,
+    "enabled": 8192
+   },
+   "maxColorAttachmentBytesPerSample": {
+    "adapter": 64,
+    "enabled": 32
+   }
+  },
+  "features": [
+   "bgra8unorm-storage",
+   "core-features-and-limits",
+   "depth-clip-control",
+   "depth32float-stencil8",
+   "float32-blendable",
+   "float32-filterable",
+   "indirect-first-instance",
+   "rg11b10ufloat-renderable",
+   "shader-f16",
+   "texture-compression-astc",
+   "texture-compression-astc-sliced-3d",
+   "texture-compression-bc",
+   "texture-compression-bc-sliced-3d",
+   "texture-compression-etc2",
+   "texture-formats-tier1",
+   "timestamp-query"
+  ],
+  "adapter": "apple apple apple apple",
+  "renderer": "WebGPU",
+  "three": "187",
+  "time": "day",
+  "quality": "high",
+  "mobile": true,
+  "screen": [
+   402,
+   874,
+   3
+  ],
+  "browser": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Mobile/15E148 Safari/604.1",
+  "cores": 4,
+  "deviceMemoryGB": null,
+  "gpuTiming": "timestamp-query"
+ },
+ "boundPerShaderStage": {
+  "textures": 16,
+  "samplers": 14,
+  "uniformBuffers": 3,
+  "storageBuffers": 0,
+  "groups": 2,
+  "perGroup": 31
+ },
+ "startup": {
+  "firstFrame_s": 6.21,
+  "controls_s": 8.18,
+  "backgroundPreparationDone_s": 15.48,
+  "steps": {
+   "city built": 3742,
+   "pictures in": 4164,
+   "view shaders": 5896,
+   "first frame": 6207,
+   "surroundings shaders": 7124,
+   "shaders ahead": 7816,
+   "looked round": 8166,
+   "controls": 8182,
+   "map": 8263,
+   "prepared": 15480
+  },
+  "requests": 417,
+  "networkMB": 0,
+  "encodedMB": 0,
+  "decodedMB": 0,
+  "fromCache": 0,
+  "askedTwice": 18,
+  "lastDownloadBeforeControls_s": 8.18,
+  "shaders": {
+   "usable": true,
+   "kinds": 947,
+   "prepared": 2281,
+   "failed": 0,
+   "slices": 292,
+   "longestSliceMs": 375,
+   "totalMs": 6829.999999999995,
+   "skippedFrames": 41,
+   "stages": {
+    "view": {
+     "ms": 1655,
+     "shaders": 408
+    },
+    "surroundings": {
+     "ms": 901,
+     "shaders": 546
+    },
+    "ahead": {
+     "ms": 690,
+     "shaders": 362
+    },
+    "walking": {
+     "ms": 7215,
+     "shaders": 965
+    }
+   },
+   "msPerShader": 2.7,
+   "beforeStart": 362,
+   "background": 965
+  },
+  "graphicsMemoryPeakMB": 343.5,
+  "graphicsMemoryPeakAt_s": 96.9
+ },
+ "laps": [
+  {
+   "seconds": 90,
+   "framesDrawn": 3614,
+   "averageFPS": 40.2,
+   "frameIntervalMs": {
+    "samples": 3614,
+    "median": 25,
+    "p95": 34,
+    "p99": 44,
+    "worst": 2646
+   },
+   "onePercentLowFPS": 6.5,
+   "over50ms": 25,
+   "over100ms": 7,
+   "screenRefreshMs": {
+    "samples": 3614,
+    "median": 25,
+    "p95": 34,
+    "p99": 44,
+    "worst": 2646
+   },
+   "scriptMsPerFrame": {
+    "samples": 3614,
+    "median": 9,
+    "p95": 14,
+    "p99": 19,
+    "worst": 1788
+   },
+   "gpuMsPerFrame": {
+    "samples": 3542,
+    "median": 36.79,
+    "p95": 56.28,
+    "p99": 62.04,
+    "worst": 68.1
+   },
+   "gpuSamplesDropped": 0,
+   "drawCalls": 640,
+   "triangles": 1527205,
+   "longTasks": null,
+   "shadersBuiltMidFrame": 2,
+   "shaderNames": [
+    "ShadowMaterial_2401",
+    "GTAO_2374"
+   ],
+   "requests": 0,
+   "requestsFromCache": 0,
+   "networkMB": 0,
+   "requestedAgain": 0,
+   "resolution": {
+    "lowest": [
+     603,
+     1071
+    ],
+    "highest": [
+     603,
+     1071
+    ]
+   },
+   "graphicsMemoryMB": {
+    "pictures": 132.3,
+    "render targets": 123.2,
+    "depth and shadow": 32.8,
+    "geometry": 43.2,
+    "uniforms": 2.6,
+    "other": 0.1,
+    "total": 334.2
+   },
+   "scriptMemoryMB": null,
+   "picturesHeld": 307,
+   "lap": "cold",
+   "broken": null,
+   "backgroundShadersDone": true
+  }
+ ],
+ "flags": [],
+ "complete": false,
+ "notMeasurable": [
+  "memory the driver adds on its own",
+  "the screen's own buffers",
+  "compiled shader size",
+  "script memory in this browser",
+  "long tasks in this browser"
+ ]
+}

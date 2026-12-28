@@ -7,7 +7,7 @@ import {giWebGL} from './gi14.js';
 import {openPack,closePack} from './pack14.js';
 import {pacer} from './pace14.js';
 import {preload} from './preload14.js';
-import {camera14,weight,wayOut} from './photo.js';
+import {camera14,weight,wayOut,wayIn} from './photo.js';
 import {localLights} from './pools.js';
 import {glazing} from './rooms.js';
 import {look as lighting} from './hours.js';
@@ -245,7 +245,7 @@ async function main(){
   requestAnimationFrame(frame);
   (async()=>{
     await inkMap();mark('map');
-    if(prep)try{await prep.rest(options.mobile?4:6);}catch(e){console.warn('Background preparation stopped:',e);}
+    if(prep)try{await prep.rest(options.mobile?4:6,pipeline.near&&options.lab.size?{near:pipeline.near,reach:()=>weight(camera.position)>0||wayIn(camera.position)<45,linkedAll:()=>pipeline.prime(true)}:{});}catch(e){console.warn('Background preparation stopped:',e);}
     mark('prepared');kc.prepared=kc.t.prepared;
   })();
 }

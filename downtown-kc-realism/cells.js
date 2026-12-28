@@ -76,11 +76,20 @@ export async function cells({T,scene,city,renderer,camera,sun,gpu,phone}){
   function drop(p){if(p.busy||p.have<0)return false;p.t.dispose();p.have=-1;if(!p.full)p.t.source.data=blank;return true;}
   // On a phone the copy in main memory costs as much as the one on the graphics chip. Keep it packed as a PNG instead.
   const owners=new Map();for(const p of pics.values())if(p.orig){let a=owners.get(p.orig);if(!a)owners.set(p.orig,a=[]);a.push(p);}
+  // Safari turns a canvas into a PNG on the thread the game runs on, and a 2048 px one froze an iPhone for over two seconds.
+  // A worker does it instead. Without one, large pictures simply stay as they are.
+  let clerk=null,ticket=0;const slips=new Map();
+  try{if(phone&&typeof OffscreenCanvas==='function'&&OffscreenCanvas.prototype.convertToBlob&&typeof createImageBitmap==='function'){
+    clerk=new Worker(URL.createObjectURL(new Blob([`onmessage=async({data:{id,bmp}})=>{try{const c=new OffscreenCanvas(bmp.width,bmp.height);c.getContext('2d').drawImage(bmp,0,0);bmp.close();postMessage({id,png:await c.convertToBlob({type:'image/png'})});}catch(e){postMessage({id,fault:String(e)});}}`],{type:'text/javascript'})));
+    clerk.onmessage=({data:{id,png,fault}})=>{const s=slips.get(id);slips.delete(id);png?s?.[0](png):s?.[1](Error(fault));};clerk.onerror=e=>{e.preventDefault?.();clerk=null;for(const s of slips.values())s[1](Error('worker stopped'));slips.clear();};
+  }}catch{clerk=null;}
+  const png=async im=>{const bmp=await createImageBitmap(im);if(!clerk){bmp.close();throw Error('no worker');}return new Promise((yes,no)=>{const id=++ticket;slips.set(id,[yes,no]);clerk.postMessage({id,bmp},[bmp]);});};
   let packing=0;
   async function pack(p){const im=p.orig;if(!im||p.blob||p.packing)return;p.packing=true;packing++;
     try{let b=null;
       if(im instanceof HTMLImageElement&&/^http/.test(im.src))b=await fetch(im.currentSrc||im.src,{cache:'force-cache'}).then(r=>r.ok?r.blob():null);
-      else{let c=im;if(!(im instanceof HTMLCanvasElement)){c=document.createElement('canvas');c.width=im.naturalWidth||im.width;c.height=im.naturalHeight||im.height;c.getContext('2d').drawImage(im,0,0);}b=await new Promise(r=>c.toBlob(r,'image/png'));if(c!==im)c.width=c.height=0;}
+      else if(clerk)b=await png(im);
+      else if((im.naturalWidth||im.width)*(im.naturalHeight||im.height)<=65536){let c=im;if(!(im instanceof HTMLCanvasElement)){c=document.createElement('canvas');c.width=im.naturalWidth||im.width;c.height=im.naturalHeight||im.height;c.getContext('2d').drawImage(im,0,0);}b=await new Promise(r=>c.toBlob(r,'image/png'));if(c!==im)c.width=c.height=0;}
       if(b){while(owners.get(im).some(q=>q.busy))await new Promise(r=>setTimeout(r,20));for(const q of owners.get(im)){q.blob=b;q.orig=null;if(q.t.source.data===im&&q.have>=0)q.t.source.data=blank;}} // The browser frees the unpacked copy once nothing else uses it. Clearing it here could blank a picture still in use.
     }catch(e){console.warn('Picture not packed',e);}packing--;}
 

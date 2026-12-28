@@ -4,9 +4,9 @@
  "overall": "PARTIALLY COMPLETE",
  "counts": {
   "VERIFIED COMPLETE": 100,
-  "IMPLEMENTED BUT UNVERIFIED": 5,
+  "IMPLEMENTED BUT UNVERIFIED": 4,
   "BLOCKED": 1,
-  "IN PROGRESS": 4,
+  "IN PROGRESS": 5,
   "total": 110
  },
  "recoverable_copy": "commit dc0c602",
@@ -1510,9 +1510,10 @@
     "lab31.js"
    ],
    "evidence": [
-    "evidence/performance.json"
+    "evidence/performance.json",
+    "evidence/iphone-2026-12-27.json"
    ],
-   "issues": "worst freeze on the first lap 2.7 s before, 0.55 s after, on the test computer"
+   "issues": "iPhone still had one 2.6 s freeze on the first lap; a fix is in, not yet re-measured on the phone"
   },
   {
    "id": "F14",
@@ -1525,9 +1526,10 @@
     "preload14.js"
    ],
    "evidence": [
-    "evidence/performance.json"
+    "evidence/performance.json",
+    "evidence/iphone-2026-12-27.json"
    ],
-   "issues": "5 to 10 s target not reached on the test computer; no iPhone reading"
+   "issues": "controls in 8.2 s on a real iPhone. Safari does not say whether files came from cache, so first or repeat visit is unknown"
   },
   {
    "id": "F15",
@@ -1574,11 +1576,13 @@
    "id": "F18",
    "phase": "F",
    "requirement": "About 59 FPS on iPhone",
-   "status": "IMPLEMENTED BUT UNVERIFIED",
-   "method": "none",
+   "status": "IN PROGRESS",
+   "method": "measured on a real iPhone: 40.2 FPS average, 25 ms median, graphics chip is the limit (36.8 ms median)",
    "assets": [],
-   "evidence": [],
-   "issues": "needs your iPhone; cannot be measured here"
+   "evidence": [
+    "evidence/iphone-2026-12-27.json"
+   ],
+   "issues": "first lap only; about 59 FPS not reached"
   }
  ]
 }

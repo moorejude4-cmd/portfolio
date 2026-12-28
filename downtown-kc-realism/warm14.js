@@ -34,13 +34,18 @@ export function warmer({renderer:r,scene,camera,passes,pictures=null}){
     scene.traverseVisible(add);extra.forEach(add);stats.kinds=reps.size;const all=[...reps.values()];
     return {kinds:all.length,inView:all.filter(e=>e.front).length,allRound:all.filter(e=>e.on).length,block:all.filter(e=>isFinite(e.in)).length,city:all.filter(e=>isFinite(e.out)).length};
   }
+  // three keeps an object's connections apart for each level of nesting a pass is drawn from. Shaders are shared between levels.
+  // Note the level each pass really draws at, the first time it draws.
+  const levels=new Map(),watched=new Set();
+  const watch=pass=>{if(watched.has(pass))return;watched.add(pass);const draw=pass.updateBefore;pass.updateBefore=function(f){levels.set(pass,r._callDepth);return draw.call(this,f);};};
   // The shaders, buffers and pipeline of some stand-ins for one pass.
-  async function compile(pass,list,pause){
+  async function compile(pass,list,pause,real=false){
+    watch(pass);
     const target=pass.renderTarget,mrt=pass._mrt??null;target.samples=pass.options?.samples??0;
     const size=r.getDrawingBufferSize(new T.Vector2());pass.setSize(size.x,size.y);
     const own=pass.contextNode?pass._getContextNode(r):null;let saved=null,item=null,side=null;
     let context=null;
-    const enter=()=>{saved=[r._renderTarget,r._activeCubeFace,r._activeMipmapLevel,r._mrt,r.contextNode,r._currentRenderContext,r._callDepth];r.setRenderTarget(target);r.setMRT(mrt);if(own)r.contextNode=own;r._callDepth++;if(context)r._currentRenderContext=context;if(item){side=item.material.side;item.material.side=item.side;}};
+    const enter=()=>{saved=[r._renderTarget,r._activeCubeFace,r._activeMipmapLevel,r._mrt,r.contextNode,r._currentRenderContext,r._callDepth];r.setRenderTarget(target);r.setMRT(mrt);if(own)r.contextNode=own;if(real)r._callDepth=levels.get(pass)+1;else r._callDepth++;if(context)r._currentRenderContext=context;if(item){side=item.material.side;item.material.side=item.side;}};
     const leave=()=>{if(!saved)return;const [t,f,l,m,c,x,d]=saved;saved=null;if(item)item.material.side=side;r.setRenderTarget(t,f,l);r.setMRT(m);r.contextNode=c;r._currentRenderContext=x;r._callDepth=d;};
     // The first compile of an empty group makes three create a clipping context. Its class is not exported.
     if(!ready.has(pass)){ready.add(pass);enter();let job;try{job=r.compileAsync(new T.Group(),camera,scene);}finally{leave();}await job;}
@@ -55,7 +60,8 @@ export function warmer({renderer:r,scene,camera,passes,pictures=null}){
       r._handleObjectFunction=(object,material,scn,cam,lightsNode,grp,clip,passId)=>items.push({object,material,side:material.side,lightsNode,group:grp,clip,passId});
       try{
         const all=r._renderLists.get(scene,camera,r.lighting);r.drawingPipeline.beginRenderList(all);
-        for(const e of list){const q=e.q??=standIn(e.o);if(q){q.matrixWorld.copy(e.o.matrixWorld);group.children=[q];r.drawingPipeline.project(group,camera,0,all,context.clippingContext);}}
+        if(real)for(const o of list){const cull=o.frustumCulled,kids=o.children;o.frustumCulled=false;o.children=[];group.children=[o];try{r.drawingPipeline.project(group,camera,0,all,context.clippingContext);}finally{o.frustumCulled=cull;o.children=kids;}}
+        else for(const e of list){const q=e.q??=standIn(e.o);if(q){q.matrixWorld.copy(e.o.matrixWorld);group.children=[q];r.drawingPipeline.project(group,camera,0,all,context.clippingContext);}}
         group.children=[];
         scene.traverseVisible(o=>{if(o.isLight&&o.layers.test(camera.layers))all.pushLight(o);});r.drawingPipeline.finishRenderList(all);
         if(pass.opaque!==false&&all.opaque.length)r._renderObjects(all.opaque,camera,scene,all.lightsNode);
@@ -83,7 +89,7 @@ export function warmer({renderer:r,scene,camera,passes,pictures=null}){
     const p=async()=>{spend();let t=await frame();if(careful){for(let n=0;n<4&&last&&usual&&t-last>usual*1.6;n++){last=t;t=await frame();stats.skippedFrames++;}if(last){const d=t-last;usual=usual?Math.min(usual*1.02,d*.5+usual*.5):d;}last=t;}from=performance.now();};
     // During play the slice is a quarter of the frame time measured so far: about 4 ms at 60 frames a second.
     p.wait=async job=>{const used=performance.now()-from;await job;from=performance.now()-used;}; // waiting for the graphics driver is not work on this thread
-    p.due=()=>performance.now()-from>=(careful&&usual?Math.max(budget*.75,usual*.25):budget);p.end=spend;return p;
+    p.due=()=>performance.now()-from>=(careful&&usual?Math.max(budget*.75,usual*.25):budget);p.end=spend;p.begin=()=>{from=performance.now();last=0;};return p;
   }
   // Everything still to do, soonest needed first. `metres` is how far you would have to walk before it matters.
   const todo=()=>{const l=[];for(const {name,pass} of passes())for(const e of reps.values()){const m=name==='city'?e.out:e.in;if(!done.has(name+e.k)&&(isFinite(m)||name==='city'))l.push({name,pass,e,metres:m});}return l.sort((a,b)=>a.metres-b.metres||(b.e.front-a.e.front));};
@@ -107,6 +113,26 @@ export function warmer({renderer:r,scene,camera,passes,pictures=null}){
     const list=todo();let keep=0;for(let i=0;i<list.length;i++){let t=0,fits=true;if(!isFinite(list[i].metres))break;/* seconds needed after dropping the first `i` items */for(let j=i;j<list.length;j++){t+=slow;if(t>list[j].metres/speed){fits=false;break;}}if(fits)break;keep=i+1;}
     stats.beforeStart=keep;if(keep)await timed('ahead',list.slice(0,keep),title,progress);
   }
-  async function rest(budget){if(!usable)return stats;const p=pacer(budget,true);stats.background=todo().length;await timed('walking',todo(),p,null);return stats;}
+  // The block and the city are drawn by different passes. Shaders ready or not, the first frame of the other pass used to
+  // connect every object in view to it at once: about 950 buffers and 820 bind groups. Here the objects themselves are
+  // connected a few at a time while the switch is still ahead. Only bookkeeping is made. Nothing is drawn, moved or hidden.
+  const linked=new Map(),links={objects:0,rounds:0,ms:0};stats.links=links;
+  async function link(p,near,reach){
+    const now=near(),other=passes().filter(q=>!now.includes(q.name));if(!other.length||!reach())return false;let any=false;p.begin();
+    for(const {name,pass} of other){
+      if(!levels.has(pass))continue;
+      let had=linked.get(name);if(!had)linked.set(name,had=new WeakMap());const list=[];
+      scene.traverseVisible(o=>{if((o.isMesh||o.isPoints||o.isLine)&&o.geometry&&o.material&&o.layers.test(camera.layers)&&had.get(o)!==o.material)list.push(o);});
+      for(let i=0;i<list.length&&!stop;i+=16){const t=performance.now(),part=list.slice(i,i+16).filter(o=>o.layers.test(camera.layers));if(near().includes(name))return any;
+        if(part.length)await compile(pass,part,p,true);for(const o of part)had.set(o,o.material);links.objects+=part.length;links.ms+=performance.now()-t;any=true;}
+    }
+    if(any)links.rounds++;return any;
+  }
+  async function rest(budget,{near=null,reach=()=>true,linkedAll=null}={}){
+    if(!usable)return stats;const p=pacer(budget,true),all=todo();stats.background=all.length;
+    if(near){const first=all.filter(x=>x.e.on);if(first.length)await timed('walking first',first,p,null);if(await link(p,near,reach))linkedAll?.();}
+    await timed('walking',todo(),p,null);
+    if(near)(async()=>{while(!stop){await new Promise(f=>setTimeout(f,700));try{if(!document.hidden)await link(p,near,reach);}catch(e){console.warn('Objects not connected ahead:',e);return;}}})();
+    return stats;}
   return {survey,view,around,ahead,rest,stats,usable,stop(){stop=true;}};
 }
