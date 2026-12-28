@@ -9,7 +9,8 @@ def sh(cmd,cwd='/v/game/tools/klein',env=None):
     import subprocess,time
     t=time.time();r=subprocess.run(cmd,shell=True,cwd=cwd,capture_output=True,text=True,env={**os.environ,**(env or {})});return dict(ok=r.returncode==0,sec=round(time.time()-t,1),out=(r.stdout[-6000:]+('\n'+r.stderr[-3000:] if r.returncode else '')))
 @app.function(image=CPU_IMAGE,cpu=CORES,memory=32768,volumes={'/v':vol},timeout=1500,max_containers=5)
-def photo(job):vol.reload();r=sh(f'python stage.py /v/game {job}');vol.commit();return r
+def photo(job): # several jobs in one string run one after the other on the same machine, so their frame times can be compared
+    vol.reload();R=[sh(f'python stage.py /v/game {j}') for j in job.split()];vol.commit();return dict(ok=all(r['ok'] for r in R),sec=sum(r['sec'] for r in R),out='\n'.join(r['out'] for r in R))
 @app.function(image=CPU_IMAGE,cpu=8,memory=24576,volumes={'/v':vol},timeout=1200,max_containers=2)
 def work(cmd):vol.reload();r=sh(cmd);vol.commit();return r
 @app.function(image=GPU_IMAGE,gpu='A10',cpu=4,memory=24576,volumes={'/v':vol},timeout=1500,max_containers=1)
@@ -65,11 +66,13 @@ def building(id,limit=2.5,steps='base,front,sides,klein,bake,cal,solve,check,aga
     if 'solve' in S:done('light, tint and reflections solved',work.remote(f'python solve.py {BP} {W} first && {re_}'),'small')
     if 'check' in S:done('photographs with the result',photo.remote(turn('check',[shot(v,W+'/check','v_') for v in wide+json.load(open(W+'/sides.json'))])),'cpu')
     if 'again' in S:done('corrected once more',work.remote(f'python solve.py {BP} {W} again && {re_} && python pack.py {id}'),'small')
+    if 'final' in S or 'cost' in S: # frame cost with and without the paint on one machine, and a run past the whole front
+        w0=(B.get('walk') or [dict(at=[B['span'][0]+1.5,B['front']-5.8],yaw=1.8)])[0];b0=[dict(do='bench',**{k:p[k] for k in('id','at','yaw')},pitch=p.get('pitch',.03)) for p in B.get('walk',[])]
+        PAIR=job('walk',steps=[dict(do='fov0')]+b0+[dict(do='walk',id='street',at=w0['at'],yaw=B.get('run',1.65),frames=72,every=8,file=W+'/final/walk_')])+' '+job('plain',query='&klein=off',steps=[dict(do='fov0')]+b0+[dict(do='play',id='off_'+p['id'],file=f"{W}/final/off_{p['id']}.png",at=p['at'],yaw=p['yaw'],pitch=p.get('pitch',.03)) for p in B.get('walk',[])])
+    if 'cost' in S:done('walk and frame cost',photo.remote(PAIR),'cpu')
     if 'final' in S:
         A=[turn('final',[shot(v,W+'/final','v_') for v in B['views']+json.load(open(W+'/sides.json'))])]
         A+=[job('t_'+t,time=t,steps=[dict(do='fov0'),*[dict(do='play',id=p['id'],file=f'{W}/final/{t}_{p["id"]}.png',at=p['at'],yaw=p['yaw'],pitch=p.get('pitch',.03)) for p in B['walk']]]) for t in TIMES if B.get('walk')]
         A+=[job('x_'+t,time=t,steps=[shot(v,W+'/final',t+'_') for v in unseen(B)]) for t in('day','night')]
-        w0=(B.get('walk') or [dict(at=[B['span'][0]+1.5,B['front']-5.8],yaw=1.8)])[0];b0=[dict(do='bench',**{k:p[k] for k in('id','at','yaw')},pitch=p.get('pitch',.03)) for p in B.get('walk',[])]
-        A+=[job('walk',steps=[dict(do='fov0')]+b0+[dict(do='walk',id='street',at=w0['at'],yaw=w0['yaw'],frames=90,every=10,file=W+'/final/walk_')]),job('plain',query='&klein=off',steps=[dict(do='fov0')]+b0+[dict(do='play',id='off_'+p['id'],file=f"{W}/final/off_{p['id']}.png",at=p['at'],yaw=p['yaw'],pitch=p.get('pitch',.03)) for p in B.get('walk',[])])]
-        done('final photographs',list(photo.map(A)),'cpu');done('score',work.remote(f'python score.py {BP} {W}'),'small')
+        A+=[PAIR];done('final photographs',list(photo.map(A)),'cpu');done('score',work.remote(f'python score.py {BP} {W}'),'small')
     log(f'FINISHED {id}, about ${cost[0]:.2f}');return cost[0]

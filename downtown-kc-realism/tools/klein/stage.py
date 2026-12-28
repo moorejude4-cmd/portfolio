@@ -60,7 +60,8 @@ try:
             open(s['file'],'wb').write(base64.b64decode(pg.evaluate('async()=>{__step();return __read()}')))
             out['shots'].append({**s,'view':pg.evaluate('[__d.camera.matrixWorldInverse.elements,__d.camera.projectionMatrix.elements]'),'lift':pg.evaluate("import('./gpu.js').then(m=>m.localLift.value)")});print(os.path.basename(s['file']),round(time.time()-T0),'s',flush=True)
         elif k=='walk': # hold the walk key in the running game: its own clock, controls and camera, a picture every few frames
-            q=xz(*s['at']);n=s.get('frames',150);ev=s.get('every',15);pg.evaluate(f'()=>{{__d.free=null;__d.put({q[0]},{q[1]});__d.go({s["yaw"]},{s.get("pitch",.03)});window.__t=performance.now();performance.now=()=>__t;window.dispatchEvent(new KeyboardEvent("keydown",{{code:"KeyW",key:"w",bubbles:true}}));document.dispatchEvent(new KeyboardEvent("keydown",{{code:"KeyW",key:"w",bubbles:true}}));}}');W_=[]
+            pg.evaluate("document.querySelector('#start').click()");pg.wait_for_timeout(600)
+            q=xz(*s['at']);n=s.get('frames',150);ev=s.get('every',15);pg.evaluate(f'()=>{{__d.free=null;__d.put({q[0]},{q[1]});__d.go({s["yaw"]},{s.get("pitch",.03)});window.__t=performance.now();performance.now=()=>__t;for(const k of ["KeyW","ShiftLeft"])document.dispatchEvent(new KeyboardEvent("keydown",{{code:k,bubbles:true}}));}}');W_=[]
             for i in range(n):
                 r=pg.evaluate("async([y])=>{__t+=1000/15;if(y!=null)__d.turn?.(y);const a=Date.now();__step();await __dev.queue.onSubmittedWorkDone();return [Date.now()-a,__d.player.x,__d.player.z]}",[None]);W_.append(r)
                 if i%ev==0:open(f"{s['file']}{i//ev:02d}.png",'wb').write(base64.b64decode(pg.evaluate('async()=>{__step();return __read()}')))

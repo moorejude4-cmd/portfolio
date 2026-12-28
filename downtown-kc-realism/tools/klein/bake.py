@@ -105,6 +105,8 @@ class Wall:
                     m=s.pid==i;o=m&g&(q>.02)&~s.let
                     if o.sum()<800:continue
                     im[m]*=np.clip(R[o].mean(0)/np.maximum(im[o].mean(0),1e-4),.55,1.8)
+                    if s.glass[i] or lum(R[o]).mean()<.1:continue
+                    k=(m&(q>1e-3)).astype(np.float32);bl=cv2.GaussianBlur(im*k[...,None],(0,0),.22*s.D)/np.maximum(cv2.GaussianBlur(k,(0,0),.22*s.D),1e-3)[...,None];ch=bl/np.maximum(lum(bl),1e-4)[...,None];t=R[o].mean(0);t=t/lum(t);v_=k>0;im[v_]*=np.clip(t/np.maximum(ch[v_],1e-3),.6,1.6)**.9 # no coloured patches: bricks differ from each other, the wall as a whole does not
                 a+=im*q[...,None];w+=q;c+=q>1e-4
         return a/np.maximum(w,1e-9)[...,None],w>1e-6,c
 def build(bp,W):Wall.bp=bp;return Wall(bp,W)

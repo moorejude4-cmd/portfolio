@@ -149,7 +149,8 @@ function kleinPaint(m,b){
   const on=own.greaterThan(.5).or(kleinWithin(u,e.u0-.02,e.u1+.02).and(kleinWithin(y,e.y0,e.y1+.05)).and(v.greaterThan(near.sub(.3))).and(v.lessThan(far.add(.3))));
   const paint=N.texture(b.map,st).rgb,base=m.setupDiffuseColor.bind(m),lights=m.setupLightingModel.bind(m),key=m.customProgramCacheKey?.bind(m)||(()=>'');
   m.setupDiffuseColor=(...a)=>{base(...a);N.diffuseColor.rgb.assign(on.select(mix(N.diffuseColor.rgb,paint,edge),N.diffuseColor.rgb));};
-  m.setupLightingModel=q=>{const L=lights(q),go=L.indirect.bind(L);L.indirect=builder=>{go(builder);builder.context.reflectedLight.indirectDiffuse.mulAssign(on.select(g.b.mul(box.gain).add(kleinTest).mul(edge).add(1),float(1)));};return L;};
+  // The baked light carries faint coloured blotches. The added share follows its brightness and only part of its colour.
+  m.setupLightingModel=q=>{const L=lights(q),go=L.indirect.bind(L);L.indirect=builder=>{go(builder);const d=builder.context.reflectedLight.indirectDiffuse,W3=vec3(.2126,.7152,.0722),c=N.diffuseColor.rgb,even=c.mul(d.dot(W3).div(N.max(c.dot(W3),.002)));d.addAssign(mix(d,even,.7).mul(on.select(g.b.mul(box.gain).add(kleinTest).mul(edge),float(0))));};return L;};
   m.customProgramCacheKey=()=>key()+'-klein-'+b.id;
 }
 // What a pane of this building mirrors: Klein's view of the street, met by the real reflected ray. Two heights, street floor and upstairs.
