@@ -44,18 +44,24 @@ def building(id,limit=2.5,steps='base,front,sides,klein,bake,cal,solve,check,aga
         sd=json.load(open(W+'/sides.json'));an=B['anchor'];kp=f'/v/game/tools/klein/buildings/{id}/';ks=lambda n:kp+f'klein_{n}.png' if os.path.exists(kp+f'klein_{n}.png') else f'{W}/klein/{n}.png';gs=lambda n:kp+f'game_{n}.png' if os.path.exists(kp+f'game_{n}.png') else f'{W}/base/{n}.png'
         look=B.get('look','Real old red brick wall with individually varied bricks from orange red to dark burgundy, clearly visible pale mortar joints, slight soot and water stains under the sills, real weathered limestone band with rain streaks, real black painted metal storefront with dust and small scuffs, real window glass with soft reflections of trees and sky over the warm interior.');sign=lambda y:f" and the sign lettering {B['sign']}" if B.get('sign') and y else ''
         same=lambda y:f"Keep the exact camera angle and composition. Keep every window, window bar, sill, door, stone band, storefront frame, brick course{sign(y)} in exactly the same position, size and shape. {look} Soft natural daylight, neutral color, sharp detail everywhere. No people, no cars, no new objects."
-        P=f"Turn this video game render into a real photograph of the same building, a {B['kind']}. "+same(True);Rf=" Image 2 is a real photograph of the same building: match its brick color, mortar, stone, metal and glass exactly.";J=[]
-        for v in sorted([v for v in B['views'] if v.get('first')],key=lambda v:v['id']!=an):
-            n=v['id']
-            if not v.get('keep'):J.append(dict(out=f'{W}/klein/{n}.png',src=[gs(n)]+([ks(an)] if n!=an else []),prompt=P+(Rf if n!=an else ''),seed=B['seed']))
-        WH=dict(day='soft bright daylight',overcast='flat grey overcast daylight',golden='low warm golden hour sunlight',blue='blue hour just after sunset, street lamps and windows lit',night='night, dark sky, street lamps, signs and windows lit')
+        J=[];WH=dict(day='soft bright daylight',overcast='flat grey overcast daylight',golden='low warm golden hour sunlight',blue='blue hour just after sunset, street lamps and windows lit',night='night, dark sky, street lamps, signs and windows lit')
         for t in TIMES:
             for m in M:J.append(dict(out=f'{W}/klein/m_{t}_{m["id"]}.png',src=[f'{W}/{t}/{m["id"]}.png'],prompt=f"Turn this video game render into a real photograph of the same city street seen from a building, {WH[t]}. Keep the exact camera angle and composition: every building, window, tree, canopy, lamp and parked car stays in the same position and size. Real trees with natural leaves, real brick and stone, real sky, true to life color, sharp detail. No people, no moving cars, no text changes, no new objects.",seed=B['seed']))
-        json.dump(J,open(W+'/klein_jobs.json','w'));vol.commit();log(f'{len(J)} pictures for Klein');done('Klein',klein.remote(W+'/klein_jobs.json'),'gpu')
-        done('existing paint laid into the other views',work.remote(f'python carry.py {BP} {W}'),'small');C=json.load(open(W+'/carry.json'));J=[]
-        for v in [v for v in B['views'] if not v.get('first')]+sd:
-            n=v['id'];J.append(dict(out=f'{W}/klein/{n}.png',src=[f'{W}/base/{n}.png',f'{W}/carry/{n}.png'],seed=B['seed'],prompt=f"Image 1 is a video game render of a {B['kind']}. Image 2 is the same view with a real photograph already laid over most of the building. Turn the whole view into that one real photograph, continuing the same brick color, mortar, stone, metal and glass over the parts that are still a render. "+same(C[n]['sign'])+" No additional signs or storefronts."))
-        json.dump(J,open(W+'/klein_jobs2.json','w'));vol.commit();done('Klein, the other views',klein.remote(W+'/klein_jobs2.json'),'gpu')
+        # The middle view first, on its own. Every later view starts from the paint that is already there, and nothing Klein invents gets through.
+        V=[v['id'] for v in B['views'] if not v.get('keep')];first=[v['id'] for v in B['views'] if v.get('first')];left=[]
+        for k,group in enumerate([[n for n in V if n==an],[n for n in V if n in first and n!=an],[n for n in V if n not in first]+[v['id'] for v in sd]]):
+            for go in range(3):
+                vol.reload();group=[n for n in group if not os.path.exists(f'{W}/klein/{n}.png')]
+                if not group and not J:break
+                names=','.join(group);C={}
+                if group and k:done('existing paint laid into '+names,work.remote(f'python carry.py {BP} {W} {names}'),'small');C=json.load(open(W+'/carry.json'))
+                for n in group:
+                    src=[f'{W}/base/{n}.png']+([f'{W}/carry/{n}.png'] if k else []);J.append(dict(out=f'{W}/klein/{n}.png',src=src,seed=B['seed']+go,prompt=f"Turn this video game render into a real photograph of the same building, a {B['kind']}. "+same(True) if not k else f"Image 1 is a video game render of a {B['kind']}. Image 2 is the same view with a real photograph already laid over most of the building. Turn the whole view into that one real photograph, continuing the same brick color, mortar, stone, metal and glass over the parts that are still a render. "+same(C[n]['sign'])+" No additional signs or storefronts."))
+                json.dump(J,open(W+'/klein_jobs.json','w'));vol.commit();done(f'Klein, {len(J)} pictures: {names}',klein.remote(W+'/klein_jobs.json'),'gpu');J=[]
+                if group:done('checked for made up parts',work.remote(f'python guard.py {BP} {W} {names}'),'small')
+            vol.reload();miss=[n for n in group if not os.path.exists(f'{W}/klein/{n}.png')];left+=miss
+            if miss and k==0:raise RuntimeError('no usable middle view')
+        if left:log('LEFT OUT, no usable picture after three tries: '+', '.join(left))
     turn=lambda n,vs,**k:job(n,steps=[keep]+vs,**k)
     if 'bake' in S:done('projection',work.remote(f'mkdir -p {OUT} && rm -f {W}/chroma.npy {W}/contrast.json {W}/gain.npy {W}/tint.json {W}/reflect.json && python mirror.py {BP} {W} {OUT} && python bake.py {BP} {W} {OUT} && python enlist.py {id}'),'small')
     if 'cal' in S:

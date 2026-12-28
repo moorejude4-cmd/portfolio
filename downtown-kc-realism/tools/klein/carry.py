@@ -1,14 +1,14 @@
 """Second round for Klein: lay the paint that already exists into each remaining view, so Klein continues one and the same building.
-python carry.py BUILDING.json WORK   -> WORK/carry/<id>.png and WORK/carry.json"""
+python carry.py BUILDING.json WORK id,id   -> WORK/carry/<id>.png and WORK/carry.json"""
 import sys,os,json,cv2,numpy as np
 import geometry as G
 from bake import build,rd
-def main(bp,W):
-    w=build(bp,W);first=[v['id'] for v in w.B['views'] if v.get('first')];K,g,_=w.collect(w.klein,first);g=(g&w.ok).astype(np.float32);S=w.shots;os.makedirs(W+'/carry',exist_ok=True);o={}
+def main(bp,W,ids):
+    w=build(bp,W);todo=ids.split(',');first=[v['id'] for v in w.vlist() if v['id'] not in todo and os.path.exists(w.klein(v['id']))];K,g,_=w.collect(w.klein,first);g=(g&w.ok).astype(np.float32);S=w.shots;os.makedirs(W+'/carry',exist_ok=True);o={}
     g=cv2.erode(g,np.ones((9,9)));a=np.array(w.fr[0]);b=np.array(w.fr[1])
     for v in w.vlist():
         n=v['id']
-        if v.get('first'):continue
+        if n not in todo:continue
         V=np.array(S[n]['view'][0]).reshape(4,4).T;P=np.array(S[n]['view'][1]).reshape(4,4).T;zb,t=G.raster(G.project(w.Q,S[n]['view']),1344,896);X,Y=np.meshgrid(np.arange(1344)+.5,np.arange(896)+.5);z=np.where(t>=0,zb,1.)
         c=np.stack([(X/1344*2-1)/P[0,0]*z,(1-Y/896*2)/P[1,1]*z,-z],-1);p=(c-V[:3,3])@V[:3,:3];u=p[...,0]*a[0]+p[...,2]*a[1]+a[2];d=p[...,0]*b[0]+p[...,2]*b[1]+b[2];y=p[...,1];im=cv2.resize(rd(w.game(n)),(1344,896)).astype(np.float32);mask=np.zeros((896,1344),np.float32);own=np.where(t>=0,w.I[t],-1)
         for k,q in [('main',w.main)]+[('front',q) for q in w.front]+[('side',q) for q in w.side]:
@@ -18,4 +18,4 @@ def main(bp,W):
             m=np.where(ins&near&(L(w.pid.astype(np.float32),0)==own),L(g,1),0);m=cv2.GaussianBlur(np.where(m>.98,1.,0).astype(np.float32),(0,0),1.2);col=np.clip(L(K,1),0,1)**(1/2.2)*255;im=im*(1-m[...,None])+col*m[...,None];mask=np.maximum(mask,m)
         cv2.imwrite(f'{W}/carry/{n}.png',cv2.cvtColor(im.clip(0,255).astype(np.uint8),cv2.COLOR_RGB2BGR));let=np.isin(own,np.where(w.sign)[0]).mean();o[n]=dict(covered=round(float(mask.mean()),3),sign=bool(let>.0006))
     json.dump(o,open(W+'/carry.json','w'));print(o)
-main(*sys.argv[1:3])
+main(*sys.argv[1:4])
