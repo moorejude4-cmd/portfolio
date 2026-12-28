@@ -1,0 +1,166 @@
+"""Klein's pictures onto the real surfaces. python bake.py BUILDING.json WORK OUT
+Every texel is a real point. For each camera: is it visible (depth), how square on, how sharp. Then blend. Nothing is painted that no camera saw,
+except small gaps filled with paint from the same material on the same building, and that share is reported."""
+import sys,os,json,re,cv2,numpy as np
+from plan import load as plan,side_views
+import geometry as G
+lin=lambda x:(np.clip(x,0,255)/255.)**2.2
+LUM=np.array([.2126,.7152,.0722]);lum=lambda c:c@LUM
+def rd(f):return cv2.cvtColor(cv2.imread(f),cv2.COLOR_BGR2RGB).astype(np.float32)
+class Wall:
+    def __init__(s,bp,W):
+        s.B=B=plan(bp);s.W0=W;s.fr=B['frame'];s.P,s.Q,s.K,s.C,s.I=G.load(W+'/geo',s.fr);s.N,s.A=G.normals(s.K);P,K,I=s.P,s.K,s.I
+        u0,u1=B['span'];y0,y1=B['height'];f=B['front'];lo,hi=f+B['slab'][0],f+B['slab'][1];skip=re.compile(B['skip'],re.I);c=K.mean(1)
+        hidden=set(json.load(open(W+'/base.json')).get('hidden',[]));names=np.array([bool(skip.search(p['name'])) or p['name'] in hidden for p in P])
+        zone=(c[:,0]>u0-.06)&(c[:,0]<u1+.06)&(c[:,1]>y0)&(c[:,1]<y1+.3)&(c[:,2]>f-3.6)&(c[:,2]<hi)&~names[I]
+        inslab=zone&(c[:,2]>lo);area=np.bincount(I[inslab&(c[:,1]>.7)],s.A[inslab&(c[:,1]>.7)],minlength=len(P));s.sign=np.array([bool(re.search('raised_type|letter',p['name'],re.I)) for p in P])
+        glass=np.array([p['metal']>.8 or p['clear'] for p in P]);s.glass=glass&(area>.3)
+        s.D=D=B.get('density',121.);uw=int(round((u1-u0)*D/4))*4;mh=int(round((y1-y0)*D/4))*4
+        # things standing well in front of the wall
+        pro=(c[:,0]>u0-.06)&(c[:,0]<u1+.06)&(c[:,2]>f-3.6)&(c[:,2]<lo)&(c[:,1]>1.0)&~names[I];S=np.stack([(K[...,0]-u0)*20,(y1-K[...,1])*20,K[...,2]],-1).copy();S[~pro]=np.nan;gw,gh=int((u1-u0)*20),int((y1-y0)*20);zb,t=G.raster(S,gw,gh)
+        n,_,st,_=cv2.connectedComponentsWithStats((t>=0).astype(np.uint8));s.front=[]
+        for i in range(1,n):
+            x,y,w,h,a=st[i]
+            if a/400<.4:continue
+            m=zb[y:y+h,x:x+w];m=m[m<1e8];s.front.append(dict(u0=round(u0+x/20,2),u1=round(u0+(x+w)/20,2),y0=round(y1-(y+h)/20,2),y1=round(y1-y/20,2),v0=round(float(m.min()),2),v1=round(float(np.percentile(m,98)),2)))
+        parts=set(np.where(area>.05)[0])|{int(q) for q in np.unique(I[t[t>=0]])};s.parts=sorted(int(i) for i in parts if not glass[i] and not s.sign[i])
+        # big faces turned away from the street
+        inp=np.isin(I,s.parts);sd=zone&inp&(np.abs(s.N[:,0])>.9);s.side=[]
+        for sg in(-1,1):
+            q=np.where(sd&(np.sign(s.N[:,0])==sg))[0]
+            if not len(q):continue
+            q=q[np.argsort(c[q,0])];cut=np.split(q,np.where(np.diff(c[q,0])>.05)[0]+1)
+            for g in cut:
+                e=K[g].reshape(-1,3);v0,v1=e[:,2].min(),e[:,2].max();a,b=e[:,1].min(),e[:,1].max()
+                ar=float(s.A[g].sum())
+                if ar>.6 and v1-v0>.4 and b-a>1.2 and ar>.55*(v1-v0)*(b-a):s.side.append(dict(area=round(ar,2),at=round(float(np.average(c[g,0],weights=s.A[g])),3),sign=sg,v0=round(float(max(v0,f-3.6)),2),v1=round(float(min(v1,hi)),2),y0=round(float(max(a,y0)),2),y1=round(float(min(b,y1)),2)))
+        s.side=sorted([q for q in s.side if s.seen(q,~names[I])],key=lambda q:-q['area'])[:6]
+        # sheet layout: the front on top, patches in rows below
+        s.W=uw;s.main=dict(u0=u0,u1=u1,y0=y0,y1=y1,v0=round(lo-.2,2),v1=round(hi+.2,2),rect=[0,0,uw,mh]);x,y,row=0,mh+4,0
+        for q in sorted(s.front+s.side,key=lambda q:-(q['y1']-q['y0'])):
+            w=int(np.ceil(((q['u1']-q['u0']) if 'u0' in q else (q['v1']-q['v0']))*D));h=int(np.ceil((q['y1']-q['y0'])*D));w=min(w,uw)
+            if 'at' in q and h>w:w,h=h,w;q['turn']=1 # tall narrow faces lie on their side, to save memory
+            if x+w>uw:x=0;y+=row+4;row=0
+            q['rect']=[x,y,w,h];x+=w+4;row=max(row,h)
+        s.H=int(np.ceil((y+row)/4)*4) if s.front or s.side else mh
+        H,Wd=s.H,s.W;s.t=np.full((H,Wd),-1);s.pt=np.zeros((H,Wd,3),np.float32);s.layer=np.zeros((H,Wd),np.uint8)
+        def lay(q,S,z,mask,kind):
+            x,y,w,h=q['rect'];S=S.copy();S[~mask]=np.nan;zb,t=G.raster(np.concatenate([S,z[...,None]],-1),w,h);X,Y=np.meshgrid((np.arange(w)+.5)/w,(np.arange(h)+.5)/h);yy=q['y1']-Y*(q['y1']-q['y0']);d=np.where(t>=0,zb,0)
+            if q.get('turn'):X,Y=Y,X;yy=q['y1']-Y*(q['y1']-q['y0'])
+            s.pt[y:y+h,x:x+w]=np.stack([q['u0']+X*(q['u1']-q['u0']),yy,d],-1) if kind!='side' else np.stack([np.full_like(X,q['at']),yy,q['v0']+X*(q['v1']-q['v0'])],-1);s.t[y:y+h,x:x+w]=t;s.layer[y:y+h,x:x+w]=dict(main=1,front=2,side=3)[kind]
+        fs=lambda q:np.stack([(K[...,0]-q['u0'])/(q['u1']-q['u0'])*q['rect'][2],(q['y1']-K[...,1])/(q['y1']-q['y0'])*q['rect'][3]],-1)
+        solid=~s.sign[I]&~names[I];lay(s.main,fs(s.main),K[...,2],solid&(K[...,2].min(1)>lo-.05)&(K[...,2].max(1)<hi+.6)&(np.abs(s.N[:,2])>.05),'main')
+        for q in s.front:lay(q,fs(q),K[...,2],solid&inp&(K[...,2].max(1)<lo+.4)&(np.abs(s.N[:,2])>.05),'front')
+        for q in s.side:lay(q,np.stack([a*b for a,b in zip([(K[...,2]-q['v0'])/(q['v1']-q['v0']),(q['y1']-K[...,1])/(q['y1']-q['y0'])][::-1 if q.get('turn') else 1],q['rect'][2:])],-1),np.zeros(K.shape[:2],np.float32),sd&(np.sign(s.N[:,0])==q['sign'])&(np.abs(c[:,0]-q['at'])<.07),'side')
+        s.ok=s.t>=0;s.pid=np.where(s.ok,I[s.t],-1);s.nor=np.where(s.ok[...,None],s.N[s.t],0).astype(np.float32);s.paintable=s.ok&np.isin(s.pid,s.parts)
+        S=np.concatenate([fs(s.main),K[...,2:]],-1);S[~(s.sign[I]&(c[:,0]>u0)&(c[:,0]<u1)&(c[:,1]<y1)&(np.abs(c[:,2]-f)<3.6))]=np.nan;_,tl=G.raster(S,uw,mh);s.let=np.zeros((H,Wd),bool);s.let[:mh]=cv2.dilate((tl>=0).astype(np.uint8),np.ones((27,27)))>0
+        s.w3=G.world(s.pt[...,0],s.pt[...,1],s.pt[...,2],s.fr)
+        J=json.load(open(W+'/base.json'));s.shots={q['id']:q for q in J['shots']};s.colors=J.get('colors',{})
+        for v in B['views']:
+            if v.get('keep'):s.shots[v['id']]=v
+    def blocked(s,sh,x,y): # parts of a picture that show something else in front (settings: "cover", in pixels)
+        m=np.zeros(x.shape,bool)
+        for a,b,c,d in sh.get('cover',[]):m|=(x>a)&(x<c)&(y>b)&(y<d)
+        return m
+    def seen(s,q,m): # can a passer-by look straight at this face, or is it behind glass or another part
+        e=np.array(side_views(s.B,[q])[0]['eye'])[[0,2,1]];Y,V=np.meshgrid(np.linspace(q['y0'],q['y1'],10)[1:-1],np.linspace(q['v0'],q['v1'],7)[1:-1]);A,B,C=(s.K[m][:,i] for i in range(3));E,F=B-A,C-A;n=0
+        for y,v in zip(Y.ravel(),V.ravel()):
+            d=np.array([q['at'],y,v])-e;h=np.cross(d,F);a=(E*h).sum(1);f=1/np.where(np.abs(a)<1e-9,1e-9,a);o=e-A;u=f*(o*h).sum(1);g=np.cross(o,E);w=f*(d*g).sum(1);t=f*(F*g).sum(1);n+=not((u>=0)&(w>=0)&(u+w<=1)&(t>.02)&(t<.985)).any()
+        return n>Y.size*.5
+    def views(s,kind,ids=None):
+        """kind(id) gives the picture of a camera. Yields it laid on the building, with its weight per texel."""
+        for v in s.vlist():
+            n=v['id']
+            if ids and n not in ids:continue
+            f=kind(n)
+            if not f or not os.path.exists(f) or n not in s.shots:continue
+            sh=s.shots[n];im=rd(f);Hh,Ww=896,1344;im=cv2.resize(im,(Ww,Hh),interpolation=cv2.INTER_CUBIC) if im.shape[:2]!=(Hh,Ww) else im
+            zf=f'/tmp/z_{s.B["id"]}_{n}_{int(os.path.getmtime(s.W0+"/geo.bin"))}.npz'
+            if not os.path.exists(zf):z,t=G.raster(G.project(s.Q,sh['view']),Ww,Hh);np.savez(zf,z=z,t=t)
+            D=np.load(zf);zb,ib=D['z'],np.where(D['t']>=0,s.I[D['t']],-1)
+            if '/klein/' in f or 'klein_' in f: # small smooth offsets between the game's picture and Klein's
+                g=lambda q:cv2.GaussianBlur(cv2.cvtColor(q.clip(0,255).astype(np.uint8),cv2.COLOR_RGB2GRAY),(0,0),1.2);cl=cv2.createCLAHE(3,(12,12));O=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM);O.setVariationalRefinementAlpha(60.);a=rd(s.game(n));a=cv2.resize(a,(Ww,Hh))
+                fl=cv2.GaussianBlur(np.clip(O.calc(cl.apply(g(a)),cl.apply(g(im)),None),-4,4),(0,0),14);X,Y=np.meshgrid(np.arange(Ww,dtype=np.float32),np.arange(Hh,dtype=np.float32));im=cv2.remap(im,X+fl[...,0],Y+fl[...,1],cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+            q=G.project(s.w3,sh['view'],Ww,Hh);x,y,z=q[...,0],q[...,1],q[...,2]
+            with np.errstate(invalid='ignore'):ins=(x>4)&(x<Ww-4)&(y>4)&(y<Hh-4)&s.ok
+            mx=np.where(ins,x-.5,0).astype(np.float32);my=np.where(ins,y-.5,0).astype(np.float32);vis=ins&(np.abs(cv2.remap(zb,mx,my,0)-np.where(ins,z,0))<.10)
+            vis&=np.where(ins,z,0)-cv2.remap(cv2.erode(zb,np.ones((9,9))),mx,my,0)<.6;far_=cv2.dilate(np.minimum(zb,200).astype(np.float32),np.ones((7,7)));vis&=cv2.remap(far_,mx,my,0)-np.where(ins,z,0)<1.6;sg=cv2.dilate(np.isin(ib,np.where(s.sign)[0]).astype(np.float32),np.ones((13,13)));vis&=cv2.remap(sg,mx,my,0)<.5;same=(cv2.erode((ib+1).astype(np.float32),np.ones((3,3)))==cv2.dilate((ib+1).astype(np.float32),np.ones((3,3)))).astype(np.float32);inner=cv2.remap(same,mx,my,0)
+            eye=np.array([sh['eye'][0],sh['eye'][2],sh['eye'][1]],np.float32);d=s.pt-eye;dist=np.linalg.norm(d,axis=-1);cosv=np.abs((d*s.nor).sum(-1))/np.maximum(dist,.1);focal=896/2/np.tan(np.radians(sh['fov']/2));dens=cosv/np.maximum(dist,.1)*focal/s.D
+            w=np.where(vis,np.clip(dens,0,1.15)**4*np.clip((cosv-.12)/.3,0,1)*(.03+.97*inner),0).astype(np.float32);ex=np.minimum(np.minimum(x,Ww-x),np.minimum(y,Hh-y));w=np.where(s.blocked(sh,x,y),0,w);w*=np.where(ins,np.clip(ex/70,0,1),0) # fade out toward the picture's edge, so no border shows
+            w=cv2.GaussianBlur(w,(0,0),5.)*vis;yield n,cv2.remap(lin(im).astype(np.float32),mx,my,1),w
+    def vlist(s):return s.B['views']+side_views(s.B,s.side)
+    def game(s,n):
+        k=f"{os.path.dirname(s.bp)}/{s.B['id']}/game_{n}.png";return k if os.path.exists(k) else f'{s.W0}/base/{n}.png'
+    def klein(s,n):
+        k=f"{os.path.dirname(s.bp)}/{s.B['id']}/klein_{n}.png";return k if os.path.exists(k) else f'{s.W0}/klein/{n}.png'
+    def collect(s,kind,ids=None):
+        a=np.zeros((s.H,s.W,3),np.float32);w=np.zeros((s.H,s.W),np.float32);c=np.zeros((s.H,s.W),np.uint8);first={v['id'] for v in s.B['views'] if v.get('first')};late=[]
+        for n,im,q in s.views(kind,ids):
+            if kind==s.klein and n not in first:late.append((n,im,q));continue
+            a+=im*q[...,None];w+=q;c+=q>1e-4
+        if late: # later Klein pictures are brought to the colour of the first ones, material by material, where both show the same spot
+            R=a/np.maximum(w,1e-9)[...,None];g=w>.02
+            for n,im,q in late:
+                for i in s.parts+[int(j) for j in np.where(s.glass)[0]]:
+                    m=s.pid==i;o=m&g&(q>.02)&~s.let
+                    if o.sum()<800:continue
+                    im[m]*=np.clip(R[o].mean(0)/np.maximum(im[o].mean(0),1e-4),.55,1.8)
+                a+=im*q[...,None];w+=q;c+=q>1e-4
+        return a/np.maximum(w,1e-9)[...,None],w>1e-6,c
+def build(bp,W):Wall.bp=bp;return Wall(bp,W)
+def finish(w,out,KL,good,tint,report):
+    """Klein's colours to surface colours: one brightness per material, so light and shade stay the game's job."""
+    P=w.P;pa=w.paintable;img=KL.copy()
+    for i in np.unique(w.pid[pa]):
+        m=(w.pid==i)&good&~w.let
+        if m.sum()<150:continue
+        p=P[i];a=np.array(p['color'])*np.average(w.C[w.I==i],axis=0,weights=w.A[w.I==i]+1e-9)*np.array(w.colors.get(p['name']+'|'+p['mat'],[1,1,1]));l=float(lum(KL[m]).mean());aim=float(np.clip(max(lum(a)*1.06,min(l*.62,.08)),.02,.46));tn=np.array(tint.get(f"{p['key']}#{i}",[1,1,1]));tn=tn*min(1,.09/max(aim*float(lum(tn)),1e-4)) if l<.09 else tn;k=aim/l*tn;img[w.pid==i]*=k;report.setdefault('materials',{})[p['key']]=dict(klein=round(l,3),surface=round(aim,3))
+    for i in np.unique(w.pid[pa]):
+        c=w.contrast.get(f"{P[i]['key']}#{i}",1.);m=(w.pid==i)&good
+        if c<=1.01 or m.sum()<400:continue
+        k=m.astype(np.float32);l=lum(img);b=cv2.GaussianBlur(l*k,(0,0),.1*w.D)/np.maximum(cv2.GaussianBlur(k,(0,0),.1*w.D),1e-3);img[m]*=np.clip((l[m]/np.maximum(b[m],1e-4)),.15,4)[...,None]**(c-1)
+    if w.chroma is not None:img*=w.chroma
+    top=img.max(-1);img*=np.minimum(1,.80/np.maximum(top,1e-6))[...,None]
+    need=pa&~good;fill=0
+    for r in w.side: # side faces: even light, and gaps closed only from the same face, moved along its height
+        x,y,a,b=r['rect'];I=np.s_[y:y+b,x:x+a];ax=1 if r.get('turn') else 0;n=need[I];im=img[I];ok=good[I]&pa[I];pid=w.pid[I]
+        for i in np.unique(pid[ok]):
+            m=ok&(pid==i);k=m.astype(np.float32);bl=cv2.GaussianBlur(lum(im)*k,(0,0),.35*w.D)/np.maximum(cv2.GaussianBlur(k,(0,0),.35*w.D),1e-3);im[m]*=np.clip(lum(im[m]).mean()/np.maximum(bl[m],1e-4),.4,2.5)[...,None]
+        ok=ok.copy();st=int(round(4*.0678*w.D))
+        for k in range(1,42):
+            for g in(-1,1):
+                if not n.any():break
+                src=np.roll(ok,g*k*st,ax);l=[slice(None)]*2;l[ax]=slice(0,k*st) if g>0 else slice(-k*st,None);src[tuple(l)]=False;h=n&src&(np.roll(pid,g*k*st,ax)==pid);im[h]=np.roll(im,g*k*st,ax)[h];n&=~h;fill+=int(h.sum())
+        need[I]=n;img[I]=im
+    main_=w.layer!=3;keep_=need&~main_;need&=main_;step=int(round(4*.0678*w.D))
+    for i in np.unique(w.pid[need]):
+        mm=w.pid==i
+        for dy,dx in [(k*step*q,x) for q in(-1,1) for k in range(1,9) for x in(0,int(.31*w.D),-int(.5*w.D))]+[(0,int(q*w.D*k)) for k in(.4,.9,1.6,3) for q in(-1,1)]:
+            n0=need&mm&main_
+            if not n0.any():break
+            h=n0&np.roll(np.roll(good&mm&main_,dy,0),dx,1);img[h]=np.roll(np.roll(img,dy,0),dx,1)[h];need&=~h;fill+=int(h.sum())
+    need|=keep_;left=need
+    for i in np.unique(w.pid[left]): # tiny pieces: the material's own mean
+        m=(w.pid==i)&good
+        if m.sum()>50:img[left&(w.pid==i)]=img[m].mean(0);need&=~(w.pid==i)
+    report.update(seen=round(float((good&pa).sum()/pa.sum()),4),filled=round(fill/pa.sum(),4),left=round(float(need.sum()/pa.sum()),4))
+    q=(np.clip(img,0,1)**(1/2.2)*255).astype(np.uint8);hole=((~pa)|need)&(cv2.dilate(pa.astype(np.uint8),np.ones((9,9)))>0)|w.let
+    for r in [w.main]+w.front+w.side:x,y,a,b=r['rect'];q[y:y+b,x:x+a]=cv2.inpaint(q[y:y+b,x:x+a],hole[y:y+b,x:x+a].astype(np.uint8),4,cv2.INPAINT_TELEA)
+    cv2.imwrite(out+'/paint.webp',cv2.cvtColor(q,cv2.COLOR_RGB2BGR),[cv2.IMWRITE_WEBP_QUALITY,91]);return q
+def guide(w,out,gain,top=8.):
+    H,W=w.H//8,w.W//8;e=w.main;x,y,a,b=e['rect'];n=np.where(w.ok,w.pt[...,2],np.nan);v=((n-e['v0'])/(e['v1']-e['v0']))
+    lo=np.where(np.isnan(v),2,v).astype(np.float32);hi=np.where(np.isnan(v),-1,v).astype(np.float32);k=np.ones((19,19));lo=cv2.erode(lo,k)[4::8,4::8][:H,:W];hi=cv2.dilate(hi,k)[4::8,4::8][:H,:W];bad=lo>1.5;lo[bad]=1;hi[bad]=0
+    m=w.paintable.astype(np.float32);g=cv2.resize(gain.astype(np.float32)*m,(W,H),interpolation=cv2.INTER_AREA)/np.maximum(cv2.resize(m,(W,H),interpolation=cv2.INTER_AREA),1e-3)
+    gm=cv2.resize(m,(W,H),interpolation=cv2.INTER_AREA)>.02;d=g*gm;c=gm.astype(np.float32)
+    for _ in range(6):d2=cv2.blur(d,(3,3));c2=cv2.blur(c,(3,3));d=np.where(gm,d,np.where(c2>0,d2/np.maximum(c2,1e-6),0));c=np.where(gm,1,(c2>0)*1.)
+    G8=lambda q:np.clip(q*255,0,255).round().astype(np.uint8);A=np.zeros((2*H,W,3),np.uint8);A[:H]=np.stack([G8(lo),G8(hi),G8(d/top)],-1)
+    # panes: every separate piece of glass leans its own way
+    gl=(w.ok&w.glass[w.pid]&(w.layer==1))[4::8,4::8][:H,:W].astype(np.uint8);nc,lab=cv2.connectedComponents(gl,connectivity=4);rng=np.random.default_rng(7);code=rng.integers(20,236,nc);code[0]=128;t=code[lab].astype(np.uint8);t=np.where(gl>0,t,cv2.dilate(np.where(gl>0,t,0).astype(np.uint8),np.ones((3,3))));A[H:,:,0]=t
+    cv2.imwrite(out+'/guide.png',cv2.cvtColor(A,cv2.COLOR_RGB2BGR));return nc-1
+def write(w,out,refl,extra={}):
+    r=w.B['street'];key=lambda i:w.P[i]['key'];json.dump(dict(name=w.B['name'],model='FLUX.2-klein-4B',frame=w.fr,size=[w.W,w.H],gain=8.,main=w.main,front=w.front,side=w.side,parts=sorted({key(i) for i in w.parts}),glass=sorted({key(i) for i in np.where(w.glass)[0]}),
+        reflect=dict(u=0,far=[r.get('near',r['far']),r['far']],top=r['top'],floor=r['floor'],split=r['split'],**refl),**extra),open(out+'/building.json','w'),indent=1)
+if __name__=='__main__':
+    bp,W,out=sys.argv[1:4];os.makedirs(out,exist_ok=True);w=build(bp,W);rep={};print('sheet',w.W,w.H,'front patches',len(w.front),'side faces',[(q['at'],q['sign'],q['v0'],q['v1'],q['y0'],q['y1']) for q in w.side]);print('parts',[w.P[i]['key'] for i in w.parts]);print('glass',[w.P[i]['key'] for i in np.where(w.glass)[0]])
+    w.chroma=np.load(W+'/chroma.npy') if os.path.exists(W+'/chroma.npy') else None;w.contrast=json.load(open(W+'/contrast.json')) if os.path.exists(W+'/contrast.json') else {};KL,good,seen=w.collect(w.klein);rep['by2']=round(float((seen[w.paintable]>1).mean()),3);tint=json.load(open(W+'/tint.json')) if os.path.exists(W+'/tint.json') else {};finish(w,out,KL,good,tint,rep)
+    gain=np.load(W+'/gain.npy') if os.path.exists(W+'/gain.npy') else np.zeros((w.H,w.W),np.float32);rep['panes']=guide(w,out,gain);refl=json.load(open(W+'/reflect.json'));write(w,out,refl);json.dump(rep,open(W+'/bake_report.json','w'),indent=1);print(json.dumps(rep)[:1500])

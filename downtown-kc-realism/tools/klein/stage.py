@@ -1,0 +1,73 @@
+"""Drives the real game in a browser: poses cameras, hides whatever stands in front of the building, takes pictures, exports geometry.
+python stage.py GAME_DIR JOB.json   (job: query, size, frame, zone, steps)"""
+import sys,os,json,time,base64,subprocess
+from playwright.sync_api import sync_playwright
+import numpy as np
+D,J=sys.argv[1],json.load(open(sys.argv[2]));T0=time.time();W,H=J.get('size',[1344,896]);port=8300+os.getpid()%600
+HOOK='  let previous=performance.now(),acc=0;const fixed=1/90;';CAM='avatar.update(player'
+src=open(D+'/game.js').read();assert HOOK in src and CAM in src
+src=src.replace(HOOK,HOOK+"\n  window.__snap=true;window.__d={T,player,renderer,scene,localCity,camera,go(y,p){yaw=y;pitch=p;first=true;},put(x,z){player.x=x;player.z=z;},free:null};",1)
+src=src.replace(CAM,"if(window.__d.free){camera.position.set(...__d.free[0]);camera.lookAt(...__d.free[1]);const f=__d.free[2]||67;if(camera.fov!==f){camera.fov=f;camera.updateProjectionMatrix();}}"+CAM,1)
+SHIM="""const R=window.requestAnimationFrame.bind(window);let q=[];window.requestAnimationFrame=f=>window.__d&&!window.__free?(q.push(f),0):R(f);window.__step=()=>{const a=q;q=[];for(const f of a)f(performance.now());};
+const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){if(k!=='webgpu')return get.call(this,k,...a);if(this.__ctx)return this.__ctx;const cv=this;let c=null,t=null;
+return this.__ctx={canvas:cv,configure(x){c=x;t=null;const d=window.__dev=x.device;if(!d.__w){d.__w=1;const o=d.createBindGroupLayout.bind(d);d.createBindGroupLayout=q=>{window.__maxTex=Math.max(window.__maxTex||0,q.entries.filter(e=>e.texture&&(e.visibility&2)).length);return o(q);};}},unconfigure(){c=null},getConfiguration(){return c},getCurrentTexture(){if(!t||t.width!==cv.width||t.height!==cv.height){t=c.device.createTexture({size:[cv.width,cv.height],format:c.format,usage:c.usage|1|16});t.f=c.format;cv.__tex=t;}return t;}};};
+window.__read=async()=>{const t=document.querySelector('#view').__tex,d=window.__dev,w=t.width,h=t.height,r=Math.ceil(w*4/256)*256,b=d.createBuffer({size:r*h,usage:9}),e=d.createCommandEncoder();e.copyTextureToBuffer({texture:t},{buffer:b,bytesPerRow:r},[w,h]);d.queue.submit([e.finish()]);await b.mapAsync(1);const s=new Uint8Array(b.getMappedRange()),o=new Uint8ClampedArray(w*h*4),g=t.f.startsWith('bgra');for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*r+x*4,j=(y*w+x)*4;o[j]=s[i+(g?2:0)];o[j+1]=s[i+1];o[j+2]=s[i+(g?0:2)];o[j+3]=255;}b.unmap();b.destroy();const k=new OffscreenCanvas(w,h);k.getContext('2d').putImageData(new ImageData(o,w,h),0,0);const u=new Uint8Array(await (await k.convertToBlob()).arrayBuffer());let t2='';for(let i=0;i<u.length;i+=9000)t2+=String.fromCharCode(...u.subarray(i,i+9000));return btoa(t2);};"""
+LIB=r"""(()=>{const [RU,RV]=FRAME,T=__d.T,M=new T.Matrix4(),I=new T.Matrix4(),v=new T.Vector3(),C=new T.Color();
+const uv=(x,z)=>[x*RU[0]+z*RU[1]+RU[2],x*RV[0]+z*RV[1]+RV[2]],MOVES=/avaturn|guest|moving|Moving|Traffic|Streetcar on|Tram|litter|fallen|Rain/i;
+const eachTri=(o,f)=>{const g=o.geometry,p=g?.attributes?.position;if(!p)return;const ix=g.index,c=ix?ix.count:p.count,n=o.isInstancedMesh?o.count:1;for(let i=0;i<n;i++){M.copy(o.matrixWorld);if(o.isInstancedMesh){o.getMatrixAt(i,I);M.multiply(I);}if(f(M,i,c,ix,p,g)===false)return;}};
+const shown=o=>{for(let q=o;q;q=q.parent)if(!q.visible)return false;return o.layers.mask!==0;};
+const key=(o,m)=>o.name+'|'+m.name+'|'+(m.metalness>.8?'mirror':m.transparent?'clear':'solid');
+const orig=o=>[].concat(o.material)[0];
+window.__k={still(){const t=1e6;performance.now=()=>t;__d.scene.traverse(o=>{if(MOVES.test(o.name)||o.isSkinnedMesh)o.layers.mask=0;});},
+ // hide everything standing between the cameras and the front that is not in keep
+ clear(z,keep){const R=new RegExp(keep,'i'),L=[];__d.scene.updateMatrixWorld(true);__d.scene.traverse(o=>{if(!o.isMesh||!o.layers.mask||R.test(o.name)||/sky/i.test(o.name))return;let hit=false,part=false;const deny=z.hide&&new RegExp(z.hide,'i').test(o.name);eachTri(o,(m,i,c,ix,p)=>{const step=Math.max(3,Math.floor(c/3/400)*3);for(let k=0;k+2<c;k+=step){v.fromBufferAttribute(p,ix?ix.getX(k):k).applyMatrix4(m);const [u,w]=uv(v.x,v.z);if(!deny&&u>z.su0&&u<z.su1&&w>z.s0&&w<z.s1&&v.y>.9&&v.y<z.y1){part=true;return false;}if(u>z.u0&&u<z.u1&&w>z.v0&&w<z.v1&&v.y>.75&&v.y<z.y1)hit=true;}});if(hit&&!part||deny){o.layers.mask=0;L.push(o.name);}});return [...new Set(L)];},
+ export(z){const parts=[],B=[];let at=0;__d.scene.updateMatrixWorld(true);__d.scene.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||!shown(o)||/sky/i.test(o.name))return;const m=orig(o),pos=[],col=[];const K=m.vertexColors?o.geometry.attributes.color:null;
+   eachTri(o,(X,i,c,ix,p)=>{C.set(1,1,1);if(o.instanceColor)o.getColorAt(i,C);for(let k=0;k+2<c;k+=3){const t=[];let ok=false;for(let j=0;j<3;j++){const e=ix?ix.getX(k+j):k+j;v.fromBufferAttribute(p,e).applyMatrix4(X);const [u,w]=uv(v.x,v.z);t.push(v.x,v.y,v.z);if(u>z.u0&&u<z.u1&&w>z.v0&&w<z.v1)ok=true;if(K&&j===0)C.setRGB(K.getX(e),K.getY(e),K.getZ(e));}
+     if(!ok){const a=uv(t[0],t[2]),b=uv(t[3],t[5]),d=uv(t[6],t[8]);if(Math.max(a[0],b[0],d[0])<z.u0||Math.min(a[0],b[0],d[0])>z.u1||Math.max(a[1],b[1],d[1])<z.v0||Math.min(a[1],b[1],d[1])>z.v1)continue;}
+     pos.push(...t);col.push(C.r,C.g,C.b);}});
+   if(!pos.length)return;const f=new Float32Array(pos),q=new Float32Array(col);B.push(new Uint8Array(f.buffer),new Uint8Array(q.buffer));at+=f.byteLength+q.byteLength;const c=m.color||{r:1,g:1,b:1};
+   parts.push({key:key(o,m),name:o.name,mat:m.name,tris:pos.length/9,color:[c.r,c.g,c.b],metal:m.metalness||0,clear:!!m.transparent,kind:m.type});});
+   const all=new Uint8Array(at);let k=0;for(const b of B){all.set(b,k);k+=b.length;}window.__bin=all;return {parts,size:at};}};})()"""
+out={'shots':[]};clear=None
+srv=subprocess.Popen([sys.executable,'-m','http.server',str(port),'--directory',D],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(.7)
+try:
+  with sync_playwright() as p:
+    ex='/usr/bin/google-chrome';b=p.chromium.launch(**({'executable_path':ex} if os.path.exists(ex) else {}),headless=True,args=['--no-sandbox','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--use-angle=swiftshader','--enable-unsafe-webgpu','--use-webgpu-adapter=swiftshader','--disable-gpu-watchdog'])
+    pg=b.new_context(viewport={'width':W,'height':H},**({'device_scale_factor':1.5,'has_touch':True,'is_mobile':True} if J.get('phone') else {})).new_page();pg.set_default_timeout(600000);er=[]
+    pg.on('pageerror',lambda e:er.append(str(e)[:300]));pg.on('console',lambda m:er.append(m.text[:300]) if m.type=='error' or 'Klein' in m.text or 'WebGPU unavail' in m.text else None)
+    pg.route('**/game.js',lambda r:r.fulfill(body=src,content_type='text/javascript'));pg.add_init_script(SHIM)
+    pg.goto(f'http://localhost:{port}/index.html?renderer=webgpu&quality=high&far=built&sound=off&adaptive=off&pack=off&cells=off&time={J.get("time","day")}{J.get("query","")}',wait_until='domcontentloaded')
+    pg.wait_for_function('window.__d&&document.querySelector("#start").disabled===false',polling=300);assert pg.evaluate('!!__d.renderer.backend?.isWebGPUBackend'),'not WebGPU'
+    print('loaded',round(time.time()-T0),'s',flush=True);F=J.get('frame') or pg.evaluate("import('./gi14.js').then(m=>[m.RU,m.RV])");pg.evaluate(LIB.replace('FRAME',json.dumps(F)));out['frame']=F
+    A=np.array([F[0][:2],F[1][:2]]);inv=np.linalg.inv(A);xz=lambda u,v:[float(q) for q in inv@np.array([u-F[0][2],v-F[1][2]])]
+    pg.evaluate('__k.still()')
+    for s in J['steps']:
+        k=s['do']
+        if k=='clear':clear=[s['zone'],s['keep']];out['hidden']=sorted(set(out.get('hidden',[]))|set(pg.evaluate('([z,k])=>__k.clear(z,k)',clear)))
+        elif k=='export':
+            r=pg.evaluate('z=>__k.export(z)',s['zone']);f=open(s['file']+'.bin','wb')
+            for a in range(0,r['size'],6<<20):f.write(base64.b64decode(pg.evaluate("([a,s])=>{const b=__bin.subarray(a,a+s);let t='';for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return btoa(t)}",[a,6<<20])))
+            f.close();json.dump(r['parts'],open(s['file']+'.json','w'));print('geometry',len(r['parts']),'parts',sum(q['tris'] for q in r['parts']),'triangles',flush=True)
+        elif k=='colors': # mean linear colour of every picture used by a material
+            out['colors']=pg.evaluate("""async()=>{const o={},c=new OffscreenCanvas(32,32),g=c.getContext('2d',{willReadFrequently:true});const seen=new Map();__d.scene.traverse(q=>{if(!q.isMesh)return;for(const m of [].concat(q.material)){const i=m.map?.image;if(!i||seen.has(m.map.uuid)||!(i.width>0)||m.map.isCompressedTexture)continue;try{g.drawImage(i,0,0,32,32);const d=g.getImageData(0,0,32,32).data;let s=[0,0,0];for(let k=0;k<d.length;k+=4)for(let j=0;j<3;j++)s[j]+=(d[k+j]/255)**2.2/1024;seen.set(m.map.uuid,s);}catch{}}});__d.scene.traverse(q=>{if(q.isMesh)for(const m of [].concat(q.material))if(m.map&&seen.has(m.map.uuid))o[q.name+'|'+m.name]=seen.get(m.map.uuid);});return o}""")
+        elif k=='set':pg.evaluate("([a,b])=>import('./gpu.js').then(m=>{if(m.kleinTest)m.kleinTest.value=a;if(m.kleinShine)m.kleinShine.value=b;})",[s.get('gain',0),s.get('shine',1)])
+        elif k in('shot','play'):
+            if k=='shot':
+                e,l=s['eye'],s['look'];a,c=xz(*e[:2]),xz(*l[:2]);pg.evaluate('f=>{__d.free=f}',[[a[0],e[2],a[1]],[c[0],l[2],c[1]],s.get('fov',50)]);q=xz(e[0],min(e[1],8));pg.evaluate(f'__d.put({q[0]},{q[1]})')
+            else:q=xz(*s['at']);pg.evaluate(f'()=>{{__d.free=null;if(__d.camera.fov!==__fov0){{__d.camera.fov=__fov0;__d.camera.updateProjectionMatrix();}}__d.put({q[0]},{q[1]});__d.go({s["yaw"]},{s.get("pitch",.03)});}}')
+            for _ in range(s.get('settle',2)):pg.evaluate('async()=>{__step();await __dev.queue.onSubmittedWorkDone()}')
+            if clear and k=='shot':out['hidden']=sorted(set(out['hidden'])|set(pg.evaluate('([z,k])=>__k.clear(z,k)',clear))) # near versions of trees and cars appear once the camera has moved
+            open(s['file'],'wb').write(base64.b64decode(pg.evaluate('async()=>{__step();return __read()}')))
+            out['shots'].append({**s,'view':pg.evaluate('[__d.camera.matrixWorldInverse.elements,__d.camera.projectionMatrix.elements]'),'lift':pg.evaluate("import('./gpu.js').then(m=>m.localLift.value)")});print(os.path.basename(s['file']),round(time.time()-T0),'s',flush=True)
+        elif k=='walk': # hold the walk key in the running game: its own clock, controls and camera, a picture every few frames
+            q=xz(*s['at']);n=s.get('frames',150);ev=s.get('every',15);pg.evaluate(f'()=>{{__d.free=null;__d.put({q[0]},{q[1]});__d.go({s["yaw"]},{s.get("pitch",.03)});window.__t=performance.now();performance.now=()=>__t;window.dispatchEvent(new KeyboardEvent("keydown",{{code:"KeyW",key:"w",bubbles:true}}));document.dispatchEvent(new KeyboardEvent("keydown",{{code:"KeyW",key:"w",bubbles:true}}));}}');W_=[]
+            for i in range(n):
+                r=pg.evaluate("async([y])=>{__t+=1000/15;if(y!=null)__d.turn?.(y);const a=Date.now();__step();await __dev.queue.onSubmittedWorkDone();return [Date.now()-a,__d.player.x,__d.player.z]}",[None]);W_.append(r)
+                if i%ev==0:open(f"{s['file']}{i//ev:02d}.png",'wb').write(base64.b64decode(pg.evaluate('async()=>{__step();return __read()}')))
+            pg.evaluate('()=>{for(const t of [window,document])t.dispatchEvent(new KeyboardEvent("keyup",{code:"KeyW",key:"w",bubbles:true}))}');P_=[(np.array(F)[:,:2]@np.array(w[1:])+np.array(F)[:,2]).round(2).tolist() for w in W_];out.setdefault('walks',[]).append(dict(id=s['id'],start=P_[0],end=P_[-1],ms=[w[0] for w in W_]));print('walk',s['id'],P_[0],'to',P_[-1],round(time.time()-T0),'s',flush=True)
+        elif k=='bench': # the same standing frame many times over: what a frame costs here
+            q=xz(*s['at']);pg.evaluate(f'()=>{{__d.free=null;__d.put({q[0]},{q[1]});__d.go({s["yaw"]},{s.get("pitch",.03)});}}');m=pg.evaluate("async n=>{const o=[];for(let i=0;i<n;i++){const a=Date.now();__step();await __dev.queue.onSubmittedWorkDone();o.push(Date.now()-a);}return o}",s.get('frames',14))[4:];out.setdefault('bench',[]).append(dict(id=s['id'],median=float(np.median(m)),ms=m));out['memory']=pg.evaluate("Object.fromEntries(Object.entries(__d.renderer.info.memory).filter(([k,v])=>typeof v==='number'))");print('bench',s['id'],np.median(m),'ms',flush=True)
+        elif k=='fov0':pg.evaluate('window.__fov0=__d.camera.fov')
+    out['maxTextures']=pg.evaluate('window.__maxTex');out['klein']=pg.evaluate("import('./klein14.js').then(m=>m.klein.list?m.klein.list.map(b=>[b.id,!!b.view]).concat([[m.klein.materials]]):null)");out['errors']=[e for e in er if '404' not in e and 'accounts.google' not in e and 'ERR_' not in e][:8];b.close()
+finally:srv.kill()
+out['seconds']=round(time.time()-T0);json.dump(out,open(J['out'],'w'));print('done',out['seconds'],'s textures',out['maxTextures'],'klein',out['klein'],'errors',out['errors'][:4],flush=True)
