@@ -16,4 +16,8 @@ if 'proj' in what:
         g.shot(f'pj/b/{tag}_{n}.png',3.14,.02,free=[[a[0],3.6,a[1]],[b[0],4.2,b[1]],50],pos=wz(u,0),n=2)
         cam['view']=g.pg.evaluate('[__d.camera.matrixWorldInverse.elements,__d.camera.projectionMatrix.elements]');print(n,flush=True)
     json.dump(dict(cams=cams,RU=RU,RV=RV,site=g.pg.evaluate('__d.localCity.matrixWorld.elements')),open('pj/b/cams.json','w'))
+if 'cal' in what:
+    for f in(0,.15,.6):
+        g.pg.evaluate("f=>import('./gpu.js').then(m=>{m.kleinTest.value=f})",f)
+        for c in cams:a,b=wz(c['u'],c['v']),wz(c['tu'],14.8);g.shot(f"pj/b/cal{f}_{c['n']}.png",3.14,.02,free=[[a[0],3.6,a[1]],[b[0],4.2,b[1]],50],pos=wz(c['u'],0),n=1)
 print('maxTex',g.pg.evaluate('window.__maxTex'),'klein',g.pg.evaluate("import('./klein14.js').then(m=>[!!m.klein.map,m.klein.surfaces])"));print('errors',[e[:140] for e in g.errors if '404' not in e and 'accounts' not in e][:3]);g.close()

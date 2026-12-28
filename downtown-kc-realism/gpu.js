@@ -133,12 +133,16 @@ function wearDetail(m,fx){
   m.setupDiffuseColor=(...a)=>{base2(...a);N.diffuseColor.rgb.assign(mix(N.diffuseColor.rgb,vec3(.33,.30,.26),amt));};
 }
 // Klein's paint for a building front, laid on by position along the street and height. See klein14.js.
-function kleinPaint(m){
-  const {u0,u1,y0,y1,v0,v1,near}=klein.box,h=vec3(positionWorld.x,positionWorld.z,1),u=h.dot(vec3(...RU)),v=h.dot(vec3(...RV)),y=positionWorld.y;
-  const st=vec2(u.sub(u0).div(u1-u0),float(y1).sub(y).div(y1-y0)),d=N.texture(klein.depth,st).level(0).r.mul(v1-v0).add(v0);
-  const inside=u.greaterThan(u0).and(u.lessThan(u1)).and(y.greaterThan(y0)).and(y.lessThan(y1)).and(abs(v.sub(d)).lessThan(near)),w=smoothstep(.35,.7,abs(N.normalWorldGeometry.z));
-  const base=m.setupDiffuseColor.bind(m),key=m.customProgramCacheKey?.bind(m)||(()=>'');m.customProgramCacheKey=()=>key()+'-klein';
-  m.setupDiffuseColor=(...a)=>{base(...a);const t=N.texture(klein.map,st);N.diffuseColor.rgb.assign(inside.select(mix(N.diffuseColor.rgb,t.rgb,w),N.diffuseColor.rgb));};
+export const kleinTest=uniform(0); // measuring only: adds the same amount of light everywhere, see tools/overhaul/bristol/fill.py
+function kleinPaint(m,glass){
+  const {u0,u1,v0,v1,near,rows,bands,light}=klein.box,h=vec3(positionWorld.x,positionWorld.z,1),u=h.dot(vec3(...RU)),v=h.dot(vec3(...RV)),y=positionWorld.y,[wall,low,high]=bands;
+  const row=b=>float(b.y1).sub(y).div(b.y1-b.y0).clamp(0,1).mul(b.rows-1).add(b.row+.5).div(rows),band=v.lessThan(13.4),q=band.select(y.lessThan(7).select(row(low),row(high)),row(wall)); // the stone bands stand in front of the wall
+  const st=vec2(u.sub(u0).div(u1-u0),q),d=N.texture(klein.depth,st).level(0).r,at=d.mul(255).sub(1).div(254).mul(v1-v0).add(v0);
+  const inside=u.greaterThan(u0).and(u.lessThan(u1)).and(y.greaterThan(-.1)).and(y.lessThan(10.1)).and(d.greaterThan(0)).and(abs(v.sub(at)).lessThan(near)).and(glass?y.greaterThan(5.6):y.greaterThan(-1)),w=inside.select(smoothstep(.35,.7,abs(N.normalWorldGeometry.z)),float(0));
+  const paint=N.texture(klein.map,st).rgb,add=N.texture(klein.light,st).level(0).r.mul(light).add(kleinTest);
+  if(!glass){const base=m.setupDiffuseColor.bind(m);m.setupDiffuseColor=(...a)=>{base(...a);N.diffuseColor.rgb.assign(mix(N.diffuseColor.rgb,paint,w));};}
+  m.emissiveNode=(m.emissiveNode?m.emissiveNode.rgb||m.emissiveNode:vec3(0)).add(paint.mul(add).mul(w));
+  const key=m.customProgramCacheKey?.bind(m)||(()=>'');m.customProgramCacheKey=()=>key()+'-klein'+(glass?'G':'');
 }
 // Everything convert() reads from a material when it writes nodes. Two materials with the same recipe get the same nodes,
 // so three.js builds one shader for both instead of the same text twice. Colours, maps and roughness are looked up per
@@ -244,7 +248,7 @@ export function materials(renderer){
     // The original street and arena animation code still owns these scalar values.
     if(source.emissive)Object.defineProperty(m,'emissiveIntensity',{get:()=>source.emissiveIntensity,configurable:true});
     finishSurface(m,source);
-    if(source.userData.klein&&klein.map&&m.isMeshStandardNodeMaterial)kleinPaint(m);
+    if(source.userData.klein&&klein.map&&m.isMeshStandardNodeMaterial)kleinPaint(m,source.userData.klein===2);
     if(!source.map&&!source.alphaMap&&!(source.alphaTest>0)&&!source.transparent&&!labelAtlas&&!source.userData.port)m.kcSolid=true; // its colour never makes a hole in its shadow, see lab31.js
     const text=recipe(source);
     if(text){const first=recipes.get(text);if(first){for(const [k,v] of first)m[k]=v;shared.reused++;}else{recipes.set(text,Object.entries(m).filter(([k,v])=>k.endsWith('Node')&&v?.isNode));shared.recipes++;}}else shared.own++;
