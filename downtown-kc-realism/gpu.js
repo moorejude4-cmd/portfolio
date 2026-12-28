@@ -24,11 +24,12 @@ export const localLift=uniform(film14[0]); // metered exposure, see photo.js
 export const localWeight=uniform(0); // how far into the 14th Street block the camera is, see photo.js
 let skyNode;
 const center=uniform(playerXZ.value),stream=uniform(0);
-export async function openGPU(canvas){
+export async function openGPU(canvas,watch){
   if(!navigator.gpu||!await navigator.gpu.requestAdapter())throw Error('No WebGPU adapter');
-  const r=new G.WebGPURenderer({canvas,antialias:false,powerPreference:'high-performance'});
+  const r=new G.WebGPURenderer({canvas,antialias:false,powerPreference:'high-performance',trackTimestamp:!!watch});
   await r.init();
   if(!r.backend.isWebGPUBackend)throw Error('No native backend');
+  watch?.watchDevice(r);
   r.onDeviceLost=retryGL;
   r.backend.device.addEventListener('uncapturederror',e=>{console.error(e.error.message);retryGL(e.error);},{once:true});
   return r;
@@ -128,8 +129,19 @@ function wearDetail(m,fx){
   m.customProgramCacheKey=()=>key()+'-wear'+[fx.ch,fx.scale,fx.dust,fx.local,fx.wheel].join('_');
   m.setupDiffuseColor=(...a)=>{base2(...a);N.diffuseColor.rgb.assign(mix(N.diffuseColor.rgb,vec3(.33,.30,.26),amt));};
 }
+// Everything convert() reads from a material when it writes nodes. Two materials with the same recipe get the same nodes,
+// so three.js builds one shader for both instead of the same text twice. Colours, maps and roughness are looked up per
+// object while drawing and stay each material's own.
+export const recipeStats={recipes:0,reused:0,own:0};
+const NODE_INPUTS=['hybridMode','detail','labelAtlas','fx','leaf','probe','b14','weatherSurface','room','port','through','nightRooms'];
+function recipe(source){
+  const u=source.userData;if(u.labelAtlas)return null; // sign sheets read their own material directly
+  let plain=true;const show=v=>{if(v?.isTexture)return 't:'+v.uuid;if(Array.isArray(v))return v.map(show);if(v&&typeof v==='object'){if(Object.getPrototypeOf(v)!==Object.prototype)plain=false;return Object.fromEntries(Object.keys(v).sort().map(k=>[k,show(v[k])]));}if(typeof v==='function')plain=false;return v;};
+  const text=JSON.stringify([source.type,!!source.transparent,!!source.aoMap,!!source.emissive,u.detail?u.finish:u.finish==='asphalt',u.port==='leaf'&&source.normalMap?[source.normalMap.uuid,source.normalScale.x,source.normalScale.y]:0,NODE_INPUTS.map(k=>show(u[k])??null)]);
+  return plain?text:null;
+}
 export function materials(renderer){
-  const cache=new WeakMap();
+  const cache=new WeakMap(),recipes=new Map(),shared=recipeStats,masks={};
   function convert(source){
     if(source.isNodeMaterial)return source;
     if(cache.has(source))return cache.get(source);
@@ -138,8 +150,8 @@ export function materials(renderer){
     delete m.customProgramCacheKey;delete m.onBeforeCompile;
     const {hybridMode:mode,finish,detail,labelAtlas}=source.userData;
     if(mode){
-      const d=positionWorld.xz.sub(center).lengthSq();
-      m.maskNode=stream.lessThan(.5).or(mode==='tiles'?d.greaterThanEqual(22500):mode==='surface'?d.lessThan(22500):d.lessThanEqual(28900));
+      const d=positionWorld.xz.sub(center).lengthSq(),key=['tiles','surface'].includes(mode)?mode:'fixture'; // one mask per kind, so shaders can be shared
+      m.maskNode=masks[key]??=stream.lessThan(.5).or(key==='tiles'?d.greaterThanEqual(22500):key==='surface'?d.lessThan(22500):d.lessThanEqual(28900));
     }
     if(detail)m.colorNode=trim(finish,detail);
     if(source.userData.fx&&!labelAtlas)wearDetail(m,source.userData.fx);
@@ -221,6 +233,9 @@ export function materials(renderer){
     // The original street and arena animation code still owns these scalar values.
     if(source.emissive)Object.defineProperty(m,'emissiveIntensity',{get:()=>source.emissiveIntensity,configurable:true});
     finishSurface(m,source);
+    if(!source.map&&!source.alphaMap&&!(source.alphaTest>0)&&!source.transparent&&!labelAtlas&&!source.userData.port)m.kcSolid=true; // its colour never makes a hole in its shadow, see lab31.js
+    const text=recipe(source);
+    if(text){const first=recipes.get(text);if(first){for(const [k,v] of first)m[k]=v;shared.reused++;}else{recipes.set(text,Object.entries(m).filter(([k,v])=>k.endsWith('Node')&&v?.isNode));shared.recipes++;}}else shared.own++;
     cache.set(source,m);return m;
   }
   return obj=>{if(obj.material)obj.material=Array.isArray(obj.material)?obj.material.map(convert):convert(obj.material);};
@@ -270,8 +285,14 @@ export async function pipeline(renderer,scene,camera,sun){
     return N.renderOutput(vec4(mix(base,punch,localWeight),1),G.NoToneMapping,G.SRGBColorSpace);
   };
   pipe.outputColorTransform=false;pipe.outputNode=finish(result);
-  let draw={resize(){},render(){pipe.render();}};
+  let draw={resize(){},render(){pipe.render();}},prime=false;const stock=()=>pipe.render(),city=[{name:'city',pass}];
   if(options.lab.size)draw=await (await import('./lab31.js')).lab({renderer,scene,camera,finish,near:localWeight,stock:draw.render});
   const tick=options.labstats?(await import('./lab-stats.js')).stats(renderer):null;
-  return {resize(){draw.resize();},render(){updateSurfaces(scene,sun,sunDirection,wind.value);rain.value=wet.value;stream.value=live.value;draw.render();tick?.();}};
+  return {resize(){draw.resize();},
+    // Which passes draw the block and which the rest of the city, for warm14.js.
+    passes:()=>[...(draw.passes?.()||[]),...city],near:()=>draw.passes&&localWeight.value>0?draw.passes().map(p=>p.name):['city'],
+    // Builds the city pipeline's own screen effects ahead of the first step out of the block. The camera sees nothing for that one draw, and the real frame follows at once.
+    prime(){prime=!!draw.passes;},
+    render(){if(prime){prime=false;const m=camera.layers.mask;camera.layers.mask=0;try{stock();}finally{camera.layers.mask=m;}}
+      updateSurfaces(scene,sun,sunDirection,wind.value);rain.value=wet.value;stream.value=live.value;draw.render();tick?.();}};
 }

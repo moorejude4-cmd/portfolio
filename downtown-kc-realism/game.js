@@ -5,7 +5,9 @@ import {walls14} from './bench14.js';
 import {fx14,wearWebGL} from './fx14.js';
 import {giWebGL} from './gi14.js';
 import {openPack,closePack} from './pack14.js';
-import {camera14} from './photo.js';
+import {pacer} from './pace14.js';
+import {preload} from './preload14.js';
+import {camera14,weight,wayOut} from './photo.js';
 import {localLights} from './pools.js';
 import {glazing} from './rooms.js';
 import {look as lighting} from './hours.js';
@@ -33,12 +35,20 @@ for(const control of document.querySelectorAll('canvas, #stick, #start, #run, #j
   control.addEventListener('contextmenu',event=>event.preventDefault());
 }
 import {options,retryGL,graphicsPanel,adaptiveResolution} from './options.js';
+// Startup milestones, read by diag14.js and the measuring scripts. Costs nothing.
+const kc=window.__kc={t:{},prepared:0},mark=n=>{kc.t[n]=Math.round(performance.now());try{performance.mark('kc:'+n);}catch{}};
+// Three.js throws a shader away when the last thing using it leaves, then builds it again in the middle of a walk.
+// There are only a few hundred, so they are kept for the visit.
+function keepShaders(renderer){const p=renderer._pipelines;if(p&&typeof p._releasePipeline==='function'&&typeof p._releaseProgram==='function'){p._releasePipeline=p._releaseProgram=()=>{};}}
 async function main(){
+  preload(options);
+  const look14=/[?&](diag|bench)(=|&|$)/.test(location.search)?await import('./diag14.js'):null; // numbers and benchmark, only when asked for
   const gpu=options.gpu?await import('./gpu.js'):null;
   let renderer;
   const economy=options.mobile&&options.low;
   const gl=gpu||canvas.getContext('webgl2',{antialias:true,powerPreference:economy?'low-power':'high-performance'});
-  if(gpu)renderer=await gpu.openGPU(canvas);
+  if(gl&&!gpu)look14?.watchGL(gl);
+  if(gpu)renderer=await gpu.openGPU(canvas,look14);
   else if(gl)renderer=new T.WebGLRenderer({canvas,context:gl,antialias:!economy});
   else {const {SoftwareView}=await import('./software.js');renderer=new SoftwareView(canvas);}
   if(gl&&!gpu)renderer.transmissionResolutionScale=.5;
@@ -91,16 +101,22 @@ async function main(){
     hint.textContent='Packing pictures';
     try{const {squeezer}=await import('./squeeze.js'),run=squeezer(renderer);if(run){const r=await run(scene);console.log('Pictures packed',r.mb.join(' to ')+' MB',r.packed+' packed',r.kept+' kept');}}catch(e){console.warn('Picture packing unavailable:',e);}
   }
-  if(gpu){ // Look all the way round once while the title is up, so the first turn has nothing left to build.
+  let prep=null;
+  if(gpu){ // Shaders for what can be seen from here, then one look all the way round. The rest is prepared during the walk.
     hint.textContent='Getting the street ready';
-    // The engine draws a view once per screen refresh. Without waiting for the next one, whole turns were silently skipped.
     const tick=()=>new Promise(r=>{let done=0;const go=()=>{if(!done){done=1;r();}};requestAnimationFrame(()=>setTimeout(go,0));setTimeout(go,250);});
-    for(let k=0;k<6;k++){camera.position.set(spawn.x-1,1.75,spawn.z);camera.lookAt(spawn.x-1+Math.sin(k*1.047+.5)*10,1.7,spawn.z-Math.cos(k*1.047+.5)*10);camera.updateMatrixWorld();sky.position.copy(camera.position);
-      sun.target.position.set(spawn.x,1.4,spawn.z);sun.position.copy(sun.target.position).addScaledVector(sunDirection,160);
-      if(!k)blocks?.ready();develop?.(camera);blocks?.update(k);updateShadows?.(k,true);pipeline.render(0);await tick();}
-    if(blocks&&options.mobile)try{ // Both sets of shaders, 14th Street's and the district's, before the walk starts.
-      await blocks.warm(done=>{hint.textContent=`Getting the street ready ${Math.round(done*100)}%`;for(const w of [1,0]){gpu.localWeight.value=w;updateShadows?.(6,true);pipeline.render(0);}},tick,eastDetail.map(e=>e.o));
+    const stand=(a,i)=>{camera.position.set(spawn.x-3.4*Math.sin(a),1.75,spawn.z+3.4*Math.cos(a));camera.lookAt(spawn.x+Math.sin(a)*10,1.6,spawn.z-Math.cos(a)*10);camera.updateMatrixWorld();sky.position.copy(camera.position);
+      sun.target.position.set(spawn.x,1.4,spawn.z);sun.position.copy(sun.target.position).addScaledVector(sunDirection,160);develop?.(camera);blocks?.update(i);updateShadows?.(i,true);};
+    stand(yaw,0);mark('city built');await blocks?.ready(tick);stand(yaw,1);mark('pictures in');
+    try{
+      const {warmer}=await import('./warm14.js');prep=warmer({renderer,scene,camera,passes:pipeline.passes,pictures:blocks?.hold});
+      kc.shaders=prep.stats;keepShaders(renderer);kc.kinds=prep.survey({extra:eastDetail.map(e=>e.o),sight:blocks?.sight(weight),exit:pipeline.near()[0]==='city'?0:wayOut(camera.position)});
+      const say=(a,b)=>d=>{hint.textContent=`Getting the street ready ${Math.round(100*(a+b*d))}%`;};
+      await prep.view(say(0,.35));mark('view shaders');pipeline.render(0);mark('first frame');await tick();
+      await prep.around(say(.35,.35));mark('surroundings shaders');
+      await prep.ahead(say(.7,.28));pipeline.prime();mark('shaders ahead');
     }catch(e){console.warn('Shaders not prepared:',e);}
+    for(let k=1;k<=6;k++){stand(yaw+k*1.047,k+1);pipeline.render(0);await tick();}mark('looked round');
   }
   // North-up map from the same mesh triangles as the playable scene.
   const mini=get('mini'),ctx=mini.getContext('2d'),map=document.createElement('canvas');
@@ -112,11 +128,16 @@ async function main(){
   const mz=z=>100+(z-(bounds.min.z+bounds.max.z)/2)*scale;
   ink.fillStyle='#264147';ink.fillRect(0,0,300,200);
   const colors={'Building gray':'#80979a',Asphalt:'#172e34','Sidewalks material':'#557076','Park green':'#718c70'};
-  for(const [mat,color] of Object.entries(colors)){
-    ink.fillStyle=color;ink.beginPath();
-    for(const t of triangles)if(t.material===mat&&t.top){
-      const [a,b,c]=t.points;ink.moveTo(mx(a.x),mz(a.z));ink.lineTo(mx(b.x),mz(b.z));ink.lineTo(mx(c.x),mz(c.z));ink.closePath();
-    }ink.fill();
+  async function inkMap(){ // 300,000 triangles took a second or more in one go. Drawn in small slices once you can walk.
+    for(const [mat,color] of Object.entries(colors)){
+      let n=0,from=performance.now(),open=false;const fill=()=>{ink.fillStyle=color;ink.fill();open=false;};
+      for(const t of triangles)if(t.material===mat&&t.top){
+        if(!open){ink.beginPath();open=true;}
+        const [a,b,c]=t.points;ink.moveTo(mx(a.x),mz(a.z));ink.lineTo(mx(b.x),mz(b.z));ink.lineTo(mx(c.x),mz(c.z));ink.closePath();
+        if(++n%400===0&&performance.now()-from>3){fill();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));from=performance.now();}
+      }
+      if(open)fill();
+    }
   }
   function drawMap(){ctx.drawImage(map,0,0);ctx.save();ctx.translate(mx(player.x),mz(player.z));ctx.rotate(yaw);
     ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(6,7);ctx.lineTo(0,4);ctx.lineTo(-6,7);ctx.closePath();
@@ -134,7 +155,8 @@ async function main(){
       await canvas.requestPointerLock();play();
     }catch{dragFallback=true;play();}
   }
-  start.disabled=false;start.textContent=touch?'Start walking':'Click to explore';
+  const diag=gl?look14?.diag({renderer,gl,gpu,player,kc,canvas,blocks}):null;await diag?.ready();
+  mark('controls');start.disabled=false;start.textContent=touch?'Start walking':'Click to explore';
   hint.textContent=touch?'Left thumb to move · Drag the view to look':'Mouse to look around';
   start.onclick=enter;
   start.addEventListener('pointerup',event=>{if(event.pointerType==='touch'&&!active)enter();});
@@ -167,22 +189,26 @@ async function main(){
   get('run').onpointerup=get('run').onpointercancel=()=>{touchRun=false;};
   get('jump').onpointerdown=()=>{play();wantJump=true;};
   panel.addEventListener('close',clearInput);
-  let previous=performance.now(),acc=0;const fixed=1/90;
+  let previous=performance.now(),acc=0;const fixed=1/90;const due=pacer();
   const meter=new URLSearchParams(location.search).has('fps')?document.createElement('output'):null;
   let meterStart=0,meterFrames=0;
   if(meter){meter.style.cssText='position:fixed;right:12px;bottom:27px;color:white;background:#14242ee8;padding:5px 9px;font:14px monospace;pointer-events:none';document.body.append(meter);}
   function frame(now){
+    diag?.tick(now);
+    let idle=false;
     if(economy){
       if(document.hidden){previous=now;requestAnimationFrame(frame);return;}
       const moving=stickId!==null||lookId!==null||wantJump||touchRun||keys.size>0||!player.grounded;
-      const interval=1000/(active&&!panel.open?(moving?30:15):8);
-      if(now-previous<interval-1){requestAnimationFrame(frame);return;}
-    }
+      const save=active&&!panel.open?(moving?30:15):8;idle=save<30;
+      if(!due(now,options.cap?Math.min(options.cap,save):save)){requestAnimationFrame(frame);return;}
+    }else if(!due(now,options.cap)){requestAnimationFrame(frame);return;}
     if(meter){if(!meterStart)meterStart=now;
       if(++meterFrames && now-meterStart>=2000){meter.textContent=(meterFrames*1000/(now-meterStart)).toFixed(1)+' FPS';meterFrames=0;meterStart=now;}}
 
+    diag?.begin(now);
     const elapsed=Math.max(0,(now-previous)/1000),dt=Math.min(.08,elapsed);
     const oldX=player.x,oldZ=player.z;let simTime=0;
+    const led=diag?.drive(now,active);if(led){player.x=led.x;player.z=led.z;player.y=world.floor(led.x,led.z,player.y+.6);yaw=led.yaw;pitch=.03;}
     acc+=dt;previous=now;
     const f=(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0)-stickY;
     const r=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0)+stickX;
@@ -211,11 +237,17 @@ async function main(){
     if(localCity.userData.arenaGlass)localCity.userData.arenaGlass.emissiveIntensity=.22*(1-T.MathUtils.smoothstep(sun.intensity,0,.65));
     updateShadows?.(now*.001,active&&(!!f||!!r||!player.grounded));
     audio.update(camera,player,Math.hypot(player.x-oldX,player.z-oldZ),wet.value,active&&!panel.open,traffic?.near);
-    if(!economy||stickId!==null||lookId!==null||keys.size)adapt?.(elapsed);
+    adapt?.(elapsed,idle);
     traffic?.update(dt,camera,player);updateEast(player);updateStreetLevel(player,sun.intensity,dt);updateTiles?.(now,elapsed,player);drawMap();blocks?.update(now);try{if(pipeline)pipeline.render(elapsed);else renderer.render(scene,camera);}catch(e){if(gpu){console.error(e);return retryGL(e);}throw e;}
+    diag?.end(now);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+  (async()=>{
+    await inkMap();mark('map');
+    if(prep)try{await prep.rest(options.mobile?4:6);}catch(e){console.warn('Background preparation stopped:',e);}
+    mark('prepared');kc.prepared=kc.t.prepared;
+  })();
 }
 main().catch(e=>{console.error(e);if(options.gpu)return retryGL(e);start.disabled=true;start.textContent='Unable to open the city';hint.textContent=e.message;});
 new ResizeObserver(entries=>document.body.style.setProperty('--credit-height',entries[0].target.offsetHeight+'px')).observe(document.querySelector('footer'));

@@ -13,6 +13,20 @@ import {options} from './options.js';
 const {float,vec3,vec4,mix}=N;
 const Q={high:{ratio:1.5,slices:3,steps:12,scale:1},ultra:{ratio:1.3,slices:4,steps:16,scale:1}}[options.labq];
 export const report={};
+// The depth pass writes distance and direction only. For a solid surface with no bump map, cut-out or movement of its own
+// that shader is the same whatever the material (as long as it has the same maps), but three.js would write it again for each one. Anything else keeps its own.
+// The same goes for the shadow a plain solid casts.
+const OWN=['positionNode','normalNode','normalMap','bumpMap','alphaMap','displacementMap','depthNode','geometryNode','vertexNode','fragmentNode','castShadowNode','clippingPlanes'];
+const SHADOW=['maskShadowNode','castShadowNode','positionNode','depthNode','alphaMap','displacementMap','geometryNode','vertexNode','clippingPlanes'];
+function shareDepth(renderer,pre){
+  const nodes=renderer._nodes,own=nodes?.getForRenderCacheKey;if(!own||renderer.kcDepth)return;renderer.kcDepth=true;const state=()=>pre._mrt;
+  nodes.getForRenderCacheKey=function(o){const m=o.material;
+    if(m.isShadowPassMaterial){const c=o._sourceMaterial;
+      if(!c||c.map||c.colorNode&&!c.kcSolid||c.alphaTest>0||c.alphaHash||c.transparent||c.transmission>0||c.transmissionNode||c.backdropNode||SHADOW.some(k=>c[k])||o.object.isSkinnedMesh||o.object.isBatchedMesh||o.object.morphTargetInfluences)return own.call(this,o);
+      return o.kcKey??='shadow|'+[m.uuid,c.maskNode?.id,o.getGeometryCacheKey(),!!o.object.isInstancedMesh,!!o.object.instanceColor,m.side,o.context.stateKey,o.clippingContextCacheKey].join('|');}
+    if(o.context.mrt!==state()||!m.isMeshStandardNodeMaterial||m.transparent||m.alphaTest>0||m.alphaHash||m.isMeshPhysicalNodeMaterial||OWN.some(k=>m[k])||o.object.isSkinnedMesh||o.object.isBatchedMesh||o.object.morphTargetInfluences)return own.call(this,o);
+    return o.kcKey??='depth|'+[m.maskNode?.id,o.getGeometryCacheKey(),!!o.object.isInstancedMesh,!!o.object.instanceColor,Object.keys(m).filter(k=>m[k]?.isTexture).map(k=>k+m[k].channel+m[k].mapping+m[k].minFilter+m[k].magFilter+m[k].wrapS+m[k].wrapT).sort().join(),m.side,!!m.flatShading,!!m.vertexColors,o.context.stateKey,o.clippingContextCacheKey].join('|');};
+}
 export async function lab({renderer,scene,camera,finish,near,stock}){
   const on=options.lab,parts={};
   if(on.has('gtvbao'))parts.vb=await import('./vendor/lab/gtvbao/index.js');
@@ -39,7 +53,7 @@ export async function lab({renderer,scene,camera,finish,near,stock}){
       const size=node.setSize.bind(node);node.setSize=(w,h)=>size(Math.floor(w*scale),Math.floor(h*scale));
       applyGtvbaoPreset(node,{...GTVBAO_PRESETS['No Temporal High'],resolutionScale:Q.scale,sliceCount:Q.slices,stepCount:Q.steps,
         useScreenSpaceSampling:false,radius:1.15,useLinearThickness:false,thickness:.42,maxThickness:.42},clean);
-      renderPassAfter(node,pre);renderPassAfter(clean,node);renderPassAfter(pass,pre);renderPassAfter(pass,clean);
+      report.pre=pre;shareDepth(renderer,pre);renderPassAfter(node,pre);renderPassAfter(clean,node);renderPassAfter(pass,pre);renderPassAfter(pass,clean);
       const seen=node.createDepthAwareAo(clean.getTextureNode(),{screenUv:N.screenUV,viewPosition:N.positionView,viewNormal:N.normalView});
       pass.contextNode=N.context({getAO:(given,{material})=>{
         if(material.transparent===true||material.isMeshBasicNodeMaterial)return given; // glass, sky and signs
@@ -72,7 +86,7 @@ export async function lab({renderer,scene,camera,finish,near,stock}){
     pipe.outputNode=options.labview==='ao'&&report.aoTexture?N.renderOutput(vec4(vec3(report.aoTexture.r),1),G.NoToneMapping,G.LinearSRGBColorSpace):finish(result);
     report.pass=pass;
   };
-  return {resize(){},render(){
+  return {resize(){},passes(){if(!pipe)build();return [...(report.pre?[{name:'block depth',pass:report.pre}]:[]),{name:'block',pass:report.pass}];},render(){
     splat?.mesh.update(camera,renderer);
     // Outside the block the untouched Phase 30 pipeline draws the frame.
     if(near.value<=0){report.up?.upscaler?.resetHistory?.();return stock();}

@@ -38,6 +38,8 @@ T.ShaderChunk[chunk]=T.ShaderChunk[chunk].replace('uniform float toneMappingExpo
     return mix(base,p,w);
   }`);
 export const lift=LIFT;
+// Shortest way out of the block's own look, in metres.
+export const wayOut=p=>{let d=Infinity;for(let a=0;a<48;a++)for(let r=0;r<160;r+=2)if(weight({x:p.x+Math.cos(a*.1309)*r,z:p.z+Math.sin(a*.1309)*r})<=.004){d=Math.min(d,r);break;}return d;};
 export function camera14(renderer,scene,gpu){
   if(!gpu){renderer.toneMapping=T.CustomToneMapping;renderer.toneMappingExposure=pack(0);}
   return camera=>{const w=weight(camera.position);const x=w>.004?meter(camera):LIFT;if(gpu){gpu.localWeight.value=w;gpu.localLift.value=x;}else renderer.toneMappingExposure=pack(w,x);if(scene.fog?.isFogExp2)scene.fog.density*=1+.75*w;};

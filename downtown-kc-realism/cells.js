@@ -79,7 +79,7 @@ export async function cells({T,scene,city,renderer,camera,sun,gpu,phone}){
   let packing=0;
   async function pack(p){const im=p.orig;if(!im||p.blob||p.packing)return;p.packing=true;packing++;
     try{let b=null;
-      if(im instanceof HTMLImageElement&&/^http/.test(im.src))b=await fetch(im.currentSrc||im.src).then(r=>r.ok?r.blob():null);
+      if(im instanceof HTMLImageElement&&/^http/.test(im.src))b=await fetch(im.currentSrc||im.src,{cache:'force-cache'}).then(r=>r.ok?r.blob():null);
       else{let c=im;if(!(im instanceof HTMLCanvasElement)){c=document.createElement('canvas');c.width=im.naturalWidth||im.width;c.height=im.naturalHeight||im.height;c.getContext('2d').drawImage(im,0,0);}b=await new Promise(r=>c.toBlob(r,'image/png'));if(c!==im)c.width=c.height=0;}
       if(b){while(owners.get(im).some(q=>q.busy))await new Promise(r=>setTimeout(r,20));for(const q of owners.get(im)){q.blob=b;q.orig=null;if(q.t.source.data===im&&q.have>=0)q.t.source.data=blank;}} // The browser frees the unpacked copy once nothing else uses it. Clearing it here could blank a picture still in use.
     }catch(e){console.warn('Picture not packed',e);}packing--;}
@@ -112,22 +112,19 @@ export async function cells({T,scene,city,renderer,camera,sun,gpu,phone}){
     }
     if(phone&&packing<2)for(const q of pics.values())if(q.orig&&!q.packing&&!q.busy){pack(q);break;}
   }
-  // Everything that can be seen from the start, before the first picture is drawn.
-  function ready(){const p=camera.position;place(p,1);step(1e9);}
-  // 14th Street and the rest of the district each draw with their own set of shaders. Whatever was missing used to be built
-  // in the middle of a walk, up to 79 in one frame. This draws one object for every kind of surface, a few at a time, with
-  // both sets, while the title is up. Pictures that are not needed yet are stood in for by a tiny one, so memory stays flat.
-  async function warm(draw,tick,extra=[]){
-    const meshes=[],reps=new Map(),swapped=[];
-    const kind=o=>[].concat(o.material).map(m=>m.uuid).join()+'|'+Object.entries(o.geometry.attributes).map(([k,a])=>k+a.itemSize+(a.normalized?'n':'')+a.array?.constructor.name).sort().join()+'|'+[!!o.geometry.index,!!o.isInstancedMesh,!!o.instanceColor,!!o.isSkinnedMesh,!!o.morphTargetInfluences,o.castShadow,o.receiveShadow].join();
-    scene.traverseVisible(o=>{if((o.isMesh||o.isPoints||o.isLine||o.isSprite)&&o.geometry&&o.material)meshes.push(o);});for(const o of extra)if(!meshes.includes(o))meshes.push(o);
-    const weigh=o=>o.geometry.attributes.position?.count||0;
-    for(const o of meshes){const k=kind(o),r=reps.get(k);if(!r||weigh(o)<weigh(r))reps.set(k,o);}
-    for(const p of pics.values())if(p.have<0&&!p.busy){swapped.push(p);if(p.full){const m=p.full.slice(top(p));p.t.mipmaps=m;p.t.image={...p.t.image,width:m[0].width,height:m[0].height};}else p.t.source.data=blank;p.t.version++;}
-    const was=meshes.map(o=>[o,o.layers.mask,o.frustumCulled,o.visible]);for(const [o] of was)o.layers.set(GONE);
-    const list=[...reps.values()];stats.kinds=list.length;
-    try{for(let i=0;i<list.length;i+=32){const part=list.slice(i,i+32);for(const o of part){o.layers.set(0);o.frustumCulled=false;o.visible=true;}draw(i/list.length);for(const o of part)o.layers.set(GONE);await tick();}}
-    finally{for(const [o,l,f,v] of was){o.layers.mask=l;o.frustumCulled=f;o.visible=v;}for(const p of swapped)if(p.have<0)p.t.dispose();}
+  // Everything that can be seen from the start, nearest view first, a few at a time so the page stays responsive.
+  async function ready(tick){const p=camera.position;place(p,1);while(queue.length){step(phone?10:24);await tick?.();}}
+  // For shader preparation: pictures this object needs that streaming has not brought in, at their smallest size.
+  // They go through the same loader and are let go again like any other picture nobody looks at.
+  const byObject=new Map(fixed.map(e=>[e.o,e]));
+  async function hold(o){const e=byObject.get(o);if(!e)return;for(const [q] of e.tex)if(q.have<0&&!q.busy){q.want=performance.now();await bring(q,top(q));}}
+  // How far you must walk before each fixed object can come into view: [from inside the 14th Street block, from outside it].
+  // The two are drawn with different shaders. A square and a half is taken off because neighbours are shown early.
+  function sight(inside){
+    const here=camera.position,near=file.keys.map(()=>[Infinity,Infinity]);
+    for(const [k,u] of rows){const [a,b]=k.split(',').map(Number),x=file.x0+a*SIZE,z=file.z0+b*SIZE,d=Math.max(0,Math.hypot(x-here.x,z-here.z)-SIZE*1.5),w=inside({x,z})>0?0:1;
+      for(let i=0;i<u.length;i++){let v=u[i];while(v){const bit=31-Math.clz32(v&-v);v&=v-1;const n=near[i*8+bit];if(n&&d<n[w])n[w]=d;}}}
+    return new Map(fixed.map(e=>[e.o,near[e.i]]));
   }
-  return {update,ready,warm,stats,all(){for(const e of fixed){e.o.layers.mask=e.layer;e.seen=true;}at='';}};
+  return {update,ready,hold,sight,stats,all(){for(const e of fixed){e.o.layers.mask=e.layer;e.seen=true;}at='';}};
 }
