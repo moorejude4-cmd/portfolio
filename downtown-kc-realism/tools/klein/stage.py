@@ -62,7 +62,7 @@ try:
             if k=='shot':
                 e,l=s['eye'],s['look'];a,c=xz(*e[:2]),xz(*l[:2]);pg.evaluate('f=>{__d.free=f}',[[a[0],e[2],a[1]],[c[0],l[2],c[1]],s.get('fov',50)]);q=xz(e[0],min(e[1],8));pg.evaluate(f'__d.put({q[0]},{q[1]})')
             else:q=xz(*s['at']);pg.evaluate(f'()=>{{__d.free=null;if(__d.camera.fov!==__fov0){{__d.camera.fov=__fov0;__d.camera.updateProjectionMatrix();}}__d.put({q[0]},{q[1]});__d.go({s["yaw"]},{s.get("pitch",.03)});}}')
-            for _ in range(s.get('settle',2)):pg.evaluate('async()=>{__step();await __dev.queue.onSubmittedWorkDone()}')
+            for _ in range(s.get('settle',2 if k=='play' else 1 if clear else 0)): # measured on Insomnia: more frames give the same picturepg.evaluate('async()=>{__step();await __dev.queue.onSubmittedWorkDone()}')
             if clear and k=='shot':out['hidden']=sorted(set(out['hidden'])|set(pg.evaluate('([z,k])=>__k.clear(z,k)',clear))) # near versions of trees and cars appear once the camera has moved
             open(s['file'],'wb').write(base64.b64decode(pg.evaluate('async()=>{__step();return __read()}')))
             out['shots'].append({**s,'view':pg.evaluate('[__d.camera.matrixWorldInverse.elements,__d.camera.projectionMatrix.elements]'),'lift':pg.evaluate("import('./gpu.js').then(m=>m.localLift.value)")});print(os.path.basename(s['file']),round(time.time()-T0),'s',flush=True)
