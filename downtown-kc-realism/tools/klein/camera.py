@@ -13,11 +13,13 @@ src=src.replace(HOOK,HOOK+"\n  window.__snap=true;window.__d={T,player,renderer,
 src=src.replace(CAM,"if(window.__d.free){camera.position.set(...__d.free[0]);camera.lookAt(...__d.free[1]);const f=__d.free[2]||67;if(camera.fov!==f){camera.fov=f;camera.updateProjectionMatrix();}}"+CAM,1)
 # Software rendering is the normal way here, because Modal gives containers no NVIDIA graphics libraries. A job that says "hardware" gets real hardware or fails, never a quiet fallback.
 BASE_=['--no-sandbox','--ignore-gpu-blocklist','--enable-unsafe-webgpu','--disable-gpu-watchdog'];SOFT=BASE_+['--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-webgpu-adapter=swiftshader'];HARD=BASE_+['--use-angle=vulkan','--enable-features=Vulkan','--disable-vulkan-surface','--disable-software-rasterizer']
-GPU=open(D+'/gpu.js').read();KL=open(D+'/klein14.js').read()
+assert src.count('  const pools=')==1;src=src.replace("window.__d={T,","window.__lamps=()=>{window.__fresh=1;for(let i=0;i<4;i++)pools?.(camera,0);window.__fresh=0;};window.__d={T,",1)
+POOLS=open(D+'/pools.js').read();GPU=open(D+'/gpu.js').read();KL=open(D+'/klein14.js').read()
 def hook(q,a,b):assert q.count(a)==1,a;return q.replace(a,b)
 GPU=hook(GPU,"  const cache=new WeakMap(),recipes=new Map(),shared=recipeStats,masks={};","  const cache=new WeakMap(),recipes=new Map(),shared=recipeStats,masks={};window.__live={origin:new WeakMap(),forget:s=>cache.delete(s),clear:()=>recipes.clear()};")
 GPU=hook(GPU,"    cache.set(source,m);return m;","    if(source.userData.klein){const k0=m.customProgramCacheKey?.bind(m)||(()=>''),rev=klein.list[source.userData.klein-1]?.rev||0;if(rev)m.customProgramCacheKey=()=>k0()+'-r'+rev;}\n    cache.set(source,m);window.__live.origin.set(m,source);return m;")
 KL+='\nwindow.__kl={claim,dress,picture,klein,bring,T};\n'
+POOLS=hook(POOLS,'previous===null?1:','previous===null||window.__fresh?1:') # the lamps fade from place to place with the clock, and the clock stands still here
 SHIM="""const R=window.requestAnimationFrame.bind(window);let q=[];window.requestAnimationFrame=f=>window.__d&&!window.__free?(q.push(f),0):R(f);window.__step=()=>{const a=q;q=[];for(const f of a)f(performance.now());};
 const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){if(k!=='webgpu')return get.call(this,k,...a);if(this.__ctx)return this.__ctx;const cv=this;let c=null,t=null;
 return this.__ctx={canvas:cv,configure(x){c=x;t=null;const d=window.__dev=x.device;if(!d.__w){d.__w=1;const o=d.createBindGroupLayout.bind(d);d.createBindGroupLayout=q=>{window.__maxTex=Math.max(window.__maxTex||0,q.entries.filter(e=>e.texture&&(e.visibility&2)).length);return o(q);};}},unconfigure(){c=null},getConfiguration(){return c},getCurrentTexture(){if(!t||t.width!==cv.width||t.height!==cv.height){t=c.device.createTexture({size:[cv.width,cv.height],format:c.format,usage:c.usage|1|16});t.f=c.format;cv.__tex=t;}return t;}};};
@@ -53,7 +55,7 @@ try:
     ex='/usr/bin/google-chrome';b=p.chromium.launch(**({'executable_path':ex} if os.path.exists(ex) else {}),headless=True,args=SOFT)
     pg=b.new_context(viewport={'width':W,'height':H},**({'device_scale_factor':1.5,'has_touch':True,'is_mobile':True} if J.get('phone') else {})).new_page();pg.set_default_timeout(600000);er=[]
     pg.on('pageerror',lambda e:er.append(str(e)[:300]));pg.on('console',lambda m:er.append(m.text[:300]) if m.type=='error' or 'Klein' in m.text or 'WebGPU unavail' in m.text else None)
-    pg.route('**/game.js',lambda r:r.fulfill(body=src,content_type='text/javascript'));pg.route('**/gpu.js',lambda r:r.fulfill(body=GPU,content_type='text/javascript'));pg.route('**/klein14.js',lambda r:r.fulfill(body=KL,content_type='text/javascript'))
+    pg.route('**/game.js',lambda r:r.fulfill(body=src,content_type='text/javascript'));pg.route('**/gpu.js',lambda r:r.fulfill(body=GPU,content_type='text/javascript'));pg.route('**/pools.js',lambda r:r.fulfill(body=POOLS,content_type='text/javascript'));pg.route('**/klein14.js',lambda r:r.fulfill(body=KL,content_type='text/javascript'))
     def asset(r): # paint made while the game is open
         f=ROOT+'/klein/'+r.request.url.split('/assets/klein/')[1].split('?')[0]
         r.fulfill(body=open(f,'rb').read(),headers={'cache-control':'no-store','content-type':{'json':'application/json','png':'image/png'}.get(f.rsplit('.',1)[1],'image/webp')}) if os.path.exists(f) else r.continue_()
@@ -66,7 +68,7 @@ try:
       J=json.loads(line);t0=time.time();out={'shots':[],**base_};clear=None;er.clear()
       try:
         F=J['frame'];pg.evaluate(LIB.replace('FRAME',json.dumps(F)).replace('HOUR',json.dumps(HOUR)));out['frame']=F;A=np.array([F[0][:2],F[1][:2]]);inv=np.linalg.inv(A);xz=lambda u,v:[float(q) for q in inv@np.array([u-F[0][2],v-F[1][2]])]
-        pg.evaluate("()=>{__k.restore();__k.still();return import('./gpu.js').then(m=>{m.kleinTest.value=0;m.kleinShine.value=1;})}")
+        pg.evaluate("()=>{__k.restore();__k.still();__d.free=null;__d.camera.fov=__fov0;__d.camera.updateProjectionMatrix();return import('./gpu.js').then(m=>{m.kleinTest.value=0;m.kleinShine.value=1;})}")
         for s in J['steps']:
             k=s['do']
             if k=='attach':
@@ -83,6 +85,10 @@ try:
                 if k=='shot':
                     e,l=s['eye'],s['look'];a,c=xz(*e[:2]),xz(*l[:2]);pg.evaluate('f=>{__d.free=f}',[[a[0],e[2],a[1]],[c[0],l[2],c[1]],s.get('fov',50)]);q=xz(e[0],min(e[1],8));pg.evaluate(f'__d.put({q[0]},{q[1]})')
                 else:q=xz(*s['at']);pg.evaluate(f'()=>{{__d.free=null;if(__d.camera.fov!==__fov0){{__d.camera.fov=__fov0;__d.camera.updateProjectionMatrix();}}__d.put({q[0]},{q[1]});__d.go({s["yaw"]},{s.get("pitch",.03)});}}')
+                if not out['shots']: # the first picture at a new place: the street lamps near it are lit at once
+                    if k=='play':pg.evaluate('async()=>{__step();await __dev.queue.onSubmittedWorkDone()}')
+                    else:pg.evaluate('()=>__d.camera.position.set(...__d.free[0])')
+                    pg.evaluate('()=>__lamps()')
                 for _ in range(s.get('settle',2 if k=='play' else 1 if clear else 0)):pg.evaluate('async()=>{__step();await __dev.queue.onSubmittedWorkDone()}')
                 if clear and k=='shot':out['hidden']=sorted(set(out['hidden'])|set(pg.evaluate('([z,k])=>__k.clear(z,k)',clear))) # near versions of trees and cars appear once the camera has moved
                 open(at(s['file']),'wb').write(base64.b64decode(pg.evaluate('async()=>{__step();return __read()}')))

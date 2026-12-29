@@ -14,7 +14,7 @@ def spent():# processor seconds this machine has used
         try:q=open(f).read().rsplit(')',1)[1].split();n+=sum(int(x) for x in q[11:15])
         except Exception:pass
     return n/os.sysconf('SC_CLK_TCK')
-@app.cls(image=CPU_IMAGE,cpu=(4,40),memory=(16384,98304),volumes={'/v':vol},timeout=3000,max_containers=1,scaledown_window=300)
+@app.cls(image=CPU_IMAGE,cpu=(4,40),memory=(16384,98304),volumes={'/v':vol},timeout=3000,max_containers=1,scaledown_window=1200)
 @modal.concurrent(max_inputs=6)
 class Cams: # one machine, several openings of the game side by side, each for one hour of the day
     name:str=modal.parameter()
@@ -73,7 +73,7 @@ class Cams: # one machine, several openings of the game side by side, each for o
                 try:m+=int(open(f).read().split()[1])*4096/2**30
                 except Exception:pass
         return dict(name=s.name,up=time.time()-s.t0,cpu=spent(),gib=m,opened=s.opened,sessions={k:q.get('open') for k,q in s.S.items()})
-@app.cls(image=GPU_IMAGE,gpu='A10',cpu=4,memory=24576,volumes={'/v':vol},timeout=3000,max_containers=1,scaledown_window=300,secrets=[])
+@app.cls(image=GPU_IMAGE,gpu='A10',cpu=4,memory=24576,volumes={'/v':vol},timeout=3000,max_containers=1,scaledown_window=1200,secrets=[])
 @modal.concurrent(max_inputs=2)
 class Painter: # loaded once for the block. Two calls overlap: while one is on the card the other unpacks and packs its pictures
     @modal.enter()
