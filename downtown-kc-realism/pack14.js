@@ -8,8 +8,10 @@ export async function openPack(renderer){
   try{known=new Set(await fetch('./assets/ktx14/list.json').then(r=>r.json()));const {KTX2Loader}=await import('./vendor/tiles.js');basis=new KTX2Loader().setTranscoderPath('./vendor/basis/').setWorkerLimit(2).detectSupport(renderer);}catch(e){console.warn('Compressed pictures unavailable:',e);basis=null;}
 }
 export function closePack(){basis?.dispose();basis=null;}
-export async function picture(url){
+export async function picture(url,loose){
   const id=url.replace('./assets/','').replace('/phone/','/').replace(/\.\w+$/,'').replaceAll('/','_');
   if(basis&&known?.has(id))try{const t=await basis.loadAsync('./assets/ktx14/'+id+'.ktx2');t.name=id;packed.ktx2.push(id);return t;}catch(e){console.warn('Compressed picture failed, using the plain one:',id,e);}
-  packed.plain.push(id);return plain.loadAsync(url);
+  packed.plain.push(id);
+  if(loose&&typeof createImageBitmap==='function'){const b=await fetch(url).then(r=>{if(!r.ok)throw Error(r.status+' '+url);return r.blob();}),t=new T.Texture(await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'}));t.needsUpdate=true;return t;} // unpacked away from the main thread
+  return plain.loadAsync(url);
 }

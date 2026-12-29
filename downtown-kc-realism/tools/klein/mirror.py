@@ -25,7 +25,7 @@ def main(bp,W,out):
             low=int(np.median([np.where(g[:,c])[0][-1] for c in range(PW) if g[:,c].any()]));soft=cv2.GaussianBlur(im.astype(np.float32),(0,0),12);floor=cv2.GaussianBlur(im[max(0,low-40):low].mean(0,keepdims=True).astype(np.float32),(301,1),70)
             Y=np.clip((np.arange(PH)-low)/24.,0,1)[:,None,None];out_=np.where(np.arange(PH)[:,None,None]>low,soft*(1-Y)+floor*Y,soft);im=np.where(g[...,None],im,out_) # nearer than the picture reaches: the plain colour of the ground
             full.append(im)
-        o=np.vstack(full).clip(0,255).astype(np.uint8);cv2.imwrite(f'{out}/reflect-{t}.webp',o,[cv2.IMWRITE_WEBP_QUALITY,88]);lift[t]=float(np.mean([S[m['id']]['lift'] for m in M]))
+        o=np.vstack(full).clip(0,255).astype(np.uint8);cv2.imwrite(f'{out}/reflect-{t}.webp',o,[cv2.IMWRITE_WEBP_QUALITY,88]);cv2.imwrite(f'{out}/reflect-{t}-small.webp',cv2.resize(o,(PW//8,PH//4),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,88]);lift[t]=float(np.mean([S[m['id']]['lift'] for m in M]))
     R=[next(m for m in M if m['row']==r) for r in(0,1)];old=json.load(open(W+'/reflect.json')) if os.path.exists(W+'/reflect.json') else {}
     k=old.get('day_lift',2.0);json.dump(dict(rows=[dict(u=round(m['eye'][0],3),v=round(m['eye'][1],3),y=m['eye'][2]) for m in R],az=az,el=el,base=old.get('base',[.14,.34]),day_lift=k,exposure=lift,lift={t:round(k*lift['day']/x,4) for t,x in lift.items()}),open(W+'/reflect.json','w'),indent=1);print('reflections',list(lift),'camera exposure',{t:round(x,2) for t,x in lift.items()})
 main(*sys.argv[1:4])

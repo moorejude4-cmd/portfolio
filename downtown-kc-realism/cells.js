@@ -4,7 +4,7 @@
 const box={};
 // A name plus where it stands. Load order changes between runs, position does not.
 export function cellKey(o,T){
-  if(!o.name)return null;const B=box.b??=new T.Box3(),c=box.c??=new T.Vector3();
+  if(!o.name)return null;if(o.userData.cellKey)return o.userData.cellKey;const B=box.b??=new T.Box3(),c=box.c??=new T.Vector3();
   if(o.isInstancedMesh){if(!o.count)return null;o.computeBoundingBox();B.copy(o.boundingBox);}
   else{if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();B.copy(o.geometry.boundingBox);}
   if(B.isEmpty()||!isFinite(B.min.x))return null;B.applyMatrix4(o.matrixWorld).getCenter(c);

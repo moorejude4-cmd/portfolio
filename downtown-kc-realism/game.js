@@ -7,7 +7,7 @@ import {giWebGL} from './gi14.js';
 import {openPack,closePack} from './pack14.js';
 import {pacer} from './pace14.js';
 import {preload} from './preload14.js';
-import {klein14} from './klein14.js';
+import {klein,klein14} from './klein14.js';
 import {camera14,weight,wayOut,wayIn} from './photo.js';
 import {localLights} from './pools.js';
 import {glazing} from './rooms.js';
@@ -84,7 +84,7 @@ async function main(){
   const traffic=await trafficView(localCity,world,gl?renderer:null).catch(e=>{console.warn('Traffic unavailable:',e);return null;});localCity.userData.traffic=traffic;
   if(gl){await walls14(localCity);treatments(localCity);await Promise.all([reflections(localCity,wet),theaterShading(localCity)]);glazing(localCity);nightWindows(localCity);}
   const pools=gl?localLights(scene,localCity):null;
-  if(gl){await fx14(scene,localCity);await klein14(localCity);closePack();if(!gpu){wearWebGL(scene);giWebGL(scene);}}
+  if(gl){await fx14(scene,localCity);await klein14(localCity,renderer,spawn);closePack();if(!gpu){wearWebGL(scene);giWebGL(scene);}}
   if(gpu){renderer.kcPrepare=gpu.materials(renderer);scene.traverse(renderer.kcPrepare);}
   let updateTiles=null;
   if(gl&&options.far==='built')get('stream-status').hidden=true;
@@ -247,7 +247,7 @@ async function main(){
     updateShadows?.(now*.001,active&&(!!f||!!r||!player.grounded));
     audio.update(camera,player,Math.hypot(player.x-oldX,player.z-oldZ),wet.value,active&&!panel.open,traffic?.near);
     adapt?.(elapsed,idle);
-    traffic?.update(dt,camera,player);updateEast(player);updateStreetLevel(player,sun.intensity,dt);updateTiles?.(now,elapsed,player);drawMap();blocks?.update(now);try{if(pipeline)pipeline.render(elapsed);else renderer.render(scene,camera);}catch(e){if(gpu){console.error(e);return retryGL(e);}throw e;}
+    traffic?.update(dt,camera,player);updateEast(player);updateStreetLevel(player,sun.intensity,dt);updateTiles?.(now,elapsed,player);drawMap();blocks?.update(now);klein.update(player,now);try{if(pipeline)pipeline.render(elapsed);else renderer.render(scene,camera);}catch(e){if(gpu){console.error(e);return retryGL(e);}throw e;}
     diag?.end(now);
     requestAnimationFrame(frame);
   }

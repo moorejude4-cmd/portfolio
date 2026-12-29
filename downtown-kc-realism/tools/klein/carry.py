@@ -14,8 +14,8 @@ def main(bp,W,ids):
         for k,q in [('main',w.main)]+[('front',q) for q in w.front]+[('side',q) for q in w.side]:
             x0,y0,ww,hh=q['rect'];s=(d-q['v0'])/(q['v1']-q['v0']) if k=='side' else (u-q['u0'])/(q['u1']-q['u0']);r=(q['y1']-y)/(q['y1']-q['y0']);ins=(t>=0)&(s>0)&(s<1)&(r>0)&(r<1);s,r=(r,s) if q.get('turn') else (s,r);mx=(x0+s*ww-.5).astype(np.float32);my=(y0+r*hh-.5).astype(np.float32)
             L=lambda A,i:cv2.remap(A.astype(np.float32),np.where(ins,mx,-9).astype(np.float32),np.where(ins,my,-9).astype(np.float32),i)
-            near=np.abs(u-q['at'])<.06 if k=='side' else np.abs(L(w.pt[...,2],0)-d)<.05
+            near=np.abs(L(w.pt[...,0],0)-u)<.06 if k=='side' else np.abs(L(w.pt[...,2],0)-d)<.05
             m=np.where(ins&near&(L(w.pid.astype(np.float32),0)==own),L(g,1),0);m=cv2.GaussianBlur(np.where(m>.98,1.,0).astype(np.float32),(0,0),1.2);col=np.clip(L(K,1),0,1)**(1/2.2)*255;im=im*(1-m[...,None])+col*m[...,None];mask=np.maximum(mask,m)
-        cv2.imwrite(f'{W}/carry/{n}.png',cv2.cvtColor(im.clip(0,255).astype(np.uint8),cv2.COLOR_RGB2BGR));let=np.isin(own,np.where(w.sign)[0]).mean();o[n]=dict(covered=round(float(mask.mean()),3),sign=bool(let>.0006))
+        cv2.imwrite(f'{W}/carry/{n}.png',cv2.cvtColor(im.clip(0,255).astype(np.uint8),cv2.COLOR_RGB2BGR));let=np.isin(own,np.where(w.sign)[0]).mean();stone=np.isin(own,[i for i,q in enumerate(w.P) if 'stone' in q['key'].lower()]).mean();o[n]=dict(covered=round(float(mask.mean()),3),sign=bool(let>.0006),stone=bool(stone>.012))
     json.dump(o,open(W+'/carry.json','w'));print(o)
 main(*sys.argv[1:4])

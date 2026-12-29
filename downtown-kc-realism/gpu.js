@@ -1,7 +1,7 @@
 import {film14} from './photo.js';
 import {gi,RU,RV,SHEET_RANGE} from './gi14.js';
 import {wind} from './street-trees.js';
-import {klein} from './klein14.js';
+import {klein,kleinNode} from './klein14.js';
 import {road as roadSurface,finishSurface,updateSurfaces} from './surfaces.js';
 import {repair} from "./street-repairs.js";
 import {roomMap} from './rooms.js';
@@ -143,11 +143,18 @@ function kleinPaint(m,b){
   // Thin edges around windows and frames have no picture of their own. They take the paint of the solid part they belong to.
   const e=box.main,uu=front.select(u,u.sub(nu.mul(.045))),yy=front.select(y,y.sub(nn.y.mul(.045)));
   let st=patch(e,uu.sub(e.u0).div(e.u1-e.u0),float(e.y1).sub(yy).div(e.y1-e.y0)),own=float(0),edge=float(1);
-  for(const q of box.front){const hit=kleinWithin(u,q.u0-.05,q.u1+.05).and(kleinWithin(y,q.y0-.05,q.y1+.05)).and(kleinWithin(v,q.v0-.12,q.v1+.35));st=hit.select(patch(q,uu.sub(q.u0).div(q.u1-q.u0),float(q.y1).sub(yy).div(q.y1-q.y0)),st);own=hit.select(float(1),own);edge=hit.select(smoothstep(0,1.2,u.sub(q.u0)).mul(smoothstep(0,1.2,float(q.u1).sub(u))),edge);} // a ledge that runs on past the building takes its paint gradually
-  for(const q of box.side){const hit=nu.mul(q.sign).greaterThan(.6).and(abs(u.sub(q.at)).lessThan(.07)).and(kleinWithin(y,q.y0-.02,q.y1+.02)).and(kleinWithin(v,q.v0-.02,q.v1+.02));st=hit.select(patch(q,v.sub(q.v0).div(q.v1-q.v0),float(q.y1).sub(y).div(q.y1-q.y0)),st);own=hit.select(float(1),own);}
+  for(const q of box.front){if(q.back)continue;const hit=kleinWithin(u,q.u0-.05,q.u1+.05).and(kleinWithin(y,q.y0-.05,q.y1+.05)).and(kleinWithin(v,q.v0-.12,q.v1+.35));st=hit.select(patch(q,uu.sub(q.u0).div(q.u1-q.u0),float(q.y1).sub(yy).div(q.y1-q.y0)),st);own=hit.select(float(1),own);edge=hit.select(smoothstep(0,1.2,u.sub(q.u0)).mul(smoothstep(0,1.2,float(q.u1).sub(u))),edge);} // a ledge that runs on past the building takes its paint gradually
+  for(const q of box.side){const off=q.lean?u.sub(q.at).sub(v.sub(q.v0).mul(q.lean)):u.sub(q.at),facing=nu.mul(q.sign).greaterThan(.6),vv=q.wall?facing.select(v,v.sub(nn.dot(rv).mul(.045))):v; // a whole wall around the corner also covers its window edges
+    const hit=(q.wall?facing.or(v.greaterThan(q.v0+.3)).and(abs(off).lessThan(.45)):facing.and(abs(off).lessThan(.07))).and(kleinWithin(y,q.y0-.02,q.y1+.02)).and(kleinWithin(v,q.v0-.02,q.v1+.02));st=hit.select(patch(q,vv.sub(q.v0).div(q.v1-q.v0),float(q.y1).sub(y).div(q.y1-q.y0)),st);own=hit.select(float(1),own);}
+  const tucked=box.front.filter(q=>q.back);
+  if(tucked.length){ // wall behind a ledge that sticks out: deeper than the ledge that the sheet shows there
+    const free=own.lessThan(.5),ledge=N.texture(b.guide,vec2(st.x,st.y.mul(.5).min(.498))).level(0).r.mul(e.v1-e.v0).add(e.v0);
+    for(const q of tucked){const hit=free.and(v.greaterThan(ledge.add(q.back))).and(kleinWithin(u,q.u0,q.u1)).and(kleinWithin(y,q.y0,q.y1)).and(kleinWithin(v,q.v0-.2,q.v1+.3));st=hit.select(patch(q,uu.sub(q.u0).div(q.u1-q.u0),float(q.y1).sub(yy).div(q.y1-q.y0)),st);own=hit.select(float(1),own);}
+  }
   const g=N.texture(b.guide,vec2(st.x,st.y.mul(.5).min(.498))).level(0),near=g.r.mul(e.v1-e.v0).add(e.v0),far=g.g.mul(e.v1-e.v0).add(e.v0);
-  const on=own.greaterThan(.5).or(kleinWithin(u,e.u0-.02,e.u1+.02).and(kleinWithin(y,e.y0,e.y1+.05)).and(v.greaterThan(near.sub(.3))).and(v.lessThan(far.add(.3))));
-  const paint=N.texture(b.map,st).rgb,base=m.setupDiffuseColor.bind(m),lights=m.setupLightingModel.bind(m),key=m.customProgramCacheKey?.bind(m)||(()=>'');
+  const covers=own.greaterThan(.5).or(kleinWithin(u,e.u0-.02,e.u1+.02).and(kleinWithin(y,e.y0,e.y1+.05)).and(v.greaterThan(near.sub(.3))).and(v.lessThan(far.add(.3))));
+  const on=box.bare?covers.and(front.or(own.greaterThan(.5)).or(v.lessThan(near.add(.1)))):covers; // the inside of a deep recess that no picture shows keeps the game's own surface, stretched paint would show as streaks
+  const paint=kleinNode(b,'map',N.texture(b.map,st)).rgb,base=m.setupDiffuseColor.bind(m),lights=m.setupLightingModel.bind(m),key=m.customProgramCacheKey?.bind(m)||(()=>'');
   m.setupDiffuseColor=(...a)=>{base(...a);N.diffuseColor.rgb.assign(on.select(mix(N.diffuseColor.rgb,paint,edge),N.diffuseColor.rgb));};
   // The baked light carries faint coloured blotches. The added share follows its brightness and only part of its colour.
   m.setupLightingModel=q=>{const L=lights(q),go=L.indirect.bind(L);L.indirect=builder=>{go(builder);const d=builder.context.reflectedLight.indirectDiffuse,W3=vec3(.2126,.7152,.0722),c=N.diffuseColor.rgb,even=c.mul(d.dot(W3).div(N.max(c.dot(W3),.002)));d.addAssign(mix(d,even,.7).mul(on.select(g.b.mul(box.gain).add(kleinTest).mul(edge),float(0))));};return L;};
@@ -164,7 +171,7 @@ function kleinMirror(b){
     const s=min(float(r.far[i]).sub(v).div(dv),dy.greaterThan(0).select(float(r.top).sub(y).div(N.max(dy,.001)),float(r.floor).sub(y).div(min(dy,-.001)))),hu=u.add(du.mul(s)).sub(q.u),hv=v.add(dv.mul(s)).sub(q.v),hy=y.add(dy.mul(s)).sub(q.y);
     const az=N.atan(hu,hv.negate().max(.001)),el=N.atan(hy,hu.mul(hu).add(hv.mul(hv)).sqrt());
     return vec2(az.div(r.az*2).add(.5).clamp(.002,.998),float(r.el[1]).sub(el).div(r.el[1]-r.el[0]).clamp(.004,.996).add(i).div(2));};
-  const seen=N.texture(b.view,low.select(row(r.rows[0],0),row(r.rows[1],1))).level(0).rgb.mul(b.lift).mul(kleinShine);
+  const seen=kleinNode(b,'view',N.texture(b.view,low.select(row(r.rows[0],0),row(r.rows[1],1)))).level(0).rgb.mul(b.lift).mul(kleinShine);
   const face=look.negate().dot(n0).clamp(),base=low.select(float(r.base[0]),float(r.base[1]));
   return {on,seen,share:base.add(base.oneMinus().mul(face.oneMinus().pow(5)))};
 }

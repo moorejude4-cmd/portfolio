@@ -3,7 +3,7 @@ python solve.py BUILDING.json WORK first|again"""
 import sys,os,json,cv2,numpy as np
 from bake import build,lum
 bp,W,mode=sys.argv[1:4];w=build(bp,W);wide=[v['id'] for v in w.B['views'] if v['fov']>=50];KL,g,_=w.collect(w.klein,wide);pa=w.paintable;rep={}
-def smooth(q,m,s):k=m.astype(np.float32);return cv2.GaussianBlur((q*(k[...,None] if q.ndim==3 else k)).astype(np.float32),(0,0),s)/np.maximum(cv2.GaussianBlur(k,(0,0),s),1e-4)[(...,None) if q.ndim==3 else ...]
+def smooth(q,m,s):k=m.astype(np.float32);return w.blur(q*(k[...,None] if q.ndim==3 else k),s)/np.maximum(w.blur(k,s),1e-4)[(...,None) if q.ndim==3 else ...]
 T=lum(KL);R=json.load(open(W+'/reflect.json'));tf=W+'/tint.json';tint=json.load(open(tf)) if os.path.exists(tf) else {};gp=W+'/gain.npy';old=np.load(gp) if os.path.exists(gp) else np.zeros((w.H,w.W),np.float32)
 if mode=='first':D=[w.collect(lambda n:f'{W}/cal/g{i}_{n}.png',wide) for i in range(3)];steps=[0,1.5,6.];shine=[.3,1.,2.5]
 else:D=[w.collect(lambda n:f'{W}/check/v_{n}.png',wide)]
@@ -13,7 +13,7 @@ cf=W+'/chroma.npy';kf=W+'/contrast.json';CH=np.load(cf) if os.path.exists(cf) an
 for i in np.unique(w.pid[pa]):
     m=ok&(w.pid==i)&pa;key=f"{w.P[i]['key']}#{i}";mm=(w.pid==i)&pa
     if m.sum()<400:continue
-    L=[smooth(lum(d[0]),m,sg) for d in D];t=smooth(T,m,sg);have=cv2.GaussianBlur(m.astype(np.float32),(0,0),sg)>.02
+    L=[smooth(lum(d[0]),m,sg) for d in D];t=smooth(T,m,sg);have=w.blur(m.astype(np.float32),sg)>.02
     if mode=='first':
         f=np.zeros_like(t);a,b,c=L;f=np.where(t<=a,0,np.where(t<=b,(t-a)/np.maximum(b-a,1e-4)*1.5,1.5+(t-b)/np.maximum(c-b,1e-4)*4.5));f=np.clip(f,0,40);shown=np.where(((f<=1.5)[...,None]),D[0][0]+(D[1][0]-D[0][0])*(f/1.5)[...,None],D[1][0]+(D[2][0]-D[1][0])*((np.clip(f,1.5,6)-1.5)/4.5)[...,None])
     else:e=np.clip(t/np.maximum(L[0],1e-4),.5,3.5);f=np.clip((1+old)*e**1.25-1,0,40);shown=D[0][0]
@@ -21,7 +21,7 @@ for i in np.unique(w.pid[pa]):
     md=float(np.median(f[m]));over=float(np.clip((1+md)/4.5,1,4)) if md>5 else 1. # a paint too dark for the light to lift: lighten the paint itself
     F[mm]=np.clip((1+F[mm])/over-1,0,8);l0=float(lum(o));tint[key]=(np.clip(o/l0*r**(1.0 if mode=='first' else .8),.6,1.6)*min(l0*over,6)).round(4).tolist()
     # colour drifts slowly across a wall because the light does: bring each spot to Klein's colour, and the brick's own contrast too
-    s2=.45*w.D;kk=smooth(KL,m,s2);gg=smooth(shown,m,s2);q=kk/np.maximum(gg,1e-4);q/=np.maximum(lum(q),1e-4)[...,None];q/=np.maximum(q[m].mean(0),1e-4);wide_=cv2.GaussianBlur(m.astype(np.float32),(0,0),s2)>.05;NC[mm&wide_]=np.clip(CH*np.clip(q,.6,1.6)**(1. if mode=='first' else .8),.8,1.25)[mm&wide_] if float(lum(KL[m]).mean())>.1 else 1. # dark metal keeps its own colour
+    s2=.45*w.D;kk=smooth(KL,m,s2);gg=smooth(shown,m,s2);q=kk/np.maximum(gg,1e-4);q/=np.maximum(lum(q),1e-4)[...,None];q/=np.maximum(q[m].mean(0),1e-4);wide_=w.blur(m.astype(np.float32),s2)>.05;NC[mm&wide_]=np.clip(CH*np.clip(q,.6,1.6)**(1. if mode=='first' else .8),.8,1.25)[mm&wide_] if float(lum(KL[m]).mean())>.1 else 1. # dark metal keeps its own colour
     def rough(x):l=lum(x);b=smooth(l,m,.1*w.D);inner=cv2.erode(m.astype(np.uint8),np.ones((9,9)))>0;return float(np.std((l/np.maximum(b,1e-4))[inner])) if inner.sum()>300 else 0
     a_,b_=rough(KL),rough(shown);CT[key]=round(float(np.clip(CT.get(key,1.)*(a_/b_ if b_>.01 else 1.),1.,1.5)),3)
     rep[key]=dict(contrast=CT[key],klein=round(float(T[m].mean()),3),game=round(float(lum(D[0][0][m]).mean()),3),gain=round(float(np.median(f[m])),2),tint=tint[key])

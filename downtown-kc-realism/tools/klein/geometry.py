@@ -1,9 +1,9 @@
 import json,ctypes,os,re,subprocess,numpy as np
-H0=os.path.dirname(os.path.abspath(__file__));SO='/tmp/ras.so'
+H0=os.path.dirname(os.path.abspath(__file__));SO='/tmp/ras2.so'
 if not os.path.exists(SO):subprocess.run(['gcc','-O3','-march=native','-shared','-fPIC','-o',SO,H0+'/ras.c','-lm'],check=True)
 L=ctypes.CDLL(SO);F=ctypes.POINTER(ctypes.c_float)
-def raster(S,W,H):
-    zb=np.full(W*H,1e9,np.float32);t=np.full(W*H,-1,np.int32);S=np.ascontiguousarray(S.astype(np.float32));L.ras(S.ctypes.data_as(F),len(S),W,H,zb.ctypes.data_as(F),t.ctypes.data_as(ctypes.POINTER(ctypes.c_int)));return zb.reshape(H,W),t.reshape(H,W)
+def raster(S,W,H,near=-1e30):
+    ctypes.c_float.in_dll(L,'ras_near').value=near;zb=np.full(W*H,1e9,np.float32);t=np.full(W*H,-1,np.int32);S=np.ascontiguousarray(S.astype(np.float32));L.ras(S.ctypes.data_as(F),len(S),W,H,zb.ctypes.data_as(F),t.ctypes.data_as(ctypes.POINTER(ctypes.c_int)));return zb.reshape(H,W),t.reshape(H,W)
 def load(stem,frame):
     P=json.load(open(stem+'.json'));B=np.fromfile(stem+'.bin',np.float32);at=0;Q=[];C=[];I=[]
     for i,p in enumerate(P):n=p['tris'];Q.append(B[at:at+9*n].reshape(-1,3,3));at+=9*n;C.append(B[at:at+3*n].reshape(-1,3));at+=3*n;I.append(np.full(n,i))

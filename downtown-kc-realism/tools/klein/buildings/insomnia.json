@@ -1,0 +1,43 @@
+{
+ "id": "insomnia",
+ "name": "Insomnia Cookies",
+ "kind": "old red brick corner building with a black painted metal cookie shop storefront",
+ "sign": "INSOMNIA COOKIES",
+ "frame": [
+  [
+   -0.999126583299625,
+   -0.03751152718375288,
+   -36.20197608253256
+  ],
+  [
+   0.03751152718375288,
+   -0.999126583299625,
+   62.03229360145013
+  ]
+ ],
+ "span": [
+  7.38,
+  19.93
+ ],
+ "height": [
+  -0.1,
+  10.1
+ ],
+ "front": 12.28,
+ "slab": [
+  -1.7,
+  1.6
+ ],
+ "keep": "Building 14367343 - stone",
+ "seed": 11,
+ "street": {
+  "far": -14.7,
+  "top": 24,
+  "floor": 0.05,
+  "split": 5.0,
+  "near": 6.7
+ },
+ "shop": 11.7,
+ "deep": 27.51,
+ "light": "overcast"
+}
