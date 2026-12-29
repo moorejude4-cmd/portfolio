@@ -1,0 +1,41 @@
+{
+ "id": "chophouse",
+ "name": "801 Chophouse",
+ "kind": "old red brick building with a black painted metal restaurant storefront",
+ "sign": "801 CHOPHOUSE",
+ "frame": [
+  [
+   0.999126583299625,
+   0.03751152718375288,
+   36.20197608253256
+  ],
+  [
+   -0.03751152718375288,
+   0.999126583299625,
+   -62.03229360145013
+  ]
+ ],
+ "span": [
+  3.0,
+  17.23
+ ],
+ "height": [
+  -0.1,
+  10.1
+ ],
+ "front": 15.37,
+ "slab": [
+  -1.7,
+  1.6
+ ],
+ "keep": "Building 186583315 - stone|Cross blocks|14th benchmark|Walnut brick bays",
+ "seed": 11,
+ "street": {
+  "far": -9.8,
+  "top": 24,
+  "floor": 0.05,
+  "split": 5.0,
+  "near": 6.9
+ },
+ "shop": 13.25
+}

@@ -8,9 +8,13 @@ One command repaints a building with FLUX.2 Klein and projects it onto the game'
 
 Several buildings of a block at once: deploy `block.py`, then `block.spawn(['bristol','insomnia'],reuse=False,limit=3,minutes=45)`. It works in its own copy of the game, `/block/game`, results in `/block/work`.
 - The game is opened once per hour of the day, and once more to measure frame cost, however many buildings there are (`camera.py`). New paint goes into the open game in a fraction of a second. The hooks for that are added on the way into the pipeline's browser, the game's own files stay as they are.
-- `blockrun.py` holds the order of work. `reuse=True` takes the Klein pictures that exist in `/work/<id>`. `verify=False` leaves out frame cost and the runs.
+- `names={'chophouse':'801 Chophouse'}` surveys buildings without settings first, `only='survey'` stops after that. The survey only knows walls that belong to an original building model. Corners and shops built separately (`Cross blocks`, `Main south`) need settings by hand: see `buildings/brgr.json` and `buildings/bluesushi.json` for `span`, `front`, `keep`, `skip` and `look` (the wording for Klein).
+- `blockrun.py` holds the order of work. `reuse=True` takes the Klein pictures that exist in `/work/<id>`. `reuse=False` makes every picture new: pictures stored next to the settings are not used either (Bristol has three), and the report counts pictures that were not made in the run. `verify=False` leaves out frame cost and the runs.
 - Neighbours on the same side of the street, centres up to 12 m apart, share one set of reflection pictures. Not tried on a real pair yet: Bristol and Insomnia face each other.
 - Two pictures in one pass take Klein as long as two passes, the card is full with one. So pictures go one after the other, without gaps.
+- Street trees, and posts drawn as copies of one shape together with parts of a building, are taken out of the photographs. A post in front of a wall is turned into brick by Klein.
+- The clock, the openings of the game and the cost in the report count from the first start, also after a restart.
+- After changing `camera.py` stop the camera machines: they keep the copy they started with. A stopped run can leave its coordinator behind, which holds one of the five machines.
 - The rules below apply. `redo='solve'` repeats a stage for every building, `redo='solve:bristol'` for one.
 
 Rules, kept in `control.py` and `/work/<id>/ledger.json`:

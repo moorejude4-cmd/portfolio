@@ -15,10 +15,12 @@ class Building:
     def paint(s,hour):return {f'{s.id}/{n}':open(f'{s.OUT}/{n}','rb').read() for n in('building.json','guide.png','paint.webp',f'reflect-{hour}.webp')}
 def run(ctl,ids,reuse,verify,Cams,Painter,spent,price):
     if not verify:MACHINE.update(day='a',overcast='b',golden='b',blue='c',night='c') # no frame cost to measure: the third machine takes openings too
-    T0=time.time();L=[];say_=threading.Lock();stop=threading.Event();errors=[];CORE,GIB,A10=price;until=ctl.L['deadline'];X=[Building(i) for i in ids];Wb=ctl.W
+    os.environ.pop('KC_FRESH',None)
+    if not reuse:os.environ['KC_FRESH']='1' # also for every short job started from here
+    T0=time.time();T1=ctl.L['started'];L=[];say_=threading.Lock();stop=threading.Event();errors=[];CORE,GIB,A10=price;until=ctl.L['deadline'];X=[Building(i) for i in ids];Wb=ctl.W
     saved=[0.]
     def log(x):
-        with say_:l=f'{time.time()-T0:6.0f} s  {x}';print(l,flush=True);L.append(l);open(Wb+'/log.txt','a').write(l+'\n')
+        with say_:l=f'{time.time()-T1:6.0f} s  {x}';print(l,flush=True);L.append(l);open(Wb+'/log.txt','a').write(l+'\n')
         if time.time()-saved[0]>25:
             saved[0]=time.time()
             try:ctl.commit()
@@ -40,6 +42,8 @@ def run(ctl,ids,reuse,verify,Cams,Painter,spent,price):
         hour='day' if key=='check' else key;rev={w.id:w.rev() for w in wear};new=[w for w in wear if has[key].get(w.id)!=rev[w.id]];A={};S=list(steps)
         for w in new:A.update(w.paint(hour))
         r=ctl.remote(Cams(name=MACHINE[key]).shoot,key,hour,QUERY,dict(frame=b.B['frame'],out=f'{b.W}/{name}.json',steps=S,wear=rev,bare=not wear),A,until)
+        if r.get('boot'):
+            with ctl.lock:ctl.L.setdefault('openings',{})[f"{MACHINE[key]} {r['boot']}"]=r['opened'] # survives a restart
         if not r['ok']:has[key].clear();return r
         for w in new:has[key][w.id]=rev[w.id]
         for f,d in r.pop('files').items():os.makedirs(os.path.dirname(f),exist_ok=True);open(f,'wb').write(d)
@@ -185,7 +189,8 @@ def run(ctl,ids,reuse,verify,Cams,Painter,spent,price):
         ready()
         for b in X:stage(f'final:{b.id}:{t}',f'{b.id}, check pictures, {t}',lambda:cam(t,b,'t_'+t,stand(b,t,t)+([shot(v,b.W+'/final',t+'_') for v in unseen(b.B)] if t in('day','night') else []),X),'cpu')
         if t=='day' and verify:
-            for b in X[1:]:walk('day',b)
+            for b in X[1:2]+X[3:]:walk('day',b)
+        if t=='overcast' and verify and len(X)>2:walk('overcast',X[2]) # two runs side by side
     def street_photo(b,t): # the camera goes on to the next building while Klein paints this one
         if b.donor:threading.Thread(target=guarded,args=(lambda:street(b,t),)).start();return
         stage(f'street:{b.id}:{t}',f'{b.id}, street, {t}',lambda:cam(t,b,'m_'+t,[shot(m,f'{b.W}/{t}') for m in b.M]),'cpu');b.seen[t].set();q=threading.Thread(target=guarded,args=(lambda:street(b,t),));q.start();side.append(q)
@@ -194,8 +199,8 @@ def run(ctl,ids,reuse,verify,Cams,Painter,spent,price):
         bench=lambda b:[dict(do='bench',id=p['id'],at=p['at'],yaw=p['yaw'],pitch=p.get('pitch',.03)) for p in b.B['walk']]
         for b in X:stage(f'final:{b.id}:plain',f'{b.id}, frame cost without paint',lambda:cam('check',b,'plain',bench(b)+stand(b,'day','off')),'cpu')
         ready()
-        for b in X:stage(f'final:{b.id}:bench',f'{b.id}, frame cost with paint',lambda:cam('check',b,'bench',bench(b),X),'cpu')
         walk('check',X[0])
+        for b in X:stage(f'final:{b.id}:bench',f'{b.id}, frame cost with paint',lambda:cam('check',b,'bench',bench(b),X),'cpu')
     def guarded(fn):
         try:fn()
         except BaseException as e:
@@ -212,14 +217,32 @@ def run(ctl,ids,reuse,verify,Cams,Painter,spent,price):
     for t in jobs+hands:t.start()
     for t in jobs:t.join()
     for t in side:t.join()
-    work=time.time()-T0;stop.set()
+    work=time.time()-T1;stop.set() # from the first start: a restart does not set the clock back
     if errors:raise errors[0]
     json.dump(sorted(set(others)|set(ids)),open(f,'w'))
+    fresh_={}
+    for b in X: # every Klein picture on disk against the log of what Klein made in this folder
+        import glob;G_={json.loads(l)['sha256'] for l in open(b.W+'/klein_log.jsonl')} if os.path.exists(b.W+'/klein_log.jsonl') else set();P_=glob.glob(b.W+'/klein/*.png');n=sum(hashlib.sha256(open(p,'rb').read()).hexdigest() in G_ for p in P_);fresh_[b.id]=dict(pictures=len(P_),made_here=n,made_elsewhere=len(P_)-n)
+        if not reuse and n!=len(P_):log(f'!! {b.id}: {len(P_)-n} Klein pictures were not made in this run')
     bills=[];dollars=0
     for m in sorted(set(MACHINE.values())):
-        q=Cams(name=m).bill.remote();q['dollars']=(max(4*q['up'],q['cpu'])*CORE+max(16,q['gib'])*GIB*q['up']);bills.append(q)
-    if card['calls']:
-        q=Painter().stats.remote();u=[x for x in q['use'] if x[1]>=0];busy=[i for i,x in enumerate(u) if x[1]>5];w=u[busy[0]:busy[-1]+1] if busy else [];bills.append(dict(name='A10',up=q['up'],load=q['load'],use_while_painting=round(sum(x[1] for x in w)/max(1,len(w)),1),use_whole_time=round(sum(x[1] for x in u)/max(1,len(u)),1),watts=round(sum(x[2] for x in w)/max(1,len(w))),gib=max(x[3] for x in u)/1024,dollars=q['up']*(A10+4*CORE+24*GIB)))
+        q=Cams(name=m).bill.remote();k=min(1.,(time.time()-T0)/q['up']);q['dollars']=k*(max(4*q['up'],q['cpu'])*CORE+max(16,q['gib'])*GIB*q['up']);bills.append(q)
+    if not reuse:
+        q=Painter().stats.remote();u=[x for x in q['use'] if x[1]>=0];busy=[i for i,x in enumerate(u) if x[1]>5];w=u[busy[0]:busy[-1]+1] if busy else [];bills.append(dict(name='A10',up=q['up'],load=q['load'],use_while_painting=round(sum(x[1] for x in w)/max(1,len(w)),1),use_whole_time=round(sum(x[1] for x in u)/max(1,len(u)),1),watts=round(sum(x[2] for x in w)/max(1,len(w))),gib=max(x[3] for x in u)/1024,dollars=min(q['up'],time.time()-T0)*(A10+4*CORE+24*GIB)))
     up=time.time()-T0;bills.append(dict(name='coordinator',up=up,cpu=spent(),dollars=max(up,spent())*CORE+12*GIB*up));dollars=sum(b['dollars'] for b in bills)
     with ctl.lock:ctl.L['dollars']=was+dollars
-    rep=dict(ids=ids,reuse=reuse,minutes=round(work/60,2),minutes_a_building=round(work/60/len(X),2),browser_openings=sum(b.get('opened',0) for b in bills),dollars=round(dollars,3),card=card,bills=bills,ledger=ctl.report());json.dump(rep,open(Wb+'/block.json','w'),indent=1);log(f"FINISHED {', '.join(ids)}: {rep['minutes']} min, {rep['browser_openings']} openings, about ${rep['dollars']}");return rep
+    rep=dict(ids=ids,reuse=reuse,minutes=round(work/60,2),minutes_a_building=round(work/60/len(X),2),browser_openings=sum(ctl.L.get('openings',{}).values()),attempts=len(ctl.L['attempts']),dollars=round(ctl.L['dollars'],3),card=card,klein=fresh_,bills=bills,ledger=ctl.report());json.dump(rep,open(Wb+'/block.json','w'),indent=1);log(f"FINISHED {', '.join(ids)}: {rep['minutes']} min, {rep['browser_openings']} openings, about ${rep['dollars']}");return rep
+
+def survey(ctl,ids,names,Cams): # settings of new buildings from their names. All of them in one opening of the game, the one that later shows the day
+    f=G+'/assets/klein/buildings.json';others=[q for q in (rd(f) if os.path.exists(f) else []) if q not in ids];QUERY='&klein='+(','.join(others) or 'off');ff=lambda:time.time();sh=lambda c:subprocess.run(c,cwd=T,capture_output=True,text=True)
+    for id in ids:
+        if id not in names or os.path.exists(f'{T}/buildings/{id}.json'):continue
+        W=f'{R}/work/{id}';os.makedirs(W,exist_ok=True)
+        def look():
+            q=sh(['python','new.py','frame',G,names[id]])
+            if q.returncode:return dict(ok=False,sec=0,out=q.stderr)
+            q=json.loads(q.stdout);r=ctl.remote(Cams(name=MACHINE['day']).shoot,'day','day',QUERY,dict(frame=q['frame'],out=W+'/survey_out.json',wear={},steps=[dict(do='export',zone=dict(u0=q['u']-45,u1=q['u']+45,v0=q['v']-32,v1=q['v']+24),file=W+'/survey')]),{},ctl.L['deadline'])
+            for g,d in r.get('files',{}).items():os.makedirs(os.path.dirname(g),exist_ok=True);open(g,'wb').write(d)
+            r.pop('files',0);return r
+        def write():t=time.time();q=sh(['python','new.py',G,names[id],id,W]);return dict(ok=q.returncode==0,sec=round(time.time()-t,1),out=q.stdout+q.stderr[-1500:])
+        ctl.stage('survey:'+id,'cpu',0.,look);o=ctl.stage('settings:'+id,'small',0.,write);print(id,o and o['out'],flush=True)

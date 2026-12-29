@@ -42,6 +42,7 @@ class Control:
             try:c.cancel(terminate_containers=True)
             except Exception:pass
     def remote(s,fn,*a): # a call to another machine that can never outlive the deadline. Waiting = everything that was not work: queue, start, transfer
+        if s.over:raise Stop('the run was stopped') # a retry must not start new work on other machines after that
         r=s.left();t=s.now();c=fn.spawn(*a);s.calls.add(c)
         try:o=c.get(timeout=r)
         except TimeoutError:c.cancel(terminate_containers=True);s.left();raise

@@ -1,9 +1,11 @@
 """Works out every camera for a building from its settings file. Nothing here is specific to one building."""
-import json,math,sys
-HIDE='canopy|- rod|- soffit$|Seat wall|awning';SKIP='raised_type|letter|handle|Dining|interior|Opal lamp|plant|tree|leaves|bulb'
+import json,math,os,sys
+HIDE='canopy|- rod|- soffit$|Seat wall|awning|Street tree';SKIP='raised_type|letter|handle|Dining|interior|Opal lamp|plant|tree|leaves|bulb'
 TIMES=['day','overcast','golden','blue','night'];AZ=[-58,0,58]
 def load(p):
     B=json.load(open(p));B.setdefault('hide',HIDE);B.setdefault('skip',SKIP);B.setdefault('slab',[-1.7,1.6]);u0,u1=B['span'];f=B['front'];L=u1-u0;have=[v['id'] for v in B.get('views',[])]
+    if os.environ.get('KC_FRESH'): # a run that makes everything new: pictures kept from an earlier run are not used, their cameras are
+        B['views']=[{k:x for k,x in v.items() if k not in('keep','view','cover')}|({'first':True} if v.get('keep') else {}) for v in B.get('views',[])]
     V=list(B.get('views',[]));y=min(3.6,B['height'][1]*.36)
     if not V: # wide views, square on, about one per 11 m, then one from each end
         n=max(1,round(L/11));

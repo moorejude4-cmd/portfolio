@@ -1,0 +1,109 @@
+{
+ "name": "BRGR Kitchen + Bar",
+ "model": "FLUX.2-klein-4B",
+ "frame": [
+  [
+   0.999126583299625,
+   0.03751152718375288,
+   36.20197608253256
+  ],
+  [
+   -0.03751152718375288,
+   0.999126583299625,
+   -62.03229360145013
+  ]
+ ],
+ "size": [
+  1684,
+  1396
+ ],
+ "gain": 8.0,
+ "bare": 1,
+ "main": {
+  "u0": -45.62,
+  "u1": -31.7,
+  "y0": -0.1,
+  "y1": 10.95,
+  "v0": 12.75,
+  "v1": 15.23,
+  "rect": [
+   0,
+   0,
+   1684,
+   1336
+  ]
+ },
+ "front": [
+  {
+   "u0": -43.42,
+   "u1": -31.72,
+   "y0": 3.8,
+   "y1": 4.25,
+   "v0": 12.29,
+   "v1": 12.35,
+   "rect": [
+    0,
+    1340,
+    1416,
+    55
+   ]
+  }
+ ],
+ "side": [],
+ "parts": [
+  "Cross blocks \u2022 cloth \u2022 Main south||solid",
+  "Cross blocks \u2022 glow detail \u2022 Main south||solid",
+  "Cross blocks \u2022 gold \u2022 Main south||solid",
+  "Cross blocks \u2022 metal detail \u2022 Main south||solid",
+  "Cross blocks \u2022 paint detail \u2022 Main south||solid"
+ ],
+ "glass": [
+  "14th benchmark \u2022 frosted glass||solid"
+ ],
+ "reflect": {
+  "u": 0,
+  "far": [
+   6.0,
+   -9.6
+  ],
+  "top": 24,
+  "floor": 0.05,
+  "split": 5.0,
+  "rows": [
+   {
+    "u": -38.66,
+    "v": 12.65,
+    "y": 2.0
+   },
+   {
+    "u": -38.66,
+    "v": 12.65,
+    "y": 7.4
+   }
+  ],
+  "az": 1.62,
+  "el": [
+   -0.62,
+   1.0
+  ],
+  "base": [
+   0.42,
+   0.34
+  ],
+  "day_lift": 0.11342008176573504,
+  "exposure": {
+   "day": 5.216023551788282,
+   "overcast": 6.337284362826643,
+   "golden": 3.062043354152271,
+   "blue": 1.45,
+   "night": 1.3499999999999999
+  },
+  "lift": {
+   "day": 0.1134,
+   "overcast": 0.0934,
+   "golden": 0.1932,
+   "blue": 0.408,
+   "night": 0.4382
+  }
+ }
+}

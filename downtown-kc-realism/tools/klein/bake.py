@@ -15,7 +15,7 @@ class Wall:
         hidden=set(json.load(open(W+'/base.json')).get('hidden',[]));names=np.array([bool(skip.search(p['name'])) or p['name'] in hidden for p in P])
         zone=(c[:,0]>u0-.06)&(c[:,0]<u1+.06)&(c[:,1]>y0)&(c[:,1]<y1+.3)&(c[:,2]>f-3.6)&(c[:,2]<hi)&~names[I]
         inslab=zone&(c[:,2]>lo);area=np.bincount(I[inslab&(c[:,1]>.7)],s.A[inslab&(c[:,1]>.7)],minlength=len(P));s.sign=np.array([bool(re.search('raised_type|letter',p['name'],re.I)) for p in P])
-        glass=np.array([p['metal']>.8 or p['clear'] for p in P]);s.glass=glass&(area>.3)
+        glass=np.array([p['metal']>.8 or p['clear'] or bool(B.get('panes') and re.search(B['panes'],p['name'])) for p in P]);s.glass=glass&(area>.3)
         s.D=D=B.get('density',121.);uw=int(round((u1-u0)*D/4))*4;mh=int(round((y1-y0)*D/4))*4
         # things standing well in front of the wall
         pro=(c[:,0]>u0-1)&(c[:,0]<u1+1)&(c[:,2]>f-3.6)&(c[:,2]<lo+1)&(c[:,1]>1.0)&~names[I];S=np.stack([(K[...,0]-u0)*20,(y1-K[...,1])*20,K[...,2]],-1).copy();S[~pro]=np.nan;gw,gh=int((u1-u0)*20),int((y1-y0)*20);zb,t=G.raster(S,gw,gh)
@@ -120,10 +120,11 @@ class Wall:
             w=np.where(vis,np.clip(dens,0,1.15)**4*np.clip((cosv-.12)/.3,0,1)*(.03+.97*inner),0).astype(np.float32);ex=np.minimum(np.minimum(x,Ww-x),np.minimum(y,Hh-y));w=np.where(s.blocked(sh,x,y),0,w);w*=np.where(ins,np.clip(ex/70,0,1),0) # fade out toward the picture's edge, so no border shows
             w=cv2.GaussianBlur(w,(0,0),5.)*vis;yield n,cv2.remap(lin(im).astype(np.float32),mx,my,1),w
     def vlist(s):return s.B['views']+side_views(s.B,s.side)
+    def kept(s,n):return any(v['id']==n and v.get('keep') for v in s.B['views']) # a picture stored with the settings counts only while its view says so
     def game(s,n):
-        k=f"{os.path.dirname(s.bp)}/{s.B['id']}/game_{n}.png";return k if os.path.exists(k) else f'{s.W0}/base/{n}.png'
+        k=f"{os.path.dirname(s.bp)}/{s.B['id']}/game_{n}.png";return k if s.kept(n) and os.path.exists(k) else f'{s.W0}/base/{n}.png'
     def klein(s,n):
-        k=f"{os.path.dirname(s.bp)}/{s.B['id']}/klein_{n}.png";return k if os.path.exists(k) else f'{s.W0}/klein/{n}.png'
+        k=f"{os.path.dirname(s.bp)}/{s.B['id']}/klein_{n}.png";return k if s.kept(n) and os.path.exists(k) else f'{s.W0}/klein/{n}.png'
     def collect(s,kind,ids=None):
         if kind!=s.klein:return s.gather(kind,ids)
         import hashlib;use=sorted(v['id'] for v in s.vlist() if (not ids or v['id'] in ids) and os.path.exists(s.klein(v['id'])));k=hashlib.sha1(json.dumps([[n,int(os.path.getmtime(s.klein(n)))] for n in use]+[int(os.path.getmtime(s.W0+'/geo.bin')),int(os.path.getmtime(__file__)),s.H,s.W]).encode()).hexdigest()[:16];f=f'{s.W0}/cache/{k}.npz'

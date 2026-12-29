@@ -1,0 +1,44 @@
+{
+ "id": "brgr",
+ "name": "BRGR Kitchen + Bar",
+ "kind": "yellow brick two story corner restaurant with dark ground floor windows, a flat black steel canopy, black cloth awnings and iron balconies with green hedges",
+ "sign": "BRGR KITCHEN + BAR",
+ "frame": [
+  [
+   0.999126583299625,
+   0.03751152718375288,
+   36.20197608253256
+  ],
+  [
+   -0.03751152718375288,
+   0.999126583299625,
+   -62.03229360145013
+  ]
+ ],
+ "span": [
+  -45.62,
+  -31.7
+ ],
+ "height": [
+  -0.1,
+  10.95
+ ],
+ "front": 14.65,
+ "slab": [
+  -1.7,
+  0.38
+ ],
+ "keep": "Cross blocks|Main south|14th benchmark",
+ "skip": "raised_type|letter|handle|Dining|interior|Opal lamp|plant|tree|leaves|bulb|hedges|BRGR|KITCHEN|KILL|CLUB",
+ "seed": 11,
+ "look": "Real yellow tan brick wall with individually varied bricks from pale straw to ochre, clearly visible mortar joints, slight soot and water stains under the sills, real black cloth awnings, real dark painted steel canopy and iron balcony railings with dust and small scuffs, real window glass with soft reflections of trees and sky.",
+ "street": {
+  "far": -9.6,
+  "top": 24,
+  "floor": 0.05,
+  "split": 5.0,
+  "near": 6.0
+ },
+ "shop": -38.6,
+ "panes": "frosted glass"
+}

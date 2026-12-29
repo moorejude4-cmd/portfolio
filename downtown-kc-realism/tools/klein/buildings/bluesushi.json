@@ -1,0 +1,43 @@
+{
+ "id": "bluesushi",
+ "name": "Blue Sushi Sake Grill",
+ "kind": "dark red brick two story restaurant building with black steel windows and black cloth awnings over the ground floor windows",
+ "sign": "BLUE SUSHI SAKE GRILL",
+ "frame": [
+  [
+   0.999126583299625,
+   0.03751152718375288,
+   36.20197608253256
+  ],
+  [
+   -0.03751152718375288,
+   0.999126583299625,
+   -62.03229360145013
+  ]
+ ],
+ "span": [
+  53.42,
+  72.6
+ ],
+ "height": [
+  -0.1,
+  8.85
+ ],
+ "front": 11.65,
+ "slab": [
+  -1.7,
+  2.1
+ ],
+ "keep": "Cross blocks|181 East 14th Street|14th benchmark",
+ "skip": "raised_type|letter|handle|Opal lamp|plant|tree|leaves|bulb|BLUE SUSHI|MADE IN|wayfinding|evergreens|flowers",
+ "seed": 11,
+ "look": "Real dark red brick wall with individually varied bricks from red to deep burgundy, clearly visible mortar joints, slight soot and water stains under the sills, real pale limestone window sills with rain streaks, real black cloth awnings with slight fading, real black steel window frames, real window glass with soft reflections of trees and sky over the dim warm interior.",
+ "street": {
+  "far": -9.6,
+  "top": 24,
+  "floor": 0.05,
+  "split": 4.1,
+  "near": 6.3
+ },
+ "shop": 57.0
+}

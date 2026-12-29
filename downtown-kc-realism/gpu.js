@@ -264,6 +264,8 @@ export function materials(renderer){
         else shown=here.select(mix(lit,seen,F1),shown);}
       }
       m.outputNode=vec4(shown,alpha);
+    }else if(source.userData.kleinGlass&&!m.transparent){ // panes of buildings that were built separately and have no street probe of their own
+      const q=kleinMirror(klein.list[source.userData.klein-1]);m.outputNode=vec4(q.on.select(mix(lit,q.seen,q.share),lit),N.output.a);
     }
     if(source.userData.room){
       const nn=N.normalWorldGeometry,view=N.cameraPosition.sub(positionWorld).normalize();
