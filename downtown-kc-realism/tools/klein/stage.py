@@ -8,6 +8,8 @@ HOOK='  let previous=performance.now(),acc=0;const fixed=1/90;';CAM='avatar.upda
 src=open(D+'/game.js').read();assert HOOK in src and CAM in src
 src=src.replace(HOOK,HOOK+"\n  window.__snap=true;window.__d={T,player,renderer,scene,localCity,camera,go(y,p){yaw=y;pitch=p;first=true;},put(x,z){player.x=x;player.z=z;},free:null};",1)
 src=src.replace(CAM,"if(window.__d.free){camera.position.set(...__d.free[0]);camera.lookAt(...__d.free[1]);const f=__d.free[2]||67;if(camera.fov!==f){camera.fov=f;camera.updateProjectionMatrix();}}"+CAM,1)
+# Software rendering is the normal way here, because Modal gives containers no NVIDIA graphics libraries. A job that says "hardware" gets real hardware or fails, never a quiet fallback.
+BASE_=['--no-sandbox','--ignore-gpu-blocklist','--enable-unsafe-webgpu','--disable-gpu-watchdog'];SOFT=BASE_+['--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-webgpu-adapter=swiftshader'];HARD=BASE_+['--use-angle=vulkan','--enable-features=Vulkan','--disable-vulkan-surface','--disable-software-rasterizer']
 SHIM="""const R=window.requestAnimationFrame.bind(window);let q=[];window.requestAnimationFrame=f=>window.__d&&!window.__free?(q.push(f),0):R(f);window.__step=()=>{const a=q;q=[];for(const f of a)f(performance.now());};
 const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){if(k!=='webgpu')return get.call(this,k,...a);if(this.__ctx)return this.__ctx;const cv=this;let c=null,t=null;
 return this.__ctx={canvas:cv,configure(x){c=x;t=null;const d=window.__dev=x.device;if(!d.__w){d.__w=1;const o=d.createBindGroupLayout.bind(d);d.createBindGroupLayout=q=>{window.__maxTex=Math.max(window.__maxTex||0,q.entries.filter(e=>e.texture&&(e.visibility&2)).length);return o(q);};}},unconfigure(){c=null},getConfiguration(){return c},getCurrentTexture(){if(!t||t.width!==cv.width||t.height!==cv.height){t=c.device.createTexture({size:[cv.width,cv.height],format:c.format,usage:c.usage|1|16});t.f=c.format;cv.__tex=t;}return t;}};};
@@ -32,12 +34,17 @@ out={'shots':[]};clear=None
 srv=subprocess.Popen([sys.executable,'-m','http.server',str(port),'--directory',D],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(.7)
 try:
   with sync_playwright() as p:
-    ex='/usr/bin/google-chrome';b=p.chromium.launch(**({'executable_path':ex} if os.path.exists(ex) else {}),headless=True,args=['--no-sandbox','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--use-angle=swiftshader','--enable-unsafe-webgpu','--use-webgpu-adapter=swiftshader','--disable-gpu-watchdog'])
+    ex='/usr/bin/google-chrome';b=p.chromium.launch(**({'executable_path':ex} if os.path.exists(ex) else {}),headless=True,args=HARD if J.get('hardware') else SOFT)
     pg=b.new_context(viewport={'width':W,'height':H},**({'device_scale_factor':1.5,'has_touch':True,'is_mobile':True} if J.get('phone') else {})).new_page();pg.set_default_timeout(600000);er=[]
     pg.on('pageerror',lambda e:er.append(str(e)[:300]));pg.on('console',lambda m:er.append(m.text[:300]) if m.type=='error' or 'Klein' in m.text or 'WebGPU unavail' in m.text else None)
     pg.route('**/game.js',lambda r:r.fulfill(body=src,content_type='text/javascript'));pg.add_init_script(SHIM)
+    if J.get('hardware'): # asked before the game opens, so it fails in seconds
+        q=b.new_page();q.goto(f'http://localhost:{port}/tools/klein/README.md');h=q.evaluate("async()=>{const a=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});return a?{vendor:a.info.vendor,architecture:a.info.architecture,description:a.info.description}:null}");q.close()
+        assert h and h['vendor'] and not any(w in str(h).lower() for w in('swiftshader','llvmpipe')),f'hardware rendering was asked for, the browser offers {h}. Nothing was measured'
     pg.goto(f'http://localhost:{port}/index.html?renderer=webgpu&quality=high&far=built&sound=off&adaptive=off&pack=off&cells=off&time={J.get("time","day")}{J.get("query","")}',wait_until='domcontentloaded')
     pg.wait_for_function('window.__d&&document.querySelector("#start").disabled===false',polling=300);assert pg.evaluate('!!__d.renderer.backend?.isWebGPUBackend'),'not WebGPU'
+    ad=out['adapter']=pg.evaluate("()=>{const a=window.__dev?.adapterInfo;return a?{vendor:a.vendor,architecture:a.architecture,description:a.description}:null}") or {};soft='swiftshader' in str(ad).lower() or 'llvmpipe' in str(ad).lower();out['rendering']='software' if soft else 'hardware' if ad.get('vendor') else 'unknown';print('rendering:',out['rendering'],ad,flush=True)
+    assert not J.get('hardware') or out['rendering']=='hardware','hardware rendering was asked for, the browser offers '+str(ad)
     print('loaded',round(time.time()-T0),'s',flush=True);F=J.get('frame') or pg.evaluate("import('./gi14.js').then(m=>[m.RU,m.RV])");pg.evaluate(LIB.replace('FRAME',json.dumps(F)));out['frame']=F
     A=np.array([F[0][:2],F[1][:2]]);inv=np.linalg.inv(A);xz=lambda u,v:[float(q) for q in inv@np.array([u-F[0][2],v-F[1][2]])]
     pg.evaluate('__k.still()')
