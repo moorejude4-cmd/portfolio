@@ -6,6 +6,13 @@ One command repaints a building with FLUX.2 Klein and projects it onto the game'
 2. Start it with an id and the building's name on its sign: `modal.Function.from_name('klein-buildings','building').spawn('insomnia',name='Insomnia Cookies',limit=3)`. It surveys the running game and writes `buildings/<id>.json` itself (`new.py`). It writes `/work/<id>/log.txt` while it runs, `/work/<id>/time.json` at the end, and stops itself at the dollar limit.
 3. Copy `/game/tools/klein/buildings/<id>.json`, `/game/assets/klein/<id>`, `/game/assets/klein/buildings.json` and `/game/assets/ktx14` back into the game.
 
+Several buildings of a block at once: deploy `block.py`, then `block.spawn(['bristol','insomnia'],reuse=False,limit=3,minutes=45)`. It works in its own copy of the game, `/block/game`, results in `/block/work`.
+- The game is opened once per hour of the day, and once more to measure frame cost, however many buildings there are (`camera.py`). New paint goes into the open game in a fraction of a second. The hooks for that are added on the way into the pipeline's browser, the game's own files stay as they are.
+- `blockrun.py` holds the order of work. `reuse=True` takes the Klein pictures that exist in `/work/<id>`. `verify=False` leaves out frame cost and the runs.
+- Neighbours on the same side of the street, centres up to 12 m apart, share one set of reflection pictures. Not tried on a real pair yet: Bristol and Insomnia face each other.
+- Two pictures in one pass take Klein as long as two passes, the card is full with one. So pictures go one after the other, without gaps.
+- The rules below apply. `redo='solve'` repeats a stage for every building, `redo='solve:bristol'` for one.
+
 Rules, kept in `control.py` and `/work/<id>/ledger.json`:
 - `minutes=60` is one deadline for every attempt together, counted from the first start. Queues, failed attempts and pauses count. At the deadline all calls are cancelled. Restarting does not add time.
 - Finished stages are kept. Starting the same id again goes on from the last finished stage. `redo='solve'` repeats that stage and what depends on it, from the state saved before it.

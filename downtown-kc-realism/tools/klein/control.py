@@ -6,7 +6,7 @@
 - Starting again after a failure needs a `note`: what a person changed. Notes are the record of manual interventions."""
 import json,os,re,shutil,threading,time
 class Stop(RuntimeError):pass
-ORDER=['survey','settings','sides','base','klein','bake','cal','solve','check','again','final','score'] # street and its pictures stand beside this chain
+ORDER=['survey','settings','sides','base','klein','bake','cal','solve','check','again','glass','pack','final','score'] # street and its pictures stand beside this chain
 RETRIES=2
 class Control:
     def __init__(s,W,limit,minutes,note='',redo='',commit=lambda:None,now=time.time,call='',steps=''):
@@ -20,9 +20,9 @@ class Control:
         if note:L['manual'].append(dict(at=t,after_attempt=len(L['attempts']),what=note))
         again=[x for x in redo.split(',') if x]
         for x in again:
-            chain=ORDER[ORDER.index(x):] if x in ORDER else [x]
-            for k in [k for k in L['stages'] if k.split(':')[0] in chain or k==x]:L['stages'][k]['state']='to be redone'
-            if x=='klein':L['checked']=[]
+            first,_,who=x.partition(':');chain=ORDER[ORDER.index(first):] if first in ORDER else [] # 'solve' for every building, 'solve:bristol' for one
+            for k in [k for k in L['stages'] if k.split(':')[0] in chain and (not who or k.split(':')[1:2]==[who]) or k==x]:L['stages'][k]['state']='to be redone'
+            if first=='klein':L['checked']=[q for q in L['checked'] if who and not q.startswith(who+'/')]
         L['attempts'].append(dict(n=len(L['attempts'])+1,started=t,call=call,steps=steps,redo=again));s.left();s.save()
         threading.Thread(target=s.watch,daemon=True).start()
     def save(s):
