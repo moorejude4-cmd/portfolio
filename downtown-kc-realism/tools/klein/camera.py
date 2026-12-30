@@ -31,15 +31,21 @@ const shown=o=>{for(let q=o;q;q=q.parent)if(!q.visible)return false;return o.lay
 const key=(o,m)=>o.name+'|'+m.name+'|'+(m.metalness>.8?'mirror':m.transparent?'clear':'solid');
 const orig=o=>[].concat(o.material)[0];
 window.__k={still(){const t=1e6;performance.now=()=>t;__d.scene.traverse(o=>{if(MOVES.test(o.name)||o.isSkinnedMesh)o.layers.mask=0;});},
- // posts and signs that are drawn as one mesh with parts of the building: only their pieces in front of the wall go, far below the ground until the job is over
- sink(o,l,d){for(const i of l){o.getMatrixAt(i,I);I.elements[13]+=d;o.setMatrixAt(i,I);}o.instanceMatrix.needsUpdate=true;},
- cut(o,z){if((window.__cuts??=new Map()).has(o))return;const g=o.geometry,inside=q=>{const [u,w]=uv(q.x,q.z);return u>z.u0&&u<z.u1&&w>z.v0&&w<z.s0-3&&q.y>.1&&q.y<z.y1;};
-  if(o.isInstancedMesh){const l=[],q=new T.Vector3();g.boundingBox||g.computeBoundingBox();for(let i=0;i<o.count;i++){o.getMatrixAt(i,I);g.boundingBox.getCenter(q).applyMatrix4(I).applyMatrix4(o.matrixWorld);if(inside(q))l.push(i);}if(l.length){__cuts.set(o,[null,l]);__k.sink(o,l,-500);}return;}
-  const p=g.attributes.position,ix=g.index,n=ix?ix.count:p.count,go=new Set(),stay=new Set(),q=new T.Vector3();if(p.isInterleavedBufferAttribute)return;for(let k=0;k+2<n;k+=3){q.set(0,0,0);const e=[0,1,2].map(j=>ix?ix.getX(k+j):k+j);for(const i of e)q.add(v.fromBufferAttribute(p,i));q.multiplyScalar(1/3).applyMatrix4(o.matrixWorld);const out=inside(q);for(const i of e)(out?go:stay).add(i);}
-  const l=[...go].filter(i=>!stay.has(i));if(!l.length)return;__cuts.set(o,[p,l]);for(const i of l)p.setY(i,p.getY(i)-500);p.needsUpdate=true;},
+ // whatever stands in front of a wall, by place and not by name: copies of a shape and single triangles go far below the ground until the job is over.
+ // zone: in front of the building. Plants go right up to the wall, other things only when they stand 3 m clear of it, because canopies belong to the building. ball: around a camera
+ sink(o,l,d){for(const i of l){o.getMatrixAt(i,I);if(d>0&&I.elements[13]>-300)continue;I.elements[13]+=d;o.setMatrixAt(i,I);}o.instanceMatrix.needsUpdate=true;},
+ cut(o,test,far){const g=o.geometry,p=g?.attributes?.position,q=new T.Vector3();if(!p||p.isInterleavedBufferAttribute)return;const had=(window.__cuts??=new Map()).get(o),l=[];
+  if(!g.boundingBox)g.computeBoundingBox();
+  if(o.isInstancedMesh){for(let i=0;i<o.count;i++){o.getMatrixAt(i,I);g.boundingBox.getCenter(q).applyMatrix4(I).applyMatrix4(o.matrixWorld);if(test(q))l.push(i);}if(!l.length)return;__cuts.set(o,[null,[...(had?.[1]||[]),...l]]);__k.sink(o,l,-500);return;}
+  const e=g.boundingBox;if(!had&&e.getCenter(q).applyMatrix4(o.matrixWorld)&&far(q,e.getSize(new T.Vector3()).length()/2))return;
+  const ix=g.index,n=ix?ix.count:p.count,go=new Set(),stay=new Set();for(let k=0;k+2<n;k+=3){q.set(0,0,0);const t=[0,1,2].map(j=>ix?ix.getX(k+j):k+j);for(const i of t)q.add(v.fromBufferAttribute(p,i));q.multiplyScalar(1/3).applyMatrix4(o.matrixWorld);const out=test(q);for(const i of t)(out?go:stay).add(i);}
+  for(const i of go)if(!stay.has(i))l.push(i);if(!l.length)return;__cuts.set(o,[p,[...(had?.[1]||[]),...l]]);for(const i of l)p.setY(i,p.getY(i)-500);p.needsUpdate=true;},
+ each(f){__d.scene.updateMatrixWorld(true);const L=[];__d.scene.traverse(o=>{if(o.isMesh&&o.layers.mask&&!o.isSkinnedMesh&&!/sky|ground|road|paving|walk$/i.test(o.name))L.push(o);});L.forEach(f);},
+ front(z){const PLANT=/tree|lea(f|ves)|shrub|flower|plant|vinca|boxwood|evergreen|elephant|banana/i,at=q=>uv(q.x,q.z);const deny=z.hide&&new RegExp(z.hide,'i');__k.each(o=>{if(deny&&deny.test(o.name))return;const w1=z.s0-(PLANT.test(o.name)?.2:3);__k.cut(o,q=>{const [u,w]=at(q);return u>z.u0&&u<z.u1&&w>z.v0&&w<w1&&q.y>.35&&q.y<z.y1+4;},(c,r)=>{const [u,w]=at(c);return u+r<z.u0||u-r>z.u1||w+r<z.v0||w-r>w1;});});},
+ ball(c,r){const C=new T.Vector3(...c);__k.each(o=>__k.cut(o,q=>q.distanceToSquared(C)<r*r&&q.y>.35,(m,k)=>m.distanceTo(C)-k>r));},
  // hide everything standing between the cameras and the front that is not in keep
- clear(z,keep){const R=new RegExp(keep,'i'),L=[];__d.scene.updateMatrixWorld(true);__d.scene.traverse(o=>{if(o.isMesh&&o.layers.mask&&/(metal|paint) detail|painted metal|wayfinding/.test(o.name))__k.cut(o,z);});__d.scene.traverse(o=>{if(!o.isMesh||!o.layers.mask||o.userData.cellKey!==undefined||R.test(o.name)||/sky/i.test(o.name))return;let hit=false,part=false;const deny=z.hide&&new RegExp(z.hide,'i').test(o.name);eachTri(o,(m,i,c,ix,p)=>{const step=Math.max(3,Math.floor(c/3/400)*3);for(let k=0;k+2<c;k+=step){v.fromBufferAttribute(p,ix?ix.getX(k):k).applyMatrix4(m);const [u,w]=uv(v.x,v.z);if(!deny&&u>z.su0&&u<z.su1&&w>z.s0&&w<z.s1&&v.y>.9&&v.y<z.y1){part=true;return false;}if(v.y>.75&&v.y<z.y1&&(u>z.u0&&u<z.u1&&w>z.v0&&w<z.v1||(z.more||[]).some(b=>u>b[0]&&u<b[1]&&w>b[2]&&w<b[3])))hit=true;}});if(hit&&!part||deny){(window.__hid??=new Map()).has(o)||__hid.set(o,o.layers.mask);o.layers.mask=0;L.push(o.name);}});return [...new Set(L)];},
- restore(){for(const [o,[p,l]] of window.__cuts||[]){if(!p){__k.sink(o,l,500);continue;}for(const i of l)p.setY(i,p.getY(i)+500);p.needsUpdate=true;}window.__cuts=new Map();for(const [o,m] of window.__hid||[])o.layers.mask=m;window.__hid=new Map();__d.scene.traverse(o=>{if(o.isDirectionalLight&&o.__i!==undefined){const v=o.__i;delete o.intensity;o.intensity=v;o.__i=undefined;}});},
+ clear(z,keep){const R=new RegExp(keep,'i'),L=[];__d.scene.updateMatrixWorld(true);if(!window.__done){__k.front(z);window.__done=1;}__d.scene.traverse(o=>{if(!o.isMesh||!o.layers.mask||o.userData.cellKey!==undefined||o.userData.cut||R.test(o.name)||/sky/i.test(o.name))return;let hit=false,part=false;const deny=z.hide&&new RegExp(z.hide,'i').test(o.name);eachTri(o,(m,i,c,ix,p)=>{const step=Math.max(3,Math.floor(c/3/400)*3);for(let k=0;k+2<c;k+=step){v.fromBufferAttribute(p,ix?ix.getX(k):k).applyMatrix4(m);const [u,w]=uv(v.x,v.z);if(!deny&&u>z.su0&&u<z.su1&&w>z.s0&&w<z.s1&&v.y>.9&&v.y<z.y1){part=true;return false;}if(v.y>.75&&v.y<z.y1&&(u>z.u0&&u<z.u1&&w>z.v0&&w<z.v1||(z.more||[]).some(b=>u>b[0]&&u<b[1]&&w>b[2]&&w<b[3])))hit=true;}});if(hit&&!part||deny){(window.__hid??=new Map()).has(o)||__hid.set(o,o.layers.mask);o.layers.mask=0;L.push(o.name);}});return [...new Set(L)];},
+ restore(){window.__done=0;for(const [o,[p,l]] of window.__cuts||[]){if(!p){__k.sink(o,l,500);continue;}for(const i of l)p.setY(i,p.getY(i)+500);p.needsUpdate=true;}window.__cuts=new Map();for(const [o,m] of window.__hid||[])o.layers.mask=m;window.__hid=new Map();__d.scene.traverse(o=>{if(o.isDirectionalLight&&o.__i!==undefined){const v=o.__i;delete o.intensity;o.intensity=v;o.__i=undefined;}});},
  async attach(id,rev){const {claim,dress,picture,klein,bring,T:K}=__kl,L=__live,dir='./assets/klein/'+id+'/',box=await fetch(dir+'building.json?r='+rev,{cache:'no-store'}).then(r=>r.json()),guide=await new K.TextureLoader().loadAsync(dir+'guide.png?r='+rev);
   guide.colorSpace=K.NoColorSpace;guide.flipY=false;guide.generateMipmaps=false;guide.minFilter=K.LinearFilter;guide.premultiplyAlpha=false;guide.name='Klein guide '+id;
   let b=klein.list.find(q=>q.id===id);const fresh=!b,old=b&&[b.map,b.view,b.guide];if(fresh){b={id,dir,a:8};klein.list.push(b);}
@@ -92,11 +98,17 @@ try:
                     e,l=s['eye'],s['look'];a,c=xz(*e[:2]),xz(*l[:2]);pg.evaluate('f=>{__d.free=f}',[[a[0],e[2],a[1]],[c[0],l[2],c[1]],s.get('fov',50)]);q=xz(e[0],min(e[1],8));pg.evaluate(f'__d.put({q[0]},{q[1]})')
                 else:q=xz(*s['at']);pg.evaluate(f'()=>{{__d.free=null;if(__d.camera.fov!==__fov0){{__d.camera.fov=__fov0;__d.camera.updateProjectionMatrix();}}__d.put({q[0]},{q[1]});__d.go({s["yaw"]},{s.get("pitch",.03)});}}')
                 if k=='shot':pg.evaluate('()=>{__d.camera.position.set(...__d.free[0]);__lamps()}') # the street lamps near this camera are lit at once, at every place, not only the first of a job
+                if s.get('near'):pg.evaluate('([r])=>{__k.ball(__d.free[0],r)}',[s['near']]) # nothing right in front of the lens
                 for i_ in range(s.get('settle',2 if k=='play' else 1 if clear else 0)):
                     pg.evaluate('async()=>{__step();await __dev.queue.onSubmittedWorkDone()}')
                     if k=='play' and not i_:pg.evaluate('()=>__lamps()') # the player's camera has arrived after one frame
                 if clear and k=='shot':out['hidden']=sorted(set(out['hidden'])|set(pg.evaluate('([z,k])=>__k.clear(z,k)',clear))) # near versions of trees and cars appear once the camera has moved
-                open(at(s['file']),'wb').write(base64.b64decode(pg.evaluate('async()=>{__step();return __read()}')))
+                for z_ in range(7): # the first picture of an opening can come back black
+                    d_=base64.b64decode(pg.evaluate('async()=>{__step();return __read()}'))
+                    if len(d_)>40000:break
+                    print('blank picture',os.path.basename(s['file']),len(d_),flush=True);pg.evaluate('async()=>{for(let i=0;i<3;i++){__step();await __dev.queue.onSubmittedWorkDone();}}')
+                else:raise RuntimeError('picture stays blank: '+os.path.basename(s['file']))
+                open(at(s['file']),'wb').write(d_)
                 out['shots'].append({**s,'view':pg.evaluate('[__d.camera.matrixWorldInverse.elements,__d.camera.projectionMatrix.elements]'),'lift':pg.evaluate("import('./gpu.js').then(m=>m.localLift.value)")});print(os.path.basename(s['file']),round(time.time()-t0,1),'s',flush=True)
             elif k=='walk': # hold the walk key in the running game: its own clock, controls and camera, a picture every few frames
                 pg.evaluate("document.querySelector('#start').click()");pg.wait_for_timeout(600)

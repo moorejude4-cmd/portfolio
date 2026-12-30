@@ -142,10 +142,10 @@ function kleinPaint(m,b){
   const patch=(q,a,c)=>{const [x,t,w,h]=q.rect;if(q.turn)[a,c]=[c,a];return vec2(a.clamp(.5/w,1-.5/w).mul(w).add(x).div(W),c.clamp(.5/h,1-.5/h).mul(h).add(t).div(H));};
   // Thin edges around windows and frames have no picture of their own. They take the paint of the solid part they belong to.
   const e=box.main,uu=front.select(u,u.sub(nu.mul(.045))),yy=front.select(y,y.sub(nn.y.mul(.045)));
-  let st=patch(e,uu.sub(e.u0).div(e.u1-e.u0),float(e.y1).sub(yy).div(e.y1-e.y0)),own=float(0),edge=float(1);
+  let st=patch(e,uu.sub(e.u0).div(e.u1-e.u0),float(e.y1).sub(yy).div(e.y1-e.y0)),own=float(0),edge=float(1);const f=box.fade||[0,0];if(f[0])edge=edge.mul(smoothstep(0,f[0],u.sub(e.u0)));if(f[1])edge=edge.mul(smoothstep(0,f[1],float(e.u1).sub(u))); // where the same wall runs on past the building the paint ends gradually
   for(const q of box.front){if(q.back)continue;const hit=kleinWithin(u,q.u0-.05,q.u1+.05).and(kleinWithin(y,q.y0-.05,q.y1+.05)).and(kleinWithin(v,q.v0-.12,q.v1+.35));st=hit.select(patch(q,uu.sub(q.u0).div(q.u1-q.u0),float(q.y1).sub(yy).div(q.y1-q.y0)),st);own=hit.select(float(1),own);edge=hit.select(smoothstep(0,1.2,u.sub(q.u0)).mul(smoothstep(0,1.2,float(q.u1).sub(u))),edge);} // a ledge that runs on past the building takes its paint gradually
   for(const q of box.side){const off=q.lean?u.sub(q.at).sub(v.sub(q.v0).mul(q.lean)):u.sub(q.at),facing=nu.mul(q.sign).greaterThan(.6),vv=q.wall?facing.select(v,v.sub(nn.dot(rv).mul(.045))):v; // a whole wall around the corner also covers its window edges
-    const hit=(q.wall?facing.or(v.greaterThan(q.v0+.3)).and(abs(off).lessThan(.45)):facing.and(abs(off).lessThan(.07))).and(kleinWithin(y,q.y0-.02,q.y1+.02)).and(kleinWithin(v,q.v0-.02,q.v1+.02));st=hit.select(patch(q,vv.sub(q.v0).div(q.v1-q.v0),float(q.y1).sub(y).div(q.y1-q.y0)),st);own=hit.select(float(1),own);}
+    const hit=(q.wall?facing.or(v.greaterThan(q.v0+.3)).and(abs(off).lessThan(.45)):facing.and(abs(off).lessThan(.07))).and(kleinWithin(y,q.y0-.02,q.y1+.02)).and(kleinWithin(v,q.v0-.02,q.v1+.02));st=hit.select(patch(q,vv.sub(q.v0).div(q.v1-q.v0),float(q.y1).sub(y).div(q.y1-q.y0)),st);own=hit.select(float(1),own);edge=hit.select(float(1),edge);}
   const tucked=box.front.filter(q=>q.back);
   if(tucked.length){ // wall behind a ledge that sticks out: deeper than the ledge that the sheet shows there
     const free=own.lessThan(.5),ledge=N.texture(b.guide,vec2(st.x,st.y.mul(.5).min(.498))).level(0).r.mul(e.v1-e.v0).add(e.v0);
@@ -157,7 +157,7 @@ function kleinPaint(m,b){
   const paint=kleinNode(b,'map',N.texture(b.map,st)).rgb,base=m.setupDiffuseColor.bind(m),lights=m.setupLightingModel.bind(m),key=m.customProgramCacheKey?.bind(m)||(()=>'');
   m.setupDiffuseColor=(...a)=>{base(...a);N.diffuseColor.rgb.assign(on.select(mix(N.diffuseColor.rgb,paint,edge),N.diffuseColor.rgb));};
   // The baked light carries faint coloured blotches. The added share follows its brightness and only part of its colour.
-  m.setupLightingModel=q=>{const L=lights(q),go=L.indirect.bind(L);L.indirect=builder=>{go(builder);const d=builder.context.reflectedLight.indirectDiffuse,W3=vec3(.2126,.7152,.0722),c=N.diffuseColor.rgb,even=c.mul(d.dot(W3).div(N.max(c.dot(W3),.002)));d.addAssign(mix(d,even,.7).mul(on.select(g.b.mul(box.gain).add(kleinTest).mul(edge),float(0))));};return L;};
+  m.setupLightingModel=q=>{const L=lights(q),go=L.indirect.bind(L);L.indirect=builder=>{go(builder);const d=builder.context.reflectedLight.indirectDiffuse,W3=vec3(.2126,.7152,.0722),c=N.diffuseColor.rgb,even=c.mul(d.dot(W3).div(N.max(c.dot(W3),.002)));d.addAssign(mix(d,even,.7).mul(on.select(g.b.mul(box.gain*(box.hours?.[options.time]??1)).add(kleinTest).mul(edge),float(0))));};return L;};
   m.customProgramCacheKey=()=>key()+'-klein-'+b.id;
 }
 // What a pane of this building mirrors: Klein's view of the street, met by the real reflected ray. Two heights, street floor and upstairs.

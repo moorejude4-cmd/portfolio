@@ -40,5 +40,17 @@
   "near": 6.0
  },
  "shop": -38.6,
- "panes": "frosted glass"
+ "panes": "frosted glass",
+ "mirror": {
+  "0": [
+   -43.53,
+   11.05,
+   2.0
+  ],
+  "1": [
+   -43.53,
+   11.85,
+   7.4
+  ]
+ }
 }

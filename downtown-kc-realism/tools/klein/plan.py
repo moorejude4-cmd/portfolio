@@ -1,6 +1,6 @@
 """Works out every camera for a building from its settings file. Nothing here is specific to one building."""
 import json,math,os,sys
-HIDE='canopy|- rod|- soffit$|Seat wall|awning|Street tree';SKIP='raised_type|letter|handle|Dining|interior|Opal lamp|plant|tree|leaves|bulb'
+HIDE='canopy|- rod|- soffit$|Seat wall|awning|Street tree';SKIP='raised_type|letter|handle|(?-i:Dining)|interior|Opal lamp|plant|tree|leaves|bulb|hedge|(?-i:• [A-Z][A-Z0-9 .&\'+-]{2,}$)'
 TIMES=['day','overcast','golden','blue','night'];AZ=[-58,0,58]
 def load(p):
     B=json.load(open(p));B.setdefault('hide',HIDE);B.setdefault('skip',SKIP);B.setdefault('slab',[-1.7,1.6]);u0,u1=B['span'];f=B['front'];L=u1-u0;have=[v['id'] for v in B.get('views',[])]
@@ -20,7 +20,7 @@ def load(p):
     B['views']=V
     if not B.get('walk'): # three standing places on the pavement: looking along the front from each end, and straight at the shop
         s=B.get('shop',(u0+u1)/2);g=lambda d,k:round(max(f-d,B['street'].get('near',f-20)+k),2) # clear of the planters
-        B['walk']=[dict(id='east',at=[u0+1.4,g(5.9,2.4)],yaw=yaw(B,.97,.21)),dict(id='front',at=[s+.2,g(4.9,1.9)],yaw=yaw(B,0,1),pitch=.02),dict(id='west',at=[min(u1-1.4,s+6),g(3.9,2.2)],yaw=yaw(B,-.98,.23))]+([dict(id='corner',at=[u0-6.5,f-2.2],yaw=yaw(B,.88,.48),pitch=.02)] if B.get('deep',0)>f+4 else []);B.setdefault('run',yaw(B,.997,.08))
+        B['walk']=[dict(id='east',at=[u0+1.4,g(5.9,2.4)],yaw=yaw(B,.97,.21)),dict(id='front',at=[s+.2,g(4.9,1.9)],yaw=yaw(B,0,1),pitch=.02),dict(id='west',at=[min(u1-1.4,s+6),g(3.9,2.2)],yaw=yaw(B,-.98,.23))]+([dict(id='corner',at=[u0-6.5,f-2.2],yaw=yaw(B,.88,.48),pitch=.02)] if B.get('deep',-1e9)>f+4 else []);B.setdefault('run',yaw(B,.997,.08))
     return B
 def yaw(B,du,dv): # a direction in the building's frame as the game's own view angle
     a,b=B['frame'];x=a[0]*du+b[0]*dv;z=a[1]*du+b[1]*dv;return round(math.atan2(x,-z)%(2*math.pi),3)
@@ -37,8 +37,10 @@ def side_views(B,sides): # one for every large face that turns away from the str
 def mirrors(B):
     u=sum(B['span'])/2;v=B['front']-2.0;o=[]
     for r,(y,p) in enumerate([(2.0,7),(7.4,25)]):
+        if str(r) in B.get('mirror',{}):u,v,y=B['mirror'][str(r)] # place.py looked for a free spot
+        else:u=sum(B['span'])/2;v=B['front']-2.0
         for i,a in enumerate(AZ):d=[math.sin(math.radians(a))*math.cos(math.radians(p)),-math.cos(math.radians(a))*math.cos(math.radians(p)),math.sin(math.radians(p))];o.append(dict(id=f'm{r}{i}',row=r,az=a,eye=[u,v,y],look=[u+d[0]*10,v+d[1]*10,y+d[2]*10],fov=62))
     return o
 def shot(v,folder,tag='',**k):return dict(do='shot',id=v['id'],file=f"{folder}/{tag}{v['id']}.png",eye=v['eye'],look=v['look'],fov=v['fov'],**k)
 def zones(B):
-    u0,u1=B['span'];f=B['front'];return dict(clear=dict(more=[[u0-15,u0-.7,f+.2,B['deep']+2]] if B.get('deep',0)>f+4 else [],u0=u0-16,u1=u1+16,v0=f-22,v1=f-1.75,y1=14,s0=f+B['slab'][0],s1=f+B['slab'][1],su0=u0-1,su1=u1+1),export=dict(u0=u0-14,u1=u1+14,v0=f-16,v1=max(f+14,B.get('deep',0)+1)))
+    u0,u1=B['span'];f=B['front'];return dict(clear=dict(more=[[u0-15,u0-.7,f+.2,B['deep']+2]] if B.get('deep',-1e9)>f+4 else [],u0=u0-16,u1=u1+16,v0=f-22,v1=f-1.75,y1=14,s0=f+B['slab'][0],s1=f+B['slab'][1],su0=u0-1,su1=u1+1),export=dict(u0=u0-14,u1=u1+14,v0=f-16,v1=max(f+14,B.get('deep',-1e9)+1)))

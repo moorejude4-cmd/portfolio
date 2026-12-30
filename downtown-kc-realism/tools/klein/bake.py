@@ -15,7 +15,7 @@ class Wall:
         hidden=set(json.load(open(W+'/base.json')).get('hidden',[]));names=np.array([bool(skip.search(p['name'])) or p['name'] in hidden for p in P])
         zone=(c[:,0]>u0-.06)&(c[:,0]<u1+.06)&(c[:,1]>y0)&(c[:,1]<y1+.3)&(c[:,2]>f-3.6)&(c[:,2]<hi)&~names[I]
         inslab=zone&(c[:,2]>lo);area=np.bincount(I[inslab&(c[:,1]>.7)],s.A[inslab&(c[:,1]>.7)],minlength=len(P));s.sign=np.array([bool(re.search('raised_type|letter',p['name'],re.I)) for p in P])
-        glass=np.array([p['metal']>.8 or p['clear'] or bool(B.get('panes') and re.search(B['panes'],p['name'])) for p in P]);s.glass=glass&(area>.3)
+        glass=np.array([p['metal']>.8 or p['clear'] or bool(re.search(B.get('panes','frosted glass'),p['name'])) for p in P]);s.glass=glass&(area>.3)
         s.D=D=B.get('density',121.);uw=int(round((u1-u0)*D/4))*4;mh=int(round((y1-y0)*D/4))*4
         # things standing well in front of the wall
         pro=(c[:,0]>u0-1)&(c[:,0]<u1+1)&(c[:,2]>f-3.6)&(c[:,2]<lo+1)&(c[:,1]>1.0)&~names[I];S=np.stack([(K[...,0]-u0)*20,(y1-K[...,1])*20,K[...,2]],-1).copy();S[~pro]=np.nan;gw,gh=int((u1-u0)*20),int((y1-y0)*20);zb,t=G.raster(S,gw,gh)
@@ -26,7 +26,7 @@ class Wall:
             m=zb[y:y+h,x:x+w];m=m[m<1e8];s.front.append(dict(u0=round(u0+x/20,2),u1=round(u0+(x+w)/20,2),y0=round(y1-(y+h)/20,2),y1=round(y1-y/20,2),v0=round(float(m.min()),2),v1=round(float(np.percentile(m,98)),2)))
         parts=set(np.where(area>.05)[0])|{int(q) for q in np.unique(I[t[t>=0]])};s.parts=sorted(int(i) for i in parts if not glass[i] and not s.sign[i])
         # big faces turned away from the street
-        inp=np.isin(I,s.parts);deep=B.get('deep',0) if B.get('deep',0)>hi+2 else 0;reach=(c[:,0]>u0-6)&(c[:,0]<u1+6)&(c[:,1]>y0)&(c[:,1]<y1+.3)&(c[:,2]>f-3.6)&(c[:,2]<max(hi,deep))&~names[I];sd=(reach if deep else zone)&inp&(np.abs(s.N[:,0])>.9);s.side=[];lean=np.where(sd,-s.N[:,2]/np.where(np.abs(s.N[:,0])<.5,1,s.N[:,0]),0);lean=np.where(np.abs(lean)<.02,0,np.round(lean/.02)*.02) if deep else lean*0;c0=c[:,0]-lean*(c[:,2]-f) # where the wall would stand at the front line
+        inp=np.isin(I,s.parts);deep=B.get('deep',-1e9) if B.get('deep',-1e9)>hi+2 else 0;reach=(c[:,0]>u0-6)&(c[:,0]<u1+6)&(c[:,1]>y0)&(c[:,1]<y1+.3)&(c[:,2]>f-3.6)&(c[:,2]<max(hi,deep))&~names[I];sd=(reach if deep else zone)&inp&(np.abs(s.N[:,0])>.9);s.side=[];lean=np.where(sd,-s.N[:,2]/np.where(np.abs(s.N[:,0])<.5,1,s.N[:,0]),0);lean=np.where(np.abs(lean)<.02,0,np.round(lean/.02)*.02) if deep else lean*0;c0=c[:,0]-lean*(c[:,2]-f) # where the wall would stand at the front line
         for sg in(-1,1):
             q=np.where(sd&(np.sign(s.N[:,0])==sg))[0]
             if not len(q):continue
@@ -118,6 +118,8 @@ class Wall:
             vis&=np.where(ins,z,0)-cv2.remap(cv2.erode(zb,np.ones((9,9))),mx,my,0)<.6;far_=cv2.dilate(np.minimum(zb,200).astype(np.float32),np.ones((7,7)));vis&=cv2.remap(far_,mx,my,0)-np.where(ins,z,0)<1.6;sg=cv2.dilate(np.isin(ib,np.where(s.sign)[0]).astype(np.float32),np.ones((13,13)));vis&=cv2.remap(sg,mx,my,0)<.5;same=(cv2.erode((ib+1).astype(np.float32),np.ones((3,3)))==cv2.dilate((ib+1).astype(np.float32),np.ones((3,3)))).astype(np.float32);inner=cv2.remap(same,mx,my,0)
             eye=np.array([sh['eye'][0],sh['eye'][2],sh['eye'][1]],np.float32);d=s.pt-eye;dist=np.linalg.norm(d,axis=-1);cosv=np.abs((d*s.nor).sum(-1))/np.maximum(dist,.1);focal=896/2/np.tan(np.radians(sh['fov']/2));dens=cosv/np.maximum(dist,.1)*focal/s.D
             w=np.where(vis,np.clip(dens,0,1.15)**4*np.clip((cosv-.12)/.3,0,1)*(.03+.97*inner),0).astype(np.float32);ex=np.minimum(np.minimum(x,Ww-x),np.minimum(y,Hh-y));w=np.where(s.blocked(sh,x,y),0,w);w*=np.where(ins,np.clip(ex/70,0,1),0) # fade out toward the picture's edge, so no border shows
+            mk=f'{s.W0}/mask/{n}.png'
+            if '/klein/' in f and os.path.exists(mk):w*=1-.97*cv2.remap(cv2.GaussianBlur(cv2.resize(cv2.imread(mk,0),(Ww,Hh)).astype(np.float32)/255,(0,0),4),mx,my,1) # what the check marked and could not be mended: any other view goes first
             w=cv2.GaussianBlur(w,(0,0),5.)*vis;yield n,cv2.remap(lin(im).astype(np.float32),mx,my,1),w
     def vlist(s):return s.B['views']+side_views(s.B,s.side)
     def kept(s,n):return any(v['id']==n and v.get('keep') for v in s.B['views']) # a picture stored with the settings counts only while its view says so
@@ -159,6 +161,12 @@ def finish(w,out,KL,good,tint,report):
         if c<=1.01 or m.sum()<400:continue
         k=m.astype(np.float32);l=lum(img);b=w.blur(l*k,.1*w.D)/np.maximum(w.blur(k,.1*w.D),1e-3);img[m]*=np.clip((l[m]/np.maximum(b[m],1e-4)),.15,4)[...,None]**(c-1)
     if w.chroma is not None:img*=w.chroma
+    fm=pa&good&(w.layer==1)&(w.pid==w.wall)
+    if fm.sum()>4000: # a wall around the corner is the same brick: its paint stays near the front's, however dark the light there is
+        t=float(lum(img[fm]).mean())
+        for r in w.side:
+            x,y,a,b=r['rect'];I=np.s_[y:y+b,x:x+a];m=(pa&good)[I]&np.array(['brick' in P[i]['key'].lower() or i==w.wall for i in range(len(P))])[w.pid[I]]
+            if m.sum()>800:l=float(lum(img[I][m]).mean());img[I]=np.where(m[...,None],img[I]*np.clip(np.clip(l,.7*t,1.25*t)/max(l,1e-4),.05,3),img[I]);report.setdefault('sides',[]).append([round(l,3),round(t,3)])
     top=img.max(-1);img*=np.minimum(1,.80/np.maximum(top,1e-6))[...,None]
     need=pa&~good;fill=0
     for r in w.side: # side faces: even light, and gaps closed only from the same face, moved along its height
@@ -203,8 +211,20 @@ def guide(w,out,gain,top=8.):
     # panes: every separate piece of glass leans its own way
     gl=(w.ok&w.glass[w.pid]&(w.layer==1))[4::8,4::8][:H,:W].astype(np.uint8);nc,lab=cv2.connectedComponents(gl,connectivity=4);rng=np.random.default_rng(7);code=rng.integers(20,236,nc);code[0]=128;t=code[lab].astype(np.uint8);t=np.where(gl>0,t,cv2.dilate(np.where(gl>0,t,0).astype(np.uint8),np.ones((3,3))));A[H:,:,0]=t
     cv2.imwrite(out+'/guide.png',cv2.cvtColor(A,cv2.COLOR_RGB2BGR));return nc-1
+def ends(w,out): # does the same wall run on past either end, and is nothing painted there? Then the paint fades out
+    e=w.main;K=w.K;c=K.mean(1);A=os.path.dirname(out.rstrip('/'));near=[]
+    for n in os.listdir(A) if os.path.isdir(A) else []:
+        f=f'{A}/{n}/building.json'
+        if n!=w.B['id'] and os.path.exists(f):
+            q=json.load(open(f))
+            if max(abs(x-y) for p,r in zip(q['frame'],w.fr) for x,y in zip(p,r))<1e-6:near.append(q['main'])
+    o=[]
+    for x,s in((e['u0'],-1),(e['u1'],1)):
+        i=(np.abs(w.N[:,2])>.7)&(w.I==w.wall)&(c[:,1]>.8);at=lambda a,b:i&((c[:,0]-x)*s>a)&((c[:,0]-x)*s<b);p,q=at(-1.5,-.02),at(.05,1.5)
+        on=w.A[q].sum()>1.5 and p.any() and abs(np.average(c[q,2],weights=w.A[q])-np.average(c[p,2],weights=w.A[p]))<.35;painted=any(abs((m['u1'] if s<0 else m['u0'])-x)<.6 for m in near);o.append(1.3 if on and not painted else 0)
+    return o
 def write(w,out,refl,extra={}):
-    r=w.B['street'];key=lambda i:w.P[i]['key'];json.dump(dict(name=w.B['name'],model='FLUX.2-klein-4B',frame=w.fr,size=[w.W,w.H],gain=8.,bare=1,main=w.main,front=w.front,side=w.side,parts=sorted({key(i) for i in w.parts}),glass=sorted({key(i) for i in np.where(w.glass)[0]}),
+    r=w.B['street'];old=json.load(open(out+'/building.json')) if os.path.exists(out+'/building.json') else {};extra={'claim':2,'fade':ends(w,out),**({'hours':old['hours']} if 'hours' in old else {}),**extra};key=lambda i:w.P[i]['key'];json.dump(dict(name=w.B['name'],model='FLUX.2-klein-4B',frame=w.fr,size=[w.W,w.H],gain=8.,bare=1,main=w.main,front=w.front,side=w.side,parts=sorted({key(i) for i in w.parts}),glass=sorted({key(i) for i in np.where(w.glass)[0]}),
         reflect=dict(u=0,far=[r.get('near',r['far']),r['far']],top=r['top'],floor=r['floor'],split=r['split'],**refl),**extra),open(out+'/building.json','w'),indent=1)
 if __name__=='__main__':
     bp,W,out=sys.argv[1:4];os.makedirs(out,exist_ok=True);w=build(bp,W);rep={};print('sheet',w.W,w.H,'front patches',len(w.front),'side faces',[(q['at'],q['sign'],q['v0'],q['v1'],q['y0'],q['y1']) for q in w.side]);print('parts',[w.P[i]['key'] for i in w.parts]);print('glass',[w.P[i]['key'] for i in np.where(w.glass)[0]])

@@ -1,0 +1,132 @@
+{
+ "name": "BRGR Kitchen + Bar",
+ "model": "FLUX.2-klein-4B",
+ "frame": [
+  [
+   0.03751152718375288,
+   -0.999126583299625,
+   62.03229360145013
+  ],
+  [
+   0.999126583299625,
+   0.03751152718375288,
+   36.20197608253256
+  ]
+ ],
+ "size": [
+  984,
+  1748
+ ],
+ "gain": 8.0,
+ "bare": 1,
+ "main": {
+  "u0": -22.77,
+  "u1": -14.65,
+  "y0": -0.1,
+  "y1": 11.05,
+  "v0": -47.45,
+  "v1": -44.97,
+  "rect": [
+   0,
+   0,
+   984,
+   1348
+  ]
+ },
+ "front": [],
+ "side": [
+  {
+   "area": 5.67,
+   "at": -16.183,
+   "sign": -1,
+   "v0": -47.12,
+   "v1": -45.54,
+   "y0": 5.98,
+   "y1": 10.88,
+   "turn": 1,
+   "rect": [
+    0,
+    1352,
+    593,
+    192
+   ]
+  },
+  {
+   "area": 5.59,
+   "at": -15.913,
+   "sign": 1,
+   "v0": -47.12,
+   "v1": -45.49,
+   "y0": 6.3,
+   "y1": 10.88,
+   "turn": 1,
+   "rect": [
+    0,
+    1548,
+    555,
+    198
+   ]
+  }
+ ],
+ "parts": [
+  "Cross blocks \u2022 cloth \u2022 Main south||solid",
+  "Cross blocks \u2022 glow detail \u2022 Main south||solid",
+  "Cross blocks \u2022 gold \u2022 Main south||solid",
+  "Cross blocks \u2022 metal detail \u2022 Main south||solid",
+  "Cross blocks \u2022 paint detail \u2022 Main south||solid"
+ ],
+ "glass": [
+  "14th benchmark \u2022 frosted glass||solid"
+ ],
+ "reflect": {
+  "u": 0,
+  "far": [
+   -51.0,
+   -64.2
+  ],
+  "top": 24,
+  "floor": 0.05,
+  "split": 5.5,
+  "rows": [
+   {
+    "u": -15.87,
+    "v": -46.95,
+    "y": 2.0
+   },
+   {
+    "u": -15.87,
+    "v": -49.15,
+    "y": 7.4
+   }
+  ],
+  "az": 1.62,
+  "el": [
+   -0.62,
+   1.0
+  ],
+  "base": [
+   0.064,
+   0.34
+  ],
+  "day_lift": 0.08769823479275163,
+  "exposure": {
+   "day": 3.869911921896111,
+   "overcast": 5.513740243089415,
+   "golden": 2.6,
+   "blue": 1.45,
+   "night": 1.3499999999999999
+  },
+  "lift": {
+   "day": 0.0877,
+   "overcast": 0.0616,
+   "golden": 0.1305,
+   "blue": 0.2341,
+   "night": 0.2514
+  }
+ },
+ "claim": 2,
+ "fade": [
+  1.3,
+  0
+ ]
+}

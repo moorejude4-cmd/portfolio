@@ -92,16 +92,16 @@ class Painter: # loaded once for the block. Two calls overlap: while one is on t
     def stats(s):
         import time;return dict(up=time.time()-s.t0,load=s.load,use=s.use)
 @app.function(image=CPU_IMAGE,cpu=(1,24),memory=(4096,65536),volumes={'/v':vol},timeout=3600,single_use_containers=True)
-def block(ids,reuse=True,limit=4.,minutes=60,note='',redo='',only='',verify=True,names={}):
+def block(ids,reuse=True,limit=4.,minutes=60,note='',redo='',only='',verify=True,names={},cost=True):
     """reuse: Klein pictures that exist in /v/work/<id> are taken as they are, with the same camera places. names: {id: name on the sign} for buildings without settings, they are surveyed first. only='survey': stop after that."""
     import sys;sys.path.insert(0,ROOT+'/game/tools/klein')
     from control import Control
     from blockrun import run,survey
     ctl=Control(ROOT+'/work/'+'_'.join(ids),limit,minutes,note,redo,vol.commit,call=modal.current_function_call_id() or '',steps='block')
     try:
-        if names:survey(ctl,ids,names,Cams)
+        if names:ids=survey(ctl,ids,names,Cams)
         if only=='survey':return ctl.end('finished')
-        r=run(ctl,ids,reuse,verify,Cams,Painter,spent,(CORE,GIB,A10));print(ctl.end('finished'));return r
+        r=run(ctl,ids,reuse,verify,Cams,Painter,spent,(CORE,GIB,A10),cost);print(ctl.end('finished'));return r
     except BaseException as e:ctl.cancel();print(ctl.end(f'{type(e).__name__}: {e}'[:400]));raise
 @app.function(image=CPU_IMAGE,cpu=(1,16),memory=(2048,24576),volumes={'/v':vol},timeout=900)
 def tool(cmd):

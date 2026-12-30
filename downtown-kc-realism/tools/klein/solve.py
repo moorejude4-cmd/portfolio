@@ -9,6 +9,14 @@ if mode=='first':D=[w.collect(lambda n:f'{W}/cal/g{i}_{n}.png',wide) for i in ra
 else:D=[w.collect(lambda n:f'{W}/check/v_{n}.png',wide)]
 ok=g.copy()
 for d in D:ok&=d[1]
+wf=W+'/wears.npy'
+if mode=='first':a_,b_=lum(D[0][0]),lum(D[1][0]);wears=(b_-a_)>.05*a_+.0015;np.save(wf,wears) # three light levels: what does not get brighter is not painted in the game
+else:wears=np.load(wf) if os.path.exists(wf) else np.ones((w.H,w.W),bool)
+cov={}
+for i in np.unique(w.pid[pa]):
+    m=ok&(w.pid==i)&pa&(w.layer==1)
+    if m.sum()>1500:cov[w.P[i]['key']]=dict(share=round(float(wears[m].mean()),3),area=round(float(m.sum()/w.D**2),2))
+rep['wears']=cov;ok_=ok;ok=ok&cv2.erode(wears.astype(np.uint8),np.ones((3,3))).astype(bool)
 cf=W+'/chroma.npy';kf=W+'/contrast.json';CH=np.load(cf) if os.path.exists(cf) and mode!='first' else np.ones((w.H,w.W,3),np.float32);CT=json.load(open(kf)) if os.path.exists(kf) and mode!='first' else {};NC=CH.copy();F=old.copy();sg=.34*w.D
 for i in np.unique(w.pid[pa]):
     m=ok&(w.pid==i)&pa;key=f"{w.P[i]['key']}#{i}";mm=(w.pid==i)&pa
@@ -32,8 +40,9 @@ if mode=='again' and w.side: # the side faces, from the pictures that look strai
         for i in np.unique(w.pid[I&pa]):
             m=I&pa&gs&hs&(w.pid==i)
             if m.sum()<1500:continue
-            k_,s_=ks[m].mean(0),ss[m].mean(0);bright=float(lum(k_)/max(float(lum(s_)),1e-4));z=I&(w.pid==i);c_=k_/np.maximum(s_,1e-4);c_/=lum(c_);NC[z]=np.clip(CH[z]*np.clip(c_,.6,1.6),.6,1.6);F[z]=np.clip((1+old[z])*np.clip(bright,.5,3.)-1,0,8);NC[z]*=float(np.clip(np.median((1+old[z])*bright/(1+F[z])),.45,1.));rep[f"side {j} {w.P[i]['key']}"]=dict(klein=k_.round(3).tolist(),game=s_.round(3).tolist())
-gl=ok&w.glass[w.pid]&(w.layer==1)&w.ok;up=gl&(w.pt[...,1]>w.B['street']['split']);dn=gl&~up;B=R['base']
+            fr=pa&(w.layer==1)&(w.pid==w.wall);cap=float(np.percentile(F[fr],90)) if fr.any() else 8.
+            k_,s_=ks[m].mean(0),ss[m].mean(0);bright=float(lum(k_)/max(float(lum(s_)),1e-4));z=I&(w.pid==i);c_=k_/np.maximum(s_,1e-4);c_/=lum(c_);NC[z]=np.clip(CH[z]*np.clip(c_,.6,1.6),.6,1.6);F[z]=np.clip((1+old[z])*np.clip(bright,.5,3.)-1,0,8);NC[z]*=float(np.clip(np.median((1+old[z])*bright/(1+F[z])),.45,1.));F[z]=np.minimum(F[z],max(cap,1.));rep[f"side {j} {w.P[i]['key']}"]=dict(klein=k_.round(3).tolist(),game=s_.round(3).tolist())
+gl=ok_&w.glass[w.pid]&(w.layer==1)&w.ok;up=gl&(w.pt[...,1]>w.B['street']['split']);dn=gl&~up;B=R['base']
 if mode=='first':
     def need(m):
         a=[lum(d[0][m]).mean() for d in D];t=T[m].mean();return (max(.03,shine[0]-(a[0]-t)/max((a[1]-a[0])/(shine[1]-shine[0]),1e-4)) if t<a[0] else float(np.interp(t,a,shine))),[round(float(x),3) for x in a]+[round(float(t),3)]

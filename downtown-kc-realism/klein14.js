@@ -52,9 +52,46 @@ function claim(city,b,n){
     if(m.userData.klein===n)continue;
     if(!m.userData.klein){mark(m,g);continue;}
     if(Array.isArray(o.material))continue;
-    const c=divide(o,b);if(!c)continue;
+    const c=b.box.claim>1?cut(o,b):divide(o,b);if(!c)continue;
     const u=m.userData;m.userData={};c.material=m.clone();m.userData=u;c.material.userData={...u};delete c.material.userData.kleinGlass;mark(c.material,g);klein.split++;
   }
+}
+const copy=m=>{const u=m.userData;m.userData={};const c=m.clone();m.userData=u;c.userData={...u};return c;};
+// Newer buildings: as divide, but a long piece that runs past the end of the building is cut there, and a part that is this building's alone counts too.
+function cut(o,b){
+  const [U,V]=b.box.frame,e=b.box.main,w=b.box.side.filter(q=>q.wall),deep=Math.max(e.v1,...w.map(q=>q.v1)),W=o.updateWorldMatrix(true,false)||o.matrixWorld,A=e.u0-.02,Z=e.u1+.02,p=new T.Vector3(),M=new T.Matrix4();
+  const lo=e.u0-.4+Math.min(0,...w.map(q=>q.at+q.lean*(q.v1-q.v0)-e.u0||0)),hi=e.u1+.4+Math.max(0,...w.map(q=>q.at+q.lean*(q.v1-q.v0)-e.u1||0));
+  const at=p=>[p.x*U[0]+p.z*U[1]+U[2],p.x*V[0]+p.z*V[1]+V[2]],here=(u,v)=>u>lo&&u<hi&&v>e.v0-3.7&&v<deep+.6,over=(a,z,v)=>v>e.v0-3.7&&v<deep+.6&&(a<A-.4&&z>A+.4||a<Z-.4&&z>Z+.4);
+  const like=(g,m)=>{const c=new T.Mesh(g,m);c.name=o.name;c.position.copy(o.position);c.quaternion.copy(o.quaternion);c.scale.copy(o.scale);c.matrixAutoUpdate=o.matrixAutoUpdate;c.matrix.copy(o.matrix);c.castShadow=o.castShadow;c.receiveShadow=o.receiveShadow;c.renderOrder=o.renderOrder;c.layers.mask=o.layers.mask;c.frustumCulled=o.frustumCulled;c.visible=o.visible;c.userData={...o.userData};delete c.userData.cellKey;c.userData.cut=o.userData.cut=1;o.parent.add(c);c.updateMatrixWorld(true);return c;};
+  if(o.isInstancedMesh){
+    if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const x=o.geometry.boundingBox,long=[];
+    if(!Object.values(o.geometry.attributes).some(a=>a.isInstancedBufferAttribute))for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);M.premultiply(W);let a=1e9,z=-1e9,v=0;for(let k=0;k<8;k++){const q=at(p.set(k&1?x.max.x:x.min.x,k&2?x.max.y:x.min.y,k&4?x.max.z:x.min.z).applyMatrix4(M));a=Math.min(a,q[0]);z=Math.max(z,q[0]);v+=q[1]/8;}if(over(a,z,v))long.push(i);}
+    if(long.length){ // long copies become plain triangles that can be cut
+      const s=o.geometry.index?o.geometry.toNonIndexed():o.geometry,n=s.attributes.position.count,g=new T.BufferGeometry(),K=new T.Matrix3(),c=new T.Color(),q=new T.Vector3();
+      for(const k of ['position','normal','uv']){const a=s.attributes[k];if(!a)continue;const r=new Float32Array(n*long.length*a.itemSize);long.forEach((i,j)=>{o.getMatrixAt(i,M);K.getNormalMatrix(M);for(let h=0;h<n;h++){if(k==='uv'){r[(j*n+h)*2]=a.getX(h);r[(j*n+h)*2+1]=a.getY(h);}else{q.fromBufferAttribute(a,h);k==='position'?q.applyMatrix4(M):q.applyMatrix3(K).normalize();q.toArray(r,(j*n+h)*3);}}});g.setAttribute(k,new T.BufferAttribute(r,a.itemSize));}
+      const m=copy(o.material);if(o.instanceColor){const r=new Float32Array(n*long.length*3);long.forEach((i,j)=>{o.getColorAt(i,c);for(let h=0;h<n;h++)c.toArray(r,(j*n+h)*3);});g.setAttribute('color',new T.BufferAttribute(r,3));m.vertexColors=true;}
+      const rest=[];for(let i=0;i<o.count;i++)if(!long.includes(i))rest.push(i);
+      rest.forEach((i,k)=>{o.getMatrixAt(i,M);o.setMatrixAt(k,M);if(o.instanceColor){o.getColorAt(i,c);o.setColorAt(k,c);}});o.count=rest.length;o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true;
+      const whole=like(g,m),mine=cut(whole,b);if(mine){const y=copy(mine.material);delete y.userData.kleinGlass;y.userData.klein=klein.list.indexOf(b)+1;mine.material=y;}
+      if(!o.count){o.visible=false;return null;}
+    }
+    let any=false,all=true;const mid=x.getCenter(new T.Vector3());for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);p.copy(mid).applyMatrix4(M).applyMatrix4(W);here(...at(p))?any=true:all=false;}
+    return any?all?o:divide(o,b):null;
+  }
+  const G=o.geometry,P=G.attributes.position,ix=G.index,N=(ix?ix.count:P.count)/3|0,yes=[],rest=[],stay=[],id=k=>ix?ix.getX(k):k;if(G.groups.length>1)return null;
+  for(let i=0;i<N;i++){
+    const t=[id(i*3),id(i*3+1),id(i*3+2)],q=t.map(k=>at(p.fromBufferAttribute(P,k).applyMatrix4(W))),us=q.map(r=>r[0]),v=(q[0][1]+q[1][1]+q[2][1])/3,flat=Math.max(...us)-Math.min(...us)<.03;
+    if(flat&&(Math.abs(us[0]-e.u0)<.15||Math.abs(us[0]-e.u1)<.15)&&!b.box.side.some(r=>Math.abs(r.at-us[0])<.3)){stay.push(...t);continue;} // the face around the corner belongs to the front on that side
+    if(!over(Math.min(...us),Math.max(...us),v)){if(here((us[0]+us[1]+us[2])/3,v))yes.push([t,1,0,0],[t,0,1,0],[t,0,0,1]);else stay.push(...t);continue;}
+    let poly=[[1,0,0],[0,1,0],[0,0,1]];const u=r=>r[0]*us[0]+r[1]*us[1]+r[2]*us[2],out=(l,a)=>{for(let k=2;k<l.length;k++)for(const r of [l[0],l[k-1],l[k]])a.push([t,...r]);};
+    for(const [c,s] of [[A,1],[Z,-1]]){const I=[],O=[];poly.forEach((r,k)=>{const n=poly[(k+1)%poly.length],d=(u(r)-c)*s,f=(u(n)-c)*s;(d>=0?I:O).push(r);if(d>=0!==f>=0){const h=d/(d-f),x=r.map((a,j)=>a+(n[j]-a)*h);I.push(x);O.push(x);}});out(O,rest);poly=I;if(poly.length<3)break;}
+    out(poly,yes);
+  }
+  if(!yes.length)return null;if(!stay.length&&!rest.length)return o;
+  const make=l=>{const g=new T.BufferGeometry();for(const [k,a] of Object.entries(G.attributes)){const s=a.itemSize,r=new Float32Array(l.length*s);l.forEach(([t,x,y,z],i)=>{for(let j=0;j<s;j++)r[i*s+j]=(x?a.getComponent(t[0],j)*x:0)+(y?a.getComponent(t[1],j)*y:0)+(z?a.getComponent(t[2],j)*z:0);});g.setAttribute(k,new T.BufferAttribute(r,s));}g.computeBoundingBox();g.computeBoundingSphere();return g;};
+  const c=like(make(yes),o.material);if(rest.length)like(make(rest),o.material);
+  if(stay.length){const g=new T.BufferGeometry();for(const [k,a] of Object.entries(G.attributes))g.setAttribute(k,a);g.setIndex(stay);g.boundingBox=G.boundingBox;g.boundingSphere=G.boundingSphere;o.geometry=g;}else o.visible=false;
+  return c;
 }
 function divide(o,b){ // pieces of o inside this building's box, as a second object that shares all its data
   const [U,V]=b.box.frame,e=b.box.main,w=b.box.side.filter(q=>q.wall),deep=Math.max(e.v1,...w.map(q=>q.v1)),p=new T.Vector3(),M=new T.Matrix4(),W=o.updateWorldMatrix(true,false)||o.matrixWorld;
