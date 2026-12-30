@@ -32,6 +32,8 @@ Not solved yet:
 - Wall that no camera sees, under and beside upstairs awnings, stays unpainted with stepped edges.
 - A return wall made of a second mesh (Blue Sushi's recessed corner) is painted only in part.
 - `BRGR` around the corner came out paler than its Klein pictures, and its paint fades out half way along the wall, where the next shop begins.
+- `verify.py` counts hedges and sidewalk as uncovered parts of a front. Real finds on 29 December: 801's window returns (14% painted), Blue Sushi's metal detail (47%), one 801 reflection camera with something in front of it.
+- The run past the front was not finished for the four fronts of 29 December: four at once in software rendering take longer than three minutes. Start them earlier or one by one.
 - `survey.py` finds the same walls as the settings made by hand on BRGR, Blue Sushi and 801 Chophouse. A block started from names alone has not been run from start to end.
 
 Rules, kept in `control.py` and `/work/<id>/ledger.json`:
