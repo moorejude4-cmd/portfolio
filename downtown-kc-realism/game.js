@@ -86,7 +86,7 @@ async function main(){
   const pools=gl?localLights(scene,localCity):null;
   if(gl){await fx14(scene,localCity);await klein14(localCity,renderer,spawn);closePack();if(!gpu){wearWebGL(scene);giWebGL(scene);}}
   if(gpu){renderer.kcPrepare=gpu.materials(renderer);scene.traverse(renderer.kcPrepare);}
-  if(gpu&&!options.mobile&&!economy&&options.solid)await import('./solid.js').then(async m=>{kc.solid=await m.solidShapes(localCity,camera,renderer);}).catch(e=>console.warn('Shapes stay apart:',e));
+  if(gpu&&!economy&&options.solid)await import('./solid.js').then(async m=>{kc.solid=await m.solidShapes(localCity,camera,renderer);}).catch(e=>console.warn('Shapes stay apart:',e));
   let updateTiles=null;
   if(gl&&options.far==='built')get('stream-status').hidden=true;
   else if(gl){
@@ -103,7 +103,7 @@ async function main(){
   const resize=()=>{renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();pipeline?.resize(innerWidth,innerHeight);};
   const audio=soundscape(),panel=graphicsPanel(audio),adapt=gl?adaptiveResolution(renderer,resize):null;
   resize();addEventListener('resize',resize);
-  const economyView=touch&&options.low,blocks=options.cells&&gpu&&(options.mobile||options.cells==='on')&&gl?await import('./cells.js').then(m=>m.cells({T,scene,city:localCity,renderer,camera,sun,gpu:!!gpu,phone:options.mobile})).catch(e=>{console.warn('Block loading unavailable:',e);return null;}):null;
+  const economyView=touch&&options.low,blocks=options.cells&&gpu&&gl?await import('./cells.js').then(m=>m.cells({stream:!!(options.mobile||options.cells==='on'),T,scene,city:localCity,renderer,camera,sun,gpu:!!gpu,phone:options.mobile})).catch(e=>{console.warn('Block loading unavailable:',e);return null;}):null;
   if(gpu&&!options.mobile&&options.pack){ // Pack the pictures before anything is drawn with them.
     hint.textContent='Packing pictures';
     try{const {squeezer}=await import('./squeeze.js'),run=squeezer(renderer);if(run){const r=await run(scene);console.log('Pictures packed',r.mb.join(' to ')+' MB',r.packed+' packed',r.kept+' kept');}}catch(e){console.warn('Picture packing unavailable:',e);}

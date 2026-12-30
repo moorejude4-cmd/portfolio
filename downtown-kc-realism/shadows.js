@@ -33,7 +33,7 @@ export function shadows(r,scene,camera,sun){
     if(gpu){
       const cascades=sun.shadow.shadowNode;
       sun.shadow.autoUpdate=false;
-      if(options.solid&&!options.mobile)for(const l of [sun,...(cascades?.lights||[])])l.shadow.camera.layers.enable(4); // shapes that only the sun sees, see solid.js
+      if(options.solid)for(const l of [sun,...(cascades?.lights||[])])l.shadow.camera.layers.enable(4); // shapes that only the sun sees, see solid.js
       if(cascades?.camera&&changed)cascades.updateFrustums();
       for(const l of cascades?.lights||[]){l.shadow.autoUpdate=false;l.shadow.needsUpdate=dirty;}
       sun.shadow.needsUpdate=dirty;

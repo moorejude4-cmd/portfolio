@@ -15,7 +15,8 @@ export function hash(s){let h=2166136261;for(const c of new TextEncoder().encode
 
 const SIZE=12,HIDDEN=4,GONE=5;       // layer 4: out of sight but still casts its shadow. Layer 5: not drawn at all
 const NEAR=30,KEEP_MS=6000;          // always draw what is this close; keep pictures this long after they leave view
-export async function cells({T,scene,city,renderer,camera,sun,gpu,phone}){
+export async function cells({T,scene,city,renderer,camera,sun,gpu,phone,stream=true}){ // stream: false on a computer, where only the drawing is cut down and every picture stays
+ 
   const file=await fetch('./assets/cells.json').then(r=>r.json()),rows=new Map(),index=new Map(file.keys.map((k,i)=>[k,i]));
   for(const [k,b] of Object.entries(file.cells)){const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);rows.set(k,u);}
   scene.updateMatrixWorld(true);
@@ -41,7 +42,7 @@ export async function cells({T,scene,city,renderer,camera,sun,gpu,phone}){
   }
   // Pictures used only by fixed objects can come and go. Anything shared with moving things stays.
   const pics=new Map(),list=m=>Object.values(m).filter(t=>t?.isTexture&&!t.isRenderTargetTexture&&!t.isDepthTexture);
-  if(gpu){
+  if(gpu&&stream){
     const pinned=new Set();
     scene.traverse(o=>{if(!o.material)return;for(const m of [].concat(o.material)){for(const t of Object.values(m.userData?.b14||{}))if(t?.isTexture)pinned.add(t);if(!known.has(o))for(const t of list(m))pinned.add(t);}});
     const kept=new Set();for(const t of pinned){kept.add(t.source);if(t.source.data)kept.add(t.source.data);} // the same image can sit behind several textures
@@ -114,7 +115,7 @@ export async function cells({T,scene,city,renderer,camera,sun,gpu,phone}){
     const p=camera.position;if(gpu)shadowCams();
     if(cell(p)!==at||Math.hypot(p.x-spot.x,p.z-spot.z)>4)place(p,ms);
     else if(ms>next)for(const e of fixed)if(e.soon)for(const [q] of e.tex)q.want=ms;
-    if(!gpu)return;
+    if(!gpu||!stream)return;
     step(queue[0]?.have<0&&queue[0].view?6:phone?2:4);stats.waiting=queue.length; // a few per frame, so walking never stalls
     if(ms>next){next=ms+400;let n=phone?12:20;stats.held=stats.packed=0;
       for(const q of pics.values()){if(q.have>=0)stats.held++;if(q.blob)stats.packed++;if(ms-q.want>KEEP_MS&&n&&drop(q)){n--;stats.dropped++;}}
