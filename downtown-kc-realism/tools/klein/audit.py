@@ -1,0 +1,31 @@
+"""Every surface of the running game, for every pass it is drawn in: which pictures its shader needs at once, and which program it is.
+python audit.py GAME_DIR OUT.json [QUERY] [phone]
+The real game builds its real shaders for the real WebGPU backend. Only the last step, turning finished shader text into machine code, is left out, so it takes a minute instead of twenty.
+Nothing is drawn. A surface over the limit of the standard (16 sampled pictures, 16 samplers) is reported by name with its list."""
+import sys,os,json,time,subprocess,collections
+from playwright.sync_api import sync_playwright
+D,OUT=sys.argv[1:3];QUERY=sys.argv[3] if len(sys.argv)>3 else '';PHONE='phone' in sys.argv[4:];T0=time.time();port=8300+os.getpid()%600
+src=open(D+'/game.js').read();gpu=open(D+'/gpu.js').read()
+def swap(s,a,b):assert s.count(a)>=1,a;return s.replace(a,b,1)
+src=swap(src,"await prep.view(say(0,.35));","window.__audit={T,renderer,scene,camera,localCity};await window.__auditStart(renderer);await prep.view(say(0,.35));await prep.around(say(.35,.35));await prep.ahead(say(.7,.28));await prep.rest(200,{near:pipeline.near,reach:()=>true,linkedAll:()=>{}}).catch(e=>console.warn('rest',e));window.__auditDone=1;await new Promise(()=>{});")
+gpu=gpu.replace("console.error(e.error.message);retryGL(e.error);","(window.__gpuErrors??=[]).push(e.error.message);").replace("},{once:true});","});")
+JS=r"""window.__auditStart=async r=>{const seen=new Map(),rows=[];window.__rows=rows;const name=t=>t?.name||t?.image?.src?.split('/').pop()?.slice(0,50)||t?.image?.currentSrc||(t?.isDepthTexture?'depth':'')||t?.constructor?.name||'?';
+const P=r._pipelines;P.getForRender=ro=>{const st=ro.getNodeBuilderState(),frag=st.fragmentShader,L=[];let ubo=0,store=0;for(const g of ro.getBindings())for(const b of g.bindings){if(b.isSampledTexture&&(b.visibility&2))L.push([name(b.texture),b.texture?.uuid?.slice(0,8)||'',b.name,b.isStorageTexture?1:0]);else if(b.isUniformBuffer)ubo++;else if(b.isStorageBuffer)store++;}
+ const samplers=ro.getBindings().reduce((a,g)=>a+g.bindings.filter(b=>b.isSampler&&!b.isSampledTexture&&(b.visibility&2)).length,0),m=ro.material,tgt=ro.context.renderTarget?.texture?.name||'';
+ const k=m.uuid+'|'+frag.length+'|'+L.length+'|'+tgt;if(seen.has(k)){seen.get(k).n++;return {};}const h=s=>{let a=5381;for(let i=0;i<s.length;i++)a=(a*33^s.charCodeAt(i))>>>0;return a.toString(36);};
+ const row={object:ro.object.name||ro.object.type,material:m.name||m.type,klein:m.userData.klein||0,glass:m.userData.kleinGlass||0,reuse:m.userData.reuse?1:0,keys:Object.keys(m.userData).filter(q=>/b14|fx|probe|room|gi|leaf|weather|detail|klein|labelAtlas/.test(q)).join(' '),textures:L.length,samplers,ubo,store,list:L,frag:h(frag),vert:h(st.vertexShader),size:frag.length,clear:m.transparent?1:0,n:1};seen.set(k,row);rows.push(row);return {};};
+};"""
+srv=subprocess.Popen([sys.executable,'-m','http.server',str(port),'--directory',D],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(.7)
+try:
+  with sync_playwright() as p:
+    ex='/usr/bin/google-chrome';b=p.chromium.launch(**({'executable_path':ex} if os.path.exists(ex) else {}),headless=True,args=['--no-sandbox','--ignore-gpu-blocklist','--enable-unsafe-webgpu','--disable-gpu-watchdog','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-webgpu-adapter=swiftshader'])
+    pg=b.new_context(viewport={'width':480,'height':320},**({'device_scale_factor':1.5,'has_touch':True,'is_mobile':True} if PHONE else {})).new_page();pg.set_default_timeout(800000)
+    pg.on('pageerror',lambda e:print('PAGE',str(e)[:400],flush=True));pg.on('console',lambda m:print('CON',m.text[:300],flush=True) if m.type in('error','warning') and 'Validat' not in m.text and 'Invalid Bind' not in m.text and '404' not in m.text and 'accounts' not in m.text and 'Failed to load' not in m.text else None)
+    pg.route('**/game.js',lambda r:r.fulfill(body=src,content_type='text/javascript'));pg.route('**/gpu.js',lambda r:r.fulfill(body=gpu,content_type='text/javascript'));pg.add_init_script(JS)
+    pg.goto(f'http://localhost:{port}/index.html?renderer=webgpu&quality=high&far=built&sound=off&adaptive=off&pack=off&cells=off&time=day{QUERY}',wait_until='domcontentloaded')
+    pg.wait_for_function('window.__auditDone',polling=500);R=pg.evaluate('({rows:__rows,errors:[...new Set(window.__gpuErrors||[])],info:{...__audit.renderer.info.memory},gpu:!!__audit.renderer.backend.isWebGPUBackend})')
+    R['klein']=pg.evaluate("import('./klein14.js').then(m=>({walls:m.klein.list.length,materials:m.klein.materials,split:m.klein.split,shared:m.klein.shared||0,stats:m.klein.stats}))");R['seconds']=round(time.time()-T0,1);json.dump(R,open(OUT,'w'))
+finally:srv.kill()
+r=R['rows'];mx=lambda k:max((q[k] for q in r),default=0);print('WebGPU',R['gpu'],'| surfaces',len(r),'| programs',len({q['frag'] for q in r}),'| Klein surfaces',sum(q['klein']>0 for q in r),'in',len({q['frag'] for q in r if q['klein']}),'programs | most pictures',mx('textures'),'samplers',mx('samplers'),'| over 16:',sum(q['textures']>16 or q['samplers']>16 for q in r),'|',R['klein'],'|',R['seconds'],'s');print('counts',sorted(collections.Counter(q['textures'] for q in r).items()));print('errors',R['errors'][:3])
+for q in sorted(r,key=lambda q:-q['textures'])[:4]:print(q['textures'],q['object'],'|',q['keys'],'|',[x[0] for x in q['list']])
+if any(q['textures']>16 or q['samplers']>16 for q in r) or not R['gpu']:raise SystemExit(1)

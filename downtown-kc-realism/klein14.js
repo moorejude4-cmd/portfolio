@@ -10,46 +10,66 @@ import * as T from './vendor/three.module.js';
 import {options} from './options.js';
 import {picture,openPack,closePack} from './pack14.js';
 import {cellKey} from './cells.js';
+import {makeStore,rowOf,PAINT} from './klein-store.js';
 const Q=new URLSearchParams(location.search);
-// Metres from the front: bring the full pictures in, let them go, and how many walls may be full at the same time (nearest first).
-const REACH=options.mobile?{in:28,out:36,max:10}:{in:60,out:75,max:44};
-export const klein={on:Q.get('klein')!=='off',list:[],materials:0,split:0,stats:{loads:0,drops:0,full:0,far:0,packed:0,shared:0},update(){}};
-const dress=(t,name,aniso)=>{t.colorSpace=T.SRGBColorSpace;t.flipY=false;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.anisotropy=aniso;t.name=name;return t;};
-const plain=(t,name)=>{t.colorSpace=T.NoColorSpace;t.flipY=false;t.generateMipmaps=false;t.minFilter=T.LinearFilter;t.premultiplyAlpha=false;t.name=name;return t;};
+// Metres from the front: bring the full pictures in, let them go, how many walls may be full at the same time (nearest first), and the most layers of 4096 x 4096 they may take.
+const REACH=options.mobile?{in:28,out:36,max:10,layers:8}:{in:60,out:75,max:44,layers:24};
+export const klein={on:Q.get('klein')!=='off',list:[],store:null,materials:0,split:0,stats:{loads:0,drops:0,full:0,far:0,waiting:0,shared:0},update(){}};
 const keyOf=(o,m)=>o.name+'|'+m.name+'|'+(m.metalness>.8?'mirror':m.transparent?'clear':'solid');
-// Everything the shader reads from these pictures goes through here, so they can be changed while the game runs.
-export function kleinNode(b,which,node){b.nodes[which].push(node);return node;}
-function show(b,which,t){const old=b[which];b[which]=t;for(const n of b.nodes[which])n.value=t;if(which==='view'&&b.pane)b.pane.ready.value=t.isDataTexture?0:1;return old;}
-const dot=(...c)=>{const t=new T.DataTexture(new Uint8Array(c),1,1);t.needsUpdate=true;return t;};
-let none=null; // before a wall's far copy has arrived: a guide that covers nothing, so the wall shows the game's own surface
-const image=async(url)=>{const b=await fetch(url).then(r=>{if(!r.ok)throw Error(r.status+' '+url);return r.blob();}),t=new T.Texture(await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'}));t.needsUpdate=true;return t;};
-// One picture on the graphics chip however many walls use it: neighbours that share a view of the street name the same file.
+const image=async url=>createImageBitmap(await fetch(url).then(r=>{if(!r.ok)throw Error(r.status+' '+url);return r.blob();}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+const breathe=()=>new Promise(r=>{let done=0;const go=()=>{if(!done++)r();};requestAnimationFrame(go);setTimeout(go,60);});
+// One copy of a picture however many walls use it: neighbours that share a view of the street name the same file. Holds the place in the array.
 const held=new Map();
-async function hold(key,make){let h=held.get(key);if(h){h.n++;klein.stats.shared++;return h.t;}h={n:1,t:make()};held.set(key,h);try{return await h.t;}catch(e){held.delete(key);throw e;}}
-function letGo(key){const h=held.get(key);if(!h||--h.n)return;held.delete(key);h.t.then(t=>{t.dispose();t.source?.data?.close?.();if(t.mipmaps)t.mipmaps=[];}).catch(()=>{});}
-let squeeze=null;
-async function settle(renderer,t){ // on the graphics chip at a quarter of the size where it can be, before anything draws with it
-  if(!renderer)return;renderer.initTexture(t);
-  if(!options.mobile&&options.gpu&&!t.isCompressedTexture&&Q.get('kleinpack')!=='off')try{squeeze??=(await import('./squeeze.js')).squeezer(renderer)||0;if(squeeze){await squeeze({traverse:f=>f({material:{map:t}})},{min:36});klein.stats.packed++;}}catch(e){console.warn('Klein picture kept unpacked:',e);}
-  await new Promise(r=>{let done=0;const go=()=>{if(!done++)r();};requestAnimationFrame(go);setTimeout(go,60);});
+async function hold(key,make){let h=held.get(key);if(h){h.n++;klein.stats.shared++;return h.p;}h={n:1,p:make()};held.set(key,h);let r=null;try{r=await h.p;}finally{if(!r)held.delete(key);}return r;}
+function letGo(key){const h=held.get(key);if(!h||--h.n)return;held.delete(key);h.p.then(r=>r?.free());}
+async function load(url,pad){ // into the shared array. Phones take the file that is already packed for their chip
+  const S=klein.store;if(S.block&&options.mobile){const t=await picture(url,true);if(!t.isCompressedTexture)throw Error('no packed copy of '+url);const r=await S.putPaint(t);t.dispose();return r;}
+  const im=await image(url),r=await S.putPaint(im,pad);im.close();return r;
 }
+const GPU={[T.RGBA_ASTC_4x4_Format]:'astc-4x4-unorm-srgb',[T.RGB_ETC2_Format]:'etc2-rgb8unorm-srgb',[T.RGBA_ETC2_EAC_Format]:'etc2-rgba8unorm-srgb',[T.RGBA_BPTC_Format]:'bc7-rgba-unorm-srgb'};
 export async function klein14(city,renderer,spot){
-  if(!klein.on||!options.gpu||options.low)return;none=[dot(255,0,0,255),dot(128,128,128,255)];
+  klein.renderer=renderer;
+  if(!klein.on||!options.gpu||options.low)return;
   const only=Q.get('klein'),dir='./assets/klein/',get=f=>fetch(dir+f).then(r=>r.ok?r.json():null).catch(()=>null);
   // One index for the whole city: the numbers of every wall. Without it, one file a wall as before.
   let all=await get('city.json');if(!all){const names=await get('buildings.json')||[];all=Object.fromEntries(await Promise.all(names.map(async n=>[n,await get(n+'/building.json')])));}
-  for(const [id,box] of Object.entries(all))if(box&&(!only||only==='on'||only.split(',').includes(id)))try{
-    const b={id,box,guide:none[0],map:none[1],view:box.reflect?none[1]:null,far:null,full:false,busy:false,nodes:{map:[],view:[],guide:[]},lift:box.reflect?.lift?.[options.time]??1,dir:dir+id+'/',sky:dir+(box.reflect?.from||id)+'/reflect-'+options.time,a:options.mobile?4:8};
-    klein.list.push(b);claim(city,b,klein.list.length);
-  }catch(e){console.warn('Klein projection unavailable:',id,e);}
+  for(const [id,box] of Object.entries(all))if(box&&(!only||only==='on'||only.split(',').includes(id)))klein.list.push({id,box,dir:dir+id+'/',sky:dir+(box.reflect?.from||id)+'/reflect-'+options.time,far:null,near:null,full:false,busy:false});
+  if(!klein.list.length)return;
+  let phone=null;if(options.mobile){const t=await picture(klein.list[0].dir+'paint.webp',true).catch(()=>null);phone=t?.isCompressedTexture&&GPU[t.format]||null;t?.dispose();}
+  const cells=(w,h)=>Math.ceil((w+32)/64)*Math.ceil((h+32)/64),L=klein.list,big=L.map(b=>cells(...b.box.size)+(b.box.reflect?.from?0:441)).sort((x,y)=>y-x).slice(0,REACH.max).reduce((x,y)=>x+y,0),small=L.reduce((n,b)=>n+cells(b.box.size[0]/8,b.box.size[1]/8)+9,0);
+  klein.store=await makeStore(renderer,{walls:L.length,paintLayers:Math.min(REACH.layers,Math.ceil((big/.8+small)/4096)),guideLayers:Math.ceil((Math.min(L.length,REACH.max)*2700/.7+L.length*760)/16384)+1,pack:Q.get('kleinpack')!=='off',phone});
+  const o=await makeIndex(city);L.forEach((b,i)=>{b.n=i+1;const r=rowOf(b,options.time,(id,n)=>console.warn('Klein: more patches than a row holds',id,n));klein.store.write(i,0,...r);try{claim(o,b);}catch(e){console.warn('Klein projection unavailable:',b.id,e);}});
+  klein.materials=variants.size;
   if(Q.get('reuse')==='on')await reuse(city).catch(e=>console.warn('Shared materials unavailable:',e));
-  if(spot)await Promise.all(near(spot,REACH.in).slice(0,REACH.max).map(b=>distant(b,null).then(()=>bring(b,null)).catch(e=>console.warn('Klein pictures not loaded',b.id,e))));
+  if(spot)for(const b of near(spot,REACH.in).slice(0,REACH.max))await distant(b).then(()=>bring(b)).catch(e=>console.warn('Klein pictures not loaded',b.id,e));
   let later=0;klein.next=0;
   klein.update=(p,ms)=>{
-    if(ms<klein.next)return;klein.next=ms+300;const L=klein.list.map(b=>[reach(b,p),b]).sort((x,y)=>x[0]-y[0]);
-    for(let i=0;i<L.length;i++){const [d,b]=L[i];if(b.busy)continue;if(b.full&&(d>REACH.out||i>=REACH.max+3))drop(b);else if(!b.full&&d<REACH.in&&i<REACH.max)again(b,renderer);}
-    if(later<3)for(const [,b] of L)if(!b.far&&!b.busy){later++;b.busy=true;distant(b,renderer).catch(()=>{b.far={};}).finally(()=>{later--;b.busy=false;});if(later>=3)break;} // small copies of everything else, nearest first
+    if(ms<klein.next)return;klein.next=ms+300;const L=klein.list.map(b=>[reach(b,p),b]).sort((x,y)=>x[0]-y[0]);let on=0;
+    for(let i=L.length-1;i>=0;i--){const [d,b]=L[i];if(!b.busy&&b.full&&(d>REACH.out||i>=REACH.max+3))drop(b);} // first make room, then fill it
+    for(let i=0;i<L.length&&i<REACH.max&&on<4;i++){const [d,b]=L[i];if(d>=REACH.in)break;if(b.busy)on++;else if(!b.full&&!(b.wait>ms)){on++;again(b,ms);}}
+    if(later<3&&!on)for(const [,b] of L)if(!b.far&&!b.busy&&!(b.wait>ms)){later++;b.busy=true;distant(b).then(ok=>{if(!ok)b.wait=ms+20000;}).catch(()=>{b.wait=ms+20000;}).finally(()=>{later--;b.busy=false;});if(later>=3)break;} // small copies of everything else, nearest first
   };
+}
+const near=(p,r)=>klein.list.map(b=>[reach(b,p),b]).filter(q=>q[0]<r).sort((x,y)=>x[0]-y[0]).map(q=>q[1]);
+// Metres from a point to the painted part of a building.
+export function reach(b,p){const [U,V]=b.box.frame,e=b.box.main,u=p.x*U[0]+p.z*U[1]+U[2],v=p.x*V[0]+p.z*V[1]+V[2],deep=Math.max(e.v1,...b.box.side.map(q=>q.v1));return Math.hypot(Math.max(e.u0-u,0,u-e.u1),Math.max(e.v0-v,0,v-deep));}
+// Tells the shader where a wall's pictures are now. One small write, everything changes at once.
+function point(b,s){const S=klein.store,i=b.n-1,no=[0,0,1,1];S.write(i,7,...(s?.paint?.rect||no),...(s?.guide?.rect||no),...(s?.view?.rect||no),s?.paint?.layer??0,s?.paint&&s?.guide?s.guide.layer:-1,s?.view?s.view.layer:-1);}
+const undo=s=>{if(!s)return;s.paint?.free();s.guide?.free();if(s.view)letGo(s.key);};
+// All of a wall's pictures or none: without room for one of them the others go back.
+async function fetchSet(b,small){
+  const S=klein.store,x=small?'-small':'',key=b.sky+x,s={key},pad=small?8:16;
+  const jobs=[load(b.dir+'paint'+x+'.webp',pad).then(r=>{s.paint=r;}),(small?image(b.dir+'guide-small.png').catch(()=>image(b.dir+'guide.png')):image(b.dir+'guide.png')).then(im=>{s.guide=S.putGuide(im);im.close();}),b.box.reflect?hold(key,()=>load(b.sky+x+'.webp',small?8:16)).then(r=>{s.view=r;}):null];
+  const bad=(await Promise.allSettled(jobs)).find(r=>r.status==='rejected');if(bad||!s.paint||!s.guide||b.box.reflect&&!s.view){undo(s);if(bad)throw bad.reason;return null;}return s;
+}
+// The far copy: an eighth of the size, stays for the visit. It already has more detail than the screen shows from outside the reach.
+async function distant(b){if(b.far)return true;const s=await fetchSet(b,true);if(!s)return false;b.far=s;klein.stats.far++;if(!b.full)point(b,s);return true;}
+async function bring(b){const s=await fetchSet(b,false);if(!s){klein.stats.waiting++;return false;}b.near=s;b.full=true;point(b,s);klein.stats.loads++;klein.stats.full++;return true;}
+async function again(b,ms){b.busy=true;try{if(options.mobile)await openPack(klein.renderer);if(!b.far)await distant(b);await breathe();if(!await bring(b))b.wait=ms+3000;}catch(e){console.warn('Klein pictures not loaded',b.id,e);b.wait=ms+20000;}b.busy=false;if(!klein.list.some(q=>q.busy))closePack();}
+function drop(b){if(!b.far)return;const s=b.near;point(b,b.far);b.near=null;b.full=false;undo(s);klein.stats.drops++;klein.stats.full--;}
+// A new version of one wall, or a new wall's pictures, in the running game. Nothing is compiled again: other numbers, other pictures, same shader.
+export async function renew(id,box,files){
+  const b=klein.list.find(q=>q.id===id);if(!b)return false;b.box=box;const old=[b.near,b.far];b.near=b.far=null;b.full=false;held.delete(b.sky);held.delete(b.sky+'-small');if(files)b.dir=files;klein.store.write(b.n-1,0,...rowOf(b,options.time));for(const o of klein.index.of(b))if(o.userData.kw===b.n)o.userData.kt=toneOf(b,o);const ok=await bring(b);undo(old[0]);undo(old[1]);return ok;
 }
 // Shared Klein materials for walls that have no picture of their own (?reuse=on, off until it has been looked at).
 const TILES=[['brick',/brick/i,'b14-brick.jpg',2,.0667],['stone',/stone|terra|limestone|granite|cornice|ashlar|cream/i,'b14-stone.jpg',2.4,0],['wall',/concrete|garage|deck|slab|precast|Building|Street|Boulevard|Avenue|Lofts|Apartments|Hotel|12th|Oak|Midland/i,'b14-wall.jpg',2.4,0]];
@@ -58,54 +78,41 @@ async function reuse(city){
   const T_=[];for(const [name,test,file,metres,row] of TILES){const t=await new T.TextureLoader().loadAsync('./assets/textures/'+file);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.name='shared '+name;const c=new OffscreenCanvas(16,16),g=c.getContext('2d');g.drawImage(t.image,0,0,16,16);const d=g.getImageData(0,0,16,16).data,mean=[0,0,0];for(let i=0;i<d.length;i+=4)for(let j=0;j<3;j++)mean[j]+=(d[i+j]/255)**2.2/256;T_.push([test,{name,tile:t,metres,row,mean}]);}
   klein.shared=0;city.traverse(o=>{if(!o.isMesh||NOT.test(o.name))return;for(const m of [].concat(o.material)){if(!m.isMeshStandardMaterial||m.transparent||m.metalness>.5||m.userData.klein||m.userData.b14||m.userData.reuse||m.map&&!/heritage|brick-color|concrete-color|terra-color/.test(m.map.image?.src||''))continue;const t=T_.find(t=>t[0].test(o.name+" "+m.name));if(t){m.userData.reuse=t[1];klein.shared++;}}});
 }
-const near=(p,r)=>klein.list.map(b=>[reach(b,p),b]).filter(q=>q[0]<r).sort((x,y)=>x[0]-y[0]).map(q=>q[1]);
-// Metres from a point to the painted part of a building.
-export function reach(b,p){const [U,V]=b.box.frame,e=b.box.main,u=p.x*U[0]+p.z*U[1]+U[2],v=p.x*V[0]+p.z*V[1]+V[2],deep=Math.max(e.v1,...b.box.side.map(q=>q.v1));return Math.hypot(Math.max(e.u0-u,0,u-e.u1),Math.max(e.v0-v,0,v-deep));}
-// The far copy: an eighth of the size, stays for the visit. It already has more detail than the screen shows from outside the reach.
-async function distant(b,renderer){
-  if(b.far)return;const [m,g,v]=await Promise.all([image(b.dir+'paint-small.webp'),image(b.dir+'guide-small.png').catch(()=>image(b.dir+'guide.png')),b.view?hold(b.sky+'-small',()=>image(b.sky+'-small.webp')).catch(()=>null):null]);
-  dress(m,'Klein '+b.id+' small',b.a);plain(g,'Klein guide '+b.id+' small');if(v)dress(v,'Klein reflections '+b.id+' small',1);
-  if(renderer)for(const t of [m,g])await settle(renderer,t);b.far={map:m,guide:g,view:v};klein.stats.far++;if(!b.full)for(const k of ['map','guide','view'])if(b.far[k])show(b,k,b.far[k]);
-}
-async function bring(b,renderer){
-  const [m,g,v]=await Promise.all([picture(b.dir+'paint.webp',true),image(b.dir+'guide.png'),b.view?hold(b.sky,()=>picture(b.sky+'.webp',true)):null]);
-  dress(m,'Klein '+b.id,b.a);plain(g,'Klein guide '+b.id);if(v)dress(v,'Klein reflections '+b.id,1);
-  for(const [k,t] of [['guide',g],['map',m],['view',v]])if(t){if(k!=='guide')await settle(renderer,t);show(b,k,t);}
-  b.full=true;klein.stats.loads++;klein.stats.full++;
-}
-async function again(b,renderer){b.busy=true;try{if(!b.far)await distant(b,renderer);await openPack(renderer,!!b.box.ktx||Q.get('kleinktx')==='on');await bring(b,renderer);}catch(e){console.warn('Klein pictures not loaded',b.id,e);}if(!klein.list.some(q=>q.busy&&q!==b))closePack();b.busy=false;}
-function drop(b){if(!b.far?.map)return;for(const k of ['map','guide']){const t=show(b,k,b.far[k]);if(t!==b.far[k]){t.dispose();t.source?.data?.close?.();if(t.mipmaps)t.mipmaps=[];}}if(b.far.view){show(b,'view',b.far.view);letGo(b.sky);}b.full=false;klein.stats.drops++;klein.stats.full--;}
-// Marks every surface that belongs to this building. Buildings share parts (window frames, panes, storefront pieces drawn as copies of one
-// shape). A part already painted as another building's is divided: this building's pieces become an object of their own.
-function claim(city,b,n){
-  const parts=new Set(b.box.parts),panes=new Set(b.box.glass),found=[];
-  city.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){if(!m.isMeshStandardMaterial)continue;const k=keyOf(o,m),g=panes.has(k);if(g?b.view:parts.has(k)){found.push([o,m,g]);break;}}});
-  const mark=(m,g,k)=>{m.userData.klein=n;m.userData.kleinKey=k;if(g)m.userData.kleinGlass=1;klein.materials++;};
-  for(const [o,m,g] of found){
-    if(m.userData.klein===n)continue;
-    const k=keyOf(o,m);if(!m.userData.klein){mark(m,g,k);continue;}
+// Marks every surface that belongs to a wall: which row of the table it reads. Buildings share parts (window frames, panes, storefront pieces drawn as copies of one
+// shape). A part that is already another wall's is divided, and this wall's pieces become an object of their own. Materials are never copied for a wall:
+// each has one painted version for the whole city.
+const variants=new Map(),plainOf=new Map();
+function painted(m,glass){const base=plainOf.get(m)||m,k=base.uuid+(glass?'|g':'');let v=variants.get(k);if(!v){v=copy(base);v.userData.klein=1;delete v.userData.kleinGlass;if(glass)v.userData.kleinGlass=1;variants.set(k,v);plainOf.set(v,base);}return v;}
+const toneOf=(b,o)=>{for(const m of [].concat(o.material)){const t=b.box.tone?.[keyOf(o,m)];if(t)return new T.Vector4(...t,1);}return null;};
+async function makeIndex(city){const keys=new Map(),mats=new Map(),put=(M,k,o)=>{let l=M.get(k);l?l.push(o):M.set(k,[o]);},I=klein.index={add(o){for(const m of [].concat(o.material))if(m.isMeshStandardMaterial){put(keys,keyOf(o,m),o);put(mats,plainOf.get(m)||m,o);}},of(b){const s=new Set();for(const k of [...b.box.parts,...b.box.glass])for(const o of keys.get(k)||[])s.add(o);return s;},keys,mats};city.traverse(o=>{if(o.isMesh)I.add(o);});return I;}
+function claim(I,b){
+  const n=b.n,found=[];for(const [list,g] of [[b.box.parts,false],[b.box.glass,true]])if(!g||b.box.reflect)for(const k of new Set(list))for(const o of I.keys.get(k)||[])found.push([o,k,g]);
+  const wear=(o,k,g)=>{const swap=m=>m.isMeshStandardMaterial&&keyOf(o,m)===k?painted(m,g):m;o.material=Array.isArray(o.material)?o.material.map(swap):swap(o.material);o.userData.kw=n;const t=b.box.tone?.[k];o.userData.kt=t?new T.Vector4(...t,1):null;};
+  for(const [o,k,g] of found){
+    if(o.userData.kw===n)continue;
+    if(!o.userData.kw){const m=[].concat(o.material).find(m=>m.isMeshStandardMaterial&&keyOf(o,m)===k);for(const q of I.mats.get(plainOf.get(m)||m)||[])if(!q.userData.kw&&[].concat(q.material).includes(m)){const j=keyOf(q,m);wear(q,j,g);}wear(o,k,g);continue;} // things made of the same material in one place are one surface
     if(Array.isArray(o.material))continue;
-    const c=b.box.claim>1?cut(o,b):divide(o,b);if(!c)continue;
-    const u=m.userData;m.userData={};c.material=m.clone();m.userData=u;c.material.userData={...u};delete c.material.userData.kleinGlass;mark(c.material,g,k);klein.split++;
+    const c=b.box.claim>1?cut(o,b):divide(o,b);if(!c)continue;if(c!==o)klein.split++;wear(c,k,g);
   }
 }
 const copy=m=>{const u=m.userData;m.userData={};const c=m.clone();m.userData=u;c.userData={...u};return c;};
+const shades=new Map();function coloured(m){const b=plainOf.get(m)||m;let v=shades.get(m);if(!v){v=copy(m);v.vertexColors=true;shades.set(m,v);if(m.userData.klein){const c=copy(b);c.vertexColors=true;plainOf.set(v,c);variants.set(c.uuid+(m.userData.kleinGlass?'|g':''),v);}}return v;}
 // Newer buildings: as divide, but a long piece that runs past the end of the building is cut there, and a part that is this building's alone counts too.
 function cut(o,b){
   const [U,V]=b.box.frame,e=b.box.main,w=b.box.side.filter(q=>q.wall),deep=Math.max(e.v1,...w.map(q=>q.v1)),W=o.updateWorldMatrix(true,false)||o.matrixWorld,A=e.u0-.02,Z=e.u1+.02,p=new T.Vector3(),M=new T.Matrix4();
   const lo=e.u0-.4+Math.min(0,...w.map(q=>q.at+q.lean*(q.v1-q.v0)-e.u0||0)),hi=e.u1+.4+Math.max(0,...w.map(q=>q.at+q.lean*(q.v1-q.v0)-e.u1||0));
   const at=p=>[p.x*U[0]+p.z*U[1]+U[2],p.x*V[0]+p.z*V[1]+V[2]],here=(u,v)=>u>lo&&u<hi&&v>e.v0-3.7&&v<deep+.6,over=(a,z,v)=>v>e.v0-3.7&&v<deep+.6&&(a<A-.4&&z>A+.4||a<Z-.4&&z>Z+.4);
-  const like=(g,m)=>{const c=new T.Mesh(g,m);c.name=o.name;c.position.copy(o.position);c.quaternion.copy(o.quaternion);c.scale.copy(o.scale);c.matrixAutoUpdate=o.matrixAutoUpdate;c.matrix.copy(o.matrix);c.castShadow=o.castShadow;c.receiveShadow=o.receiveShadow;c.renderOrder=o.renderOrder;c.layers.mask=o.layers.mask;c.frustumCulled=o.frustumCulled;c.visible=o.visible;c.userData={...o.userData};delete c.userData.cellKey;c.userData.cut=o.userData.cut=1;o.parent.add(c);c.updateMatrixWorld(true);return c;};
+  const like=(g,m)=>{const c=new T.Mesh(g,m);c.name=o.name;c.position.copy(o.position);c.quaternion.copy(o.quaternion);c.scale.copy(o.scale);c.matrixAutoUpdate=o.matrixAutoUpdate;c.matrix.copy(o.matrix);c.castShadow=o.castShadow;c.receiveShadow=o.receiveShadow;c.renderOrder=o.renderOrder;c.layers.mask=o.layers.mask;c.frustumCulled=o.frustumCulled;c.visible=o.visible;c.userData={...o.userData};delete c.userData.cellKey;c.userData.cut=o.userData.cut=1;o.parent.add(c);c.updateMatrixWorld(true);klein.index.add(c);return c;};
   if(o.isInstancedMesh){
     if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const x=o.geometry.boundingBox,long=[];
     if(!Object.values(o.geometry.attributes).some(a=>a.isInstancedBufferAttribute))for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);M.premultiply(W);let a=1e9,z=-1e9,v=0;for(let k=0;k<8;k++){const q=at(p.set(k&1?x.max.x:x.min.x,k&2?x.max.y:x.min.y,k&4?x.max.z:x.min.z).applyMatrix4(M));a=Math.min(a,q[0]);z=Math.max(z,q[0]);v+=q[1]/8;}if(over(a,z,v))long.push(i);}
     if(long.length){ // long copies become plain triangles that can be cut
       const s=o.geometry.index?o.geometry.toNonIndexed():o.geometry,n=s.attributes.position.count,g=new T.BufferGeometry(),K=new T.Matrix3(),c=new T.Color(),q=new T.Vector3();
       for(const k of ['position','normal','uv']){const a=s.attributes[k];if(!a)continue;const r=new Float32Array(n*long.length*a.itemSize);long.forEach((i,j)=>{o.getMatrixAt(i,M);K.getNormalMatrix(M);for(let h=0;h<n;h++){if(k==='uv'){r[(j*n+h)*2]=a.getX(h);r[(j*n+h)*2+1]=a.getY(h);}else{q.fromBufferAttribute(a,h);k==='position'?q.applyMatrix4(M):q.applyMatrix3(K).normalize();q.toArray(r,(j*n+h)*3);}}});g.setAttribute(k,new T.BufferAttribute(r,a.itemSize));}
-      const m=copy(o.material);if(o.instanceColor){const r=new Float32Array(n*long.length*3);long.forEach((i,j)=>{o.getColorAt(i,c);for(let h=0;h<n;h++)c.toArray(r,(j*n+h)*3);});g.setAttribute('color',new T.BufferAttribute(r,3));m.vertexColors=true;}
+      const m=o.instanceColor?coloured(o.material):o.material;if(o.instanceColor){const r=new Float32Array(n*long.length*3);long.forEach((i,j)=>{o.getColorAt(i,c);for(let h=0;h<n;h++)c.toArray(r,(j*n+h)*3);});g.setAttribute('color',new T.BufferAttribute(r,3));}
       const rest=[];for(let i=0;i<o.count;i++)if(!long.includes(i))rest.push(i);
       rest.forEach((i,k)=>{o.getMatrixAt(i,M);o.setMatrixAt(k,M);if(o.instanceColor){o.getColorAt(i,c);o.setColorAt(k,c);}});o.count=rest.length;o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true;
-      const whole=like(g,m),mine=cut(whole,b);if(mine){const y=copy(mine.material);delete y.userData.kleinGlass;y.userData.klein=klein.list.indexOf(b)+1;mine.material=y;}
+      const whole=like(g,m);const mine=cut(whole,b);if(mine){mine.userData.kw=b.n;const t=toneOf(b,mine);mine.userData.kt=t;}
       if(!o.count){o.visible=false;return null;}
     }
     let any=false,all=true;const mid=x.getCenter(new T.Vector3());for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);p.copy(mid).applyMatrix4(M).applyMatrix4(W);here(...at(p))?any=true:all=false;}
@@ -149,6 +156,6 @@ function divide(o,b){ // pieces of o inside this building's box, as a second obj
     c=new T.Mesh(geo(yes),o.material);o.geometry=geo(no);
   }
   c.name=o.name;c.position.copy(o.position);c.quaternion.copy(o.quaternion);c.scale.copy(o.scale);c.matrixAutoUpdate=o.matrixAutoUpdate;c.matrix.copy(o.matrix);c.castShadow=o.castShadow;c.receiveShadow=o.receiveShadow;c.renderOrder=o.renderOrder;c.layers.mask=o.layers.mask;c.frustumCulled=o.frustumCulled;c.visible=o.visible;c.userData={...o.userData};
-  o.parent.add(c);c.updateMatrixWorld(true);return c;
+  o.parent.add(c);c.updateMatrixWorld(true);klein.index.add(c);return c;
 }
 function box(g,l,P){const B=g.boundingBox=new T.Box3(),v=new T.Vector3();for(const i of l)B.expandByPoint(v.fromBufferAttribute(P,i));}

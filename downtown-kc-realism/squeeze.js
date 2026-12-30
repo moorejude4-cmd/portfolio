@@ -59,6 +59,19 @@ fn put(v:u32,at:u32,n:u32){let w=at>>5u;let s=at&31u;out[w]|=v<<s;if(s+n>32u){ou
   atomicAdd(&err[0],u32(min(best.e,60000.)+.5));if(best.e>1600.){atomicAdd(&err[1],1u);}
 }`;
 export const report={packed:0,kept:0,before:0,after:0,list:[]};
+// The same packing, straight into one place of a texture array. `from`: a plain picture with all its sizes, sides a multiple of 64. Gives the quality in dB.
+export function squeezeInto(renderer){
+  const dev=renderer.backend.device,mod=dev.createShaderModule({code:CODE}),pipe=dev.createComputePipeline({layout:'auto',compute:{module:mod,entryPoint:'main'}}),pow4=v=>v+3>>2;
+  return async(from,to,x,y,layer,levels)=>{
+    const w=from.width,h=from.height,srgb=from.format.endsWith('srgb'),bufs=[],e=dev.createCommandEncoder(),errs=dev.createBuffer({size:8,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST}),back=dev.createBuffer({size:8,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});e.clearBuffer(errs);
+    for(let l=0;l<Math.min(levels,from.mipLevelCount);l++){
+      const a=Math.max(1,w>>l),b=Math.max(1,h>>l),row=Math.ceil(pow4(a)/16)*16,o=dev.createBuffer({size:row*pow4(b)*16,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC}),q=dev.createBuffer({size:16,usage:GPUBufferUsage.UNIFORM,mappedAtCreation:true});new Uint32Array(q.getMappedRange()).set([a,b,row,+srgb]);q.unmap();bufs.push(o,q);
+      const c=e.beginComputePass();c.setPipeline(pipe);c.setBindGroup(0,dev.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:[{binding:0,resource:from.createView({baseMipLevel:l,mipLevelCount:1})},{binding:1,resource:{buffer:o}},{binding:2,resource:{buffer:errs}},{binding:3,resource:{buffer:q}}]}));c.dispatchWorkgroups(Math.ceil(pow4(a)/8),Math.ceil(pow4(b)/8));c.end();
+      e.copyBufferToTexture({buffer:o,bytesPerRow:row*16,rowsPerImage:pow4(b)},{texture:to,mipLevel:l,origin:{x:x>>l,y:y>>l,z:layer}},[pow4(a)*4,pow4(b)*4]);if(l===0)e.copyBufferToBuffer(errs,0,back,0,8);
+    }
+    dev.queue.submit([e.finish()]);await back.mapAsync(GPUMapMode.READ);const [sum]=new Uint32Array(back.getMappedRange()).slice();back.unmap();for(const b of [...bufs,errs,back])b.destroy();return sum?10*Math.log10(255*255*4*w*h/sum):99;
+  };
+}
 export function squeezer(renderer){
   const be=renderer.backend,dev=be.device;if(!dev?.features.has('texture-compression-bc'))return null;
   const mod=dev.createShaderModule({code:CODE}),pipe=dev.createComputePipeline({layout:'auto',compute:{module:mod,entryPoint:'main'}});

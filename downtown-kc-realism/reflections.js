@@ -4,6 +4,10 @@ import {look} from './hours.js';
 import {options} from './options.js';
 import {seeded} from './district-materials.js';
 export const probes=[];
+// The same four views as one texture array, so a surface that mirrors the street takes one picture for them instead of three or four.
+export const probeStack={map:null};
+function stack(list){const w=list[0].image.width,h=list[0].image.height;if(list.some(t=>t.image.width!==w||t.image.height!==h))return null;const c=new OffscreenCanvas(w,h),g=c.getContext('2d',{willReadFrequently:true}),d=new Uint8Array(w*h*4*list.length);list.forEach((t,i)=>{g.drawImage(t.image,0,0);d.set(g.getImageData(0,0,w,h).data,i*w*h*4);});
+  const a=new T.DataArrayTexture(d,w,h,list.length);a.name='street views';a.colorSpace=T.SRGBColorSpace;a.wrapS=T.RepeatWrapping;a.wrapT=T.ClampToEdgeWrapping;a.magFilter=T.LinearFilter;a.minFilter=T.LinearMipmapLinearFilter;a.generateMipmaps=true;a.flipY=false;a.needsUpdate=true;return a;}
 export const probe14={map:null,at:[[-70.133, 1.75, 49.845], [-50.144, 1.75, 50.596], [-30.154, 1.75, 51.346], [-70.853, 1.75, 69.035], [-50.864, 1.75, 69.785], [-30.875, 1.75, 70.536]]}; // three along the north sidewalk, three along the south
 import {gi} from './gi14.js';
 import {picture} from './pack14.js';
@@ -42,7 +46,7 @@ export async function reflections(city,wet){
     const t=await loader.loadAsync('./assets/probe-'+id+'.jpg');
     t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;return t;
   })));
-  const street=await loader.loadAsync('./assets/probe-block14.jpg');street.colorSpace=T.SRGBColorSpace;street.wrapS=T.RepeatWrapping;probes.push(street);
+  const street=await loader.loadAsync('./assets/probe-block14.jpg');street.colorSpace=T.SRGBColorSpace;street.wrapS=T.RepeatWrapping;probes.push(street);if(options.gpu)probeStack.map=stack(probes);
   // Three captures along 14th, stacked in one picture and stored as sqrt(radiance / 4): the block after its new light.
   if(gi.on)probe14.map=await picture('./assets/gi/'+(options.mobile?'phone/':'')+'reflect-'+options.time+'.webp').then(t=>{t.colorSpace=T.NoColorSpace;t.wrapS=T.RepeatWrapping;t.name='14th reflections';gi.loaded.push('reflect-'+options.time);return t;}).catch(e=>{console.warn('Local reflections unavailable:',e);return null;});
   const seen=new Set();
