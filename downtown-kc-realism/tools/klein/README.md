@@ -37,6 +37,7 @@ The whole city at once (29 December, second session; checked on geometry and sav
 - `estimate.py` works out hours and dollars from the measured pieces of the 29 December run.
 - In the game: `gpu.js` takes a building's numbers as uniforms, `klein14.js` reads one index (`index.py` writes `assets/klein/city.json`), keeps small far copies, brings full pictures in by distance with a limit, packs them on the graphics chip and shares reflections between walls (`reflect.from`).
 - `python tests/test_city.py` tests all of it on made up walls; with `KC_CITY=...` also on the real city.
+Blocker: with all 410 fronts claimed (stand-in pictures, `synth.py` in the session folder) at least one material asks for 17 sampled textures, the standard limit is 16, and the game falls back to WebGL. Six walls are fine. Find that material, or put guide and paint into one texture, before more than a few blocks are added. City-wide memory is not measured for that reason.
 Not connected yet: `blockrun.py` still plans one front at a time. It has to take its fronts and cameras from `route.py`.
 
 Gates and tests (none of them needs the game or a graphics card):
