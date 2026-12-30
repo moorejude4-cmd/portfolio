@@ -49,7 +49,7 @@ window.__k={still(){const t=1e6;performance.now=()=>t;__d.scene.traverse(o=>{if(
  async attach(id,rev){const {claim,dress,picture,klein,bring,T:K}=__kl,L=__live,dir='./assets/klein/'+id+'/',box=await fetch(dir+'building.json?r='+rev,{cache:'no-store'}).then(r=>r.json()),guide=await new K.TextureLoader().loadAsync(dir+'guide.png?r='+rev);
   guide.colorSpace=K.NoColorSpace;guide.flipY=false;guide.generateMipmaps=false;guide.minFilter=K.LinearFilter;guide.premultiplyAlpha=false;guide.name='Klein guide '+id;
   let b=klein.list.find(q=>q.id===id);const fresh=!b,old=b&&[b.map,b.view,b.guide];if(fresh){b={id,dir,a:8};klein.list.push(b);}
-  Object.assign(b,{box,guide,rev,map:null,view:null,tiny:{map:null,view:1},full:false,busy:false,nodes:{map:[],view:[]},lift:box.reflect?.lift?.[HOUR]??1});await bring(b,null);klein.update=()=>{};
+  Object.assign(b,{box,guide,rev,map:null,view:box.reflect?1:null,far:{},nums:null,sheet:null,pane:null,full:false,busy:false,nodes:{map:[],view:[],guide:[]},sky:'./assets/klein/'+(box.reflect?.from||id)+'/reflect-'+HOUR+'',lift:box.reflect?.lift?.[HOUR]??1});await bring(b,null);klein.update=()=>{};
   const n=klein.list.indexOf(b)+1,city=__d.localCity,back=o=>[].concat(o.material).map(m=>L.origin.get(m)||m),put=(o,a)=>{o.material=Array.isArray(o.material)?a:a[0]};
   city.traverse(o=>{if(o.isMesh)put(o,back(o))});if(fresh)claim(city,b,n);const mine=new Set();city.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m.userData.klein===n)mine.add(m)});
   for(const m of mine)L.forget(m);L.clear();city.traverse(__d.renderer.kcPrepare);for(const t of old||[])t?.dispose?.();return {id,rev,fresh,materials:mine.size,split:klein.split};},

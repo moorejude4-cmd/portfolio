@@ -28,6 +28,17 @@ What runs by itself, and which file does it:
 - `level.py` measures bare and painted wall at each hour and sets one number per hour, so the paint is as bright against the bare wall at night as by day.
 - `verify.py` looks the result over: visible parts without paint, brightness against Klein, light at five hours, blocked reflection cameras, a run past the front. `verify.json` says passed or lists the problems. Buildings with problems are reported, not repaired.
 
+The whole city at once (29 December, second session; checked on geometry and saved data, not on a new Klein run):
+- `citygeo.py` exports every triangle of the game in one opening, about 16 s, and stops before the first frame. `city.py` holds it, `cut()` hands out the surroundings of one building, so no building needs an opening of its own for its survey.
+- `new.py` finds the frame of any shop: the four street directions, or a frame of its own for a corner at an angle. Before, only shops facing north or south worked, 14 of 51. It also turns the survey grid into game metres exactly: the old shortcut was off by up to 4 m far from Bristol.
+- `fronts.py` turns a stretch of street into flat fronts: recesses deeper than 0.9 m, slanted and curved walls become pieces with a frame each. No business name needed.
+- `strips.py` joins neighbouring fronts into strips and checks, from where players stand, how much of a building the planned pictures show. `choose.py` picks the fewest cameras for a strip. `route.py` decides what a wall gets: pictures of its own, an existing Klein material, or shared reflections only.
+- `reuse.py` measures how much a repeated material shows. The same layout is in `gpu.js` (`reusePaint`), switched on with `?reuse=on`, off by default.
+- `estimate.py` works out hours and dollars from the measured pieces of the 29 December run.
+- In the game: `gpu.js` takes a building's numbers as uniforms, `klein14.js` reads one index (`index.py` writes `assets/klein/city.json`), keeps small far copies, brings full pictures in by distance with a limit, packs them on the graphics chip and shares reflections between walls (`reflect.from`).
+- `python tests/test_city.py` tests all of it on made up walls; with `KC_CITY=...` also on the real city.
+Not connected yet: `blockrun.py` still plans one front at a time. It has to take its fronts and cameras from `route.py`.
+
 Gates and tests (none of them needs the game or a graphics card):
 - `gate.py photos` after the photographs and before Klein, `gate.py paint` after the projection, `gate.py light` after the light match. A building that fails is left out with the reason in the log, the others go on.
 - `lookup.py` is the shader's choice of paint written out in numpy. It must be changed together with `kleinPaint` in `gpu.js`.

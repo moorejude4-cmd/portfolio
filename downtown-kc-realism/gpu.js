@@ -12,6 +12,7 @@ import {CSMShadowNode} from './vendor/addons/csm/CSMShadowNode.js';
 // Three r187. One depth-tested MRT supplies emission and normals without material swaps.
 import * as G from './vendor/three.webgpu.js';
 import * as N from './vendor/three.tsl.js';
+const {Vector2,Vector3,Vector4}=G;
 import {bloom} from './vendor/addons/tsl/display/BloomNode.js';
 import {ao} from './vendor/addons/tsl/display/GTAONode.js';
 import {smaa} from './vendor/addons/tsl/display/SMAANode.js';
@@ -135,53 +136,73 @@ function wearDetail(m,fx){
 // Klein's paint for a building, see klein14.js. Everything is placed by position in the building's own frame:
 // u along the front, v into the building, y up.
 export const kleinTest=uniform(0),kleinShine=uniform(1); // measuring only, see tools/klein
-const kleinFrame=b=>{const [a,c]=b.box.frame,h=vec3(positionWorld.x,positionWorld.z,1);return {u:h.dot(vec3(...a)),v:h.dot(vec3(...c)),y:positionWorld.y,ru:vec3(a[0],0,a[1]),rv:vec3(c[0],0,c[1])};};
+// Every number of a building goes in as a uniform, never as text, and the patches are filled up to a few fixed counts. So all buildings are drawn
+// by the same few shaders: a new building adds numbers and pictures, not programs to compile in the middle of a walk.
+const num=x=>uniform(x),vec=(...a)=>uniform(new Vector3(...a)),round_=n=>[0,1,2,4,6,8,12,16,24].find(k=>k>=n)??n,AWAY=1e6;
+const kleinPad=(l,n)=>{const o=[...l];while(o.length<n)o.push(null);return o;};
+const numbers=(q,keys)=>Object.fromEntries(keys.map(k=>[k,num(q?+(q[k]??0):k==='u0'||k==='v0'||k==='y0'||k==='at'?AWAY:k==='u1'||k==='v1'||k==='y1'?AWAY+1:0)]));
+const kleinFrame=b=>{const s=b.nums??={a:vec(...b.box.frame[0]),c:vec(...b.box.frame[1])},h=vec3(positionWorld.x,positionWorld.z,1);return {u:h.dot(s.a),v:h.dot(s.c),y:positionWorld.y,ru:vec3(s.a.x,0,s.a.y),rv:vec3(s.c.x,0,s.c.y)};};
 const kleinWithin=(q,a,b)=>q.greaterThanEqual(a).and(q.lessThanEqual(b));
+const kleinSheet=b=>b.sheet??=(()=>{const {box}=b,rect=q=>{const r=q?.rect||[0,0,1,1];return uniform(new Vector4(...r));},fs=box.front.filter(q=>!q.back),bs=box.front.filter(q=>q.back),E=['u0','u1','y0','y1','v0','v1','back'],f=box.fade||[0,0],late=box.claim>2,e0=box.main;
+  const one=q=>({...numbers(q,E),rect:rect(q),turn:num(q?.turn?1:0),lo:num(q&&(!late||q.u0<=e0.u0+.1&&f[0])?1:0),hi:num(q&&(!late||q.u1>=e0.u1-.1&&f[1])?1:0)});
+  return {main:one(box.main),size:uniform(new Vector2(...box.size)),front:kleinPad(fs,round_(fs.length)).map(one),back:kleinPad(bs,round_(bs.length)).map(one),fade:[num(f[0]||1),num(f[1]||1),num(f[0]?1:0),num(f[1]?1:0)],late:num(late?1:0),bare:num(box.bare?1:0),gain:num(box.gain*(box.hours?.[options.time]??1)),
+    side:kleinPad(box.side,round_(box.side.length)).map(q=>({...numbers(q,['at','lean','sign','y0','y1','v0','v1']),rect:rect(q),turn:num(q?.turn?1:0),wall:num(q?.wall?1:0)}))};})();
 function kleinPaint(m,b,key_){
-  const {box}=b,{u,v,y,ru,rv}=kleinFrame(b),nn=N.normalWorldGeometry,nu=nn.dot(ru),front=abs(nn.dot(rv)).greaterThan(.6),[W,H]=box.size;
-  const patch=(q,a,c)=>{const [x,t,w,h]=q.rect;if(q.turn)[a,c]=[c,a];return vec2(a.clamp(.5/w,1-.5/w).mul(w).add(x).div(W),c.clamp(.5/h,1-.5/h).mul(h).add(t).div(H));};
+  const {box}=b,B=kleinSheet(b),{u,v,y,ru,rv}=kleinFrame(b),nn=N.normalWorldGeometry,nu=nn.dot(ru),front=abs(nn.dot(rv)).greaterThan(.6),yes=f=>f.greaterThan(.5);
+  const patch=(q,a,c)=>{const t=yes(q.turn),r=q.rect,p=t.select(c,a),s=t.select(a,c);return vec2(p.clamp(float(.5).div(r.z),float(1).sub(float(.5).div(r.z))).mul(r.z).add(r.x),s.clamp(float(.5).div(r.w),float(1).sub(float(.5).div(r.w))).mul(r.w).add(r.y)).div(B.size);};
   // Thin edges around windows and frames have no picture of their own. They take the paint of the solid part they belong to.
-  const e=box.main,uu=front.select(u,u.sub(nu.mul(.045))),yy=front.select(y,y.sub(nn.y.mul(.045)));
-  let st=patch(e,uu.sub(e.u0).div(e.u1-e.u0),float(e.y1).sub(yy).div(e.y1-e.y0)),own=float(0),edge=float(1);const f=box.fade||[0,0];if(f[0])edge=edge.mul(smoothstep(0,f[0],u.sub(e.u0)));if(f[1])edge=edge.mul(smoothstep(0,f[1],float(e.u1).sub(u))); // where the same wall runs on past the building the paint ends gradually
-  for(const q of box.front){if(q.back)continue;const hit=kleinWithin(u,q.u0-.05,q.u1+.05).and(kleinWithin(y,q.y0-.05,q.y1+.05)).and(kleinWithin(v,q.v0-.12,q.v1+.35));st=hit.select(patch(q,uu.sub(q.u0).div(q.u1-q.u0),float(q.y1).sub(yy).div(q.y1-q.y0)),st);own=hit.select(float(1),own);const lo=!(box.claim>2)||q.u0<=e.u0+.1&&f[0],hi=!(box.claim>2)||q.u1>=e.u1-.1&&f[1];let g=float(1);if(lo)g=g.mul(smoothstep(0,1.2,u.sub(q.u0)));if(hi)g=g.mul(smoothstep(0,1.2,float(q.u1).sub(u)));edge=hit.select(g,edge);} // a ledge that runs on past the building takes its paint gradually
-  for(const q of box.side){const off=q.lean?u.sub(q.at).sub(v.sub(q.v0).mul(q.lean)):u.sub(q.at),facing=nu.mul(q.sign).greaterThan(.6),vv=q.wall?facing.select(v,v.sub(nn.dot(rv).mul(.045))):v; // a whole wall around the corner also covers its window edges
-    const hit=(q.wall?facing.or(v.greaterThan(q.v0+.3)).and(abs(off).lessThan(.45)):facing.and(abs(off).lessThan(.07))).and(kleinWithin(y,q.y0-.02,q.y1+.02)).and(kleinWithin(v,q.v0-.02,q.v1+.02));st=hit.select(patch(q,vv.sub(q.v0).div(q.v1-q.v0),float(q.y1).sub(y).div(q.y1-q.y0)),st);own=hit.select(float(1),own);edge=hit.select(float(1),edge);}
-  const tucked=box.front.filter(q=>q.back);
-  if(tucked.length){ // wall behind a ledge that sticks out: deeper than the ledge that the sheet shows there
-    const free=own.lessThan(.5),ledge=N.texture(b.guide,vec2(st.x,st.y.mul(.5).min(.498))).level(0).r.mul(e.v1-e.v0).add(e.v0);
-    for(const q of tucked){const hit=(box.claim>2?free.and(abs(nn.y).lessThan(.6)):free).and(v.greaterThan(ledge.add(q.back))).and(kleinWithin(u,q.u0,q.u1)).and(kleinWithin(y,q.y0,q.y1)).and(kleinWithin(v,q.v0-.2,q.v1+.3));st=hit.select(patch(q,uu.sub(q.u0).div(q.u1-q.u0),float(q.y1).sub(yy).div(q.y1-q.y0)),st);own=hit.select(float(1),own);}
+  const e=B.main,uu=front.select(u,u.sub(nu.mul(.045))),yy=front.select(y,y.sub(nn.y.mul(.045))),flat=q=>patch(q,uu.sub(q.u0).div(q.u1.sub(q.u0)),q.y1.sub(yy).div(q.y1.sub(q.y0))),rise=(a,f,on)=>mix(float(1),smoothstep(0,f,a),on);
+  let st=flat(e),own=float(0),edge=rise(u.sub(e.u0),B.fade[0],B.fade[2]).mul(rise(e.u1.sub(u),B.fade[1],B.fade[3])); // where the same wall runs on past the building the paint ends gradually
+  for(const q of B.front){const hit=kleinWithin(u,q.u0.sub(.05),q.u1.add(.05)).and(kleinWithin(y,q.y0.sub(.05),q.y1.add(.05))).and(kleinWithin(v,q.v0.sub(.12),q.v1.add(.35)));st=hit.select(flat(q),st);own=hit.select(float(1),own);edge=hit.select(rise(u.sub(q.u0),float(1.2),q.lo).mul(rise(q.u1.sub(u),float(1.2),q.hi)),edge);} // a ledge that runs on past the building takes its paint gradually
+  for(const q of B.side){const wall=yes(q.wall),off=u.sub(q.at).sub(v.sub(q.v0).mul(q.lean)),facing=nu.mul(q.sign).greaterThan(.6),vv=wall.and(facing.not()).select(v.sub(nn.dot(rv).mul(.045)),v); // a whole wall around the corner also covers its window edges
+    const hit=wall.select(facing.or(v.greaterThan(q.v0.add(.3))).and(abs(off).lessThan(.45)),facing.and(abs(off).lessThan(.07))).and(kleinWithin(y,q.y0.sub(.02),q.y1.add(.02))).and(kleinWithin(v,q.v0.sub(.02),q.v1.add(.02)));st=hit.select(patch(q,vv.sub(q.v0).div(q.v1.sub(q.v0)),q.y1.sub(y).div(q.y1.sub(q.y0))),st);own=hit.select(float(1),own);edge=hit.select(float(1),edge);}
+  if(B.back.length){ // wall behind a ledge that sticks out: deeper than the ledge that the sheet shows there
+    const free=own.lessThan(.5),ledge=kleinNode(b,'guide',N.texture(b.guide,vec2(st.x,st.y.mul(.5).min(.498)))).level(0).r.mul(e.v1.sub(e.v0)).add(e.v0),room=free.and(yes(B.late).not().or(abs(nn.y).lessThan(.6)));
+    for(const q of B.back){const hit=room.and(v.greaterThan(ledge.add(q.back))).and(kleinWithin(u,q.u0,q.u1)).and(kleinWithin(y,q.y0,q.y1)).and(kleinWithin(v,q.v0.sub(.2),q.v1.add(.3)));st=hit.select(flat(q),st);own=hit.select(float(1),own);}
   }
-  const g=N.texture(b.guide,vec2(st.x,st.y.mul(.5).min(.498))).level(0),near=g.r.mul(e.v1-e.v0).add(e.v0),far=g.g.mul(e.v1-e.v0).add(e.v0);
-  const covers=own.greaterThan(.5).or(kleinWithin(u,e.u0-.02,e.u1+.02).and(kleinWithin(y,e.y0,e.y1+.05)).and(v.greaterThan(near.sub(.3))).and(v.lessThan(far.add(.3))));
-  const on=box.bare?covers.and(front.or(own.greaterThan(.5)).or(v.lessThan(near.add(.1)))):covers; // the inside of a deep recess that no picture shows keeps the game's own surface, stretched paint would show as streaks
+  const g=kleinNode(b,'guide',N.texture(b.guide,vec2(st.x,st.y.mul(.5).min(.498)))).level(0),near=g.r.mul(e.v1.sub(e.v0)).add(e.v0),far=g.g.mul(e.v1.sub(e.v0)).add(e.v0),across=kleinWithin(u,e.u0.sub(.02),e.u1.add(.02));
+  const covers=own.greaterThan(.5).or(across.and(kleinWithin(y,e.y0,e.y1.add(.05))).and(v.greaterThan(near.sub(.3))).and(v.lessThan(far.add(.3))));
+  const on=covers.and(yes(B.bare).not().or(front.or(own.greaterThan(.5)).or(v.lessThan(near.add(.1))))); // the inside of a deep recess that no picture shows keeps the game's own surface, stretched paint would show as streaks
   // What no picture shows (reveals, soffits, the wall behind an awning) keeps the game's texture in the colour of the same material's paint.
-  const tone=box.tone?.[key_],body=tone?kleinWithin(u,e.u0-.02,e.u1+.02).and(kleinWithin(y,e.y0,e.y1+.3)).and(kleinWithin(v,e.v0+1.1,e.v1+.6)):null,shade=c=>tone?body.select(c.mul(mix(vec3(1,1,1),vec3(...tone),edge)),c):c;
+  const t0=box.tone?.[key_],tone=vec(...(t0||[1,1,1])),body=num(t0?1:0).greaterThan(.5).and(across).and(kleinWithin(y,e.y0,e.y1.add(.3))).and(kleinWithin(v,e.v0.add(1.1),e.v1.add(.6))),shade=c=>body.select(c.mul(mix(vec3(1,1,1),tone,edge)),c);
   const paint=kleinNode(b,'map',N.texture(b.map,st)).rgb,base=m.setupDiffuseColor.bind(m),lights=m.setupLightingModel.bind(m),key=m.customProgramCacheKey?.bind(m)||(()=>'');
   m.setupDiffuseColor=(...a)=>{base(...a);const raw=shade(N.diffuseColor.rgb).toVar();N.diffuseColor.rgb.assign(on.select(mix(raw,paint,edge),raw));};
   // The baked light carries faint coloured blotches. The added share follows its brightness and only part of its colour.
-  m.setupLightingModel=q=>{const L=lights(q),go=L.indirect.bind(L);L.indirect=builder=>{go(builder);const d=builder.context.reflectedLight.indirectDiffuse,W3=vec3(.2126,.7152,.0722),c=N.diffuseColor.rgb,even=c.mul(d.dot(W3).div(N.max(c.dot(W3),.002)));d.addAssign(mix(d,even,.7).mul((tone?on.or(body):on).select(g.b.mul(box.gain*(box.hours?.[options.time]??1)).add(kleinTest).mul(edge),float(0))));};return L;};
+  m.setupLightingModel=q=>{const L=lights(q),go=L.indirect.bind(L);L.indirect=builder=>{go(builder);const d=builder.context.reflectedLight.indirectDiffuse,W3=vec3(.2126,.7152,.0722),c=N.diffuseColor.rgb,even=c.mul(d.dot(W3).div(N.max(c.dot(W3),.002)));d.addAssign(mix(d,even,.7).mul(on.or(body).select(g.b.mul(B.gain).add(kleinTest).mul(edge),float(0))));};return L;};
   m.customProgramCacheKey=()=>key()+'-klein-'+b.id;
 }
 // What a pane of this building mirrors: Klein's view of the street, met by the real reflected ray. Two heights, street floor and upstairs.
+const kleinPane=b=>b.pane??=(()=>{const r=b.box.reflect,V2=(a,c)=>uniform(new Vector2(a,c));return {split:num(r.split),far:r.far.map(num),top:num(r.top),floor:num(r.floor),az:num(r.az),el:V2(...r.el),base:V2(...r.base),at:r.rows.map(q=>vec(q.u,q.v,q.y)),lift:num(b.lift),ready:num(b.view&&!b.view.isDataTexture?1:0)};})();
 function kleinMirror(b){
-  const {box}=b,r=box.reflect,{u,v,y,ru,rv}=kleinFrame(b),e=box.main,[W,H]=box.size,[x,t,w,h]=e.rect;
-  const on=kleinWithin(u,e.u0-.02,e.u1+.02).and(kleinWithin(y,.2,e.y1)).and(kleinWithin(v,e.v0-.2,e.v1+.6));
-  const tilt=N.texture(b.guide,vec2(u.sub(e.u0).div(e.u1-e.u0).mul(w).add(x).div(W),float(e.y1).sub(y).div(e.y1-e.y0).mul(h).add(t).div(H).mul(.5).add(.5))).level(0).r;
+  const B=kleinSheet(b),r=kleinPane(b),{u,v,y,ru,rv}=kleinFrame(b),e=B.main,k=e.rect;
+  const on=kleinWithin(u,e.u0.sub(.02),e.u1.add(.02)).and(kleinWithin(y,.2,e.y1)).and(kleinWithin(v,e.v0.sub(.2),e.v1.add(.6))).and(r.ready.greaterThan(.5));
+  const tilt=kleinNode(b,'guide',N.texture(b.guide,vec2(u.sub(e.u0).div(e.u1.sub(e.u0)).mul(k.z).add(k.x).div(B.size.x),e.y1.sub(y).div(e.y1.sub(e.y0)).mul(k.w).add(k.y).div(B.size.y).mul(.5).add(.5)))).level(0).r;
   const n0=N.normalWorld,lean=tilt.mul(6.2832*3),n=n0.add(ru.mul(lean.sin().mul(.011).add(u.mul(1.7).add(y.mul(.9)).sin().mul(.0035)))).add(vec3(0,1,0).mul(lean.cos().mul(.009).add(y.mul(2.3).add(u.mul(.6)).sin().mul(.003)))).normalize();
   const look=positionWorld.sub(N.cameraPosition).normalize(),d=N.reflect(look,n),du=d.dot(ru),dv=min(d.dot(rv),-.02),dy=d.y;
-  const low=y.lessThan(r.split),row=(q,i)=>{ // the ray runs to the far side of the street, or to its roof line or the ground, whichever is first
-    const s=min(float(r.far[i]).sub(v).div(dv),dy.greaterThan(0).select(float(r.top).sub(y).div(N.max(dy,.001)),float(r.floor).sub(y).div(min(dy,-.001)))),hu=u.add(du.mul(s)).sub(q.u),hv=v.add(dv.mul(s)).sub(q.v),hy=y.add(dy.mul(s)).sub(q.y);
+  const low=y.lessThan(r.split),row=i=>{ // the ray runs to the far side of the street, or to its roof line or the ground, whichever is first
+    const s=min(r.far[i].sub(v).div(dv),dy.greaterThan(0).select(r.top.sub(y).div(N.max(dy,.001)),r.floor.sub(y).div(min(dy,-.001)))),hu=u.add(du.mul(s)).sub(r.at[i].x),hv=v.add(dv.mul(s)).sub(r.at[i].y),hy=y.add(dy.mul(s)).sub(r.at[i].z);
     const az=N.atan(hu,hv.negate().max(.001)),el=N.atan(hy,hu.mul(hu).add(hv.mul(hv)).sqrt());
-    return vec2(az.div(r.az*2).add(.5).clamp(.002,.998),float(r.el[1]).sub(el).div(r.el[1]-r.el[0]).clamp(.004,.996).add(i).div(2));};
-  const seen=kleinNode(b,'view',N.texture(b.view,low.select(row(r.rows[0],0),row(r.rows[1],1)))).level(0).rgb.mul(b.lift).mul(kleinShine);
-  const face=look.negate().dot(n0).clamp(),base=low.select(float(r.base[0]),float(r.base[1]));
+    return vec2(az.div(r.az.mul(2)).add(.5).clamp(.002,.998),r.el.y.sub(el).div(r.el.y.sub(r.el.x)).clamp(.004,.996).add(i).div(2));};
+  const seen=kleinNode(b,'view',N.texture(b.view,low.select(row(0),row(1)))).level(0).rgb.mul(r.lift).mul(kleinShine);
+  const face=look.negate().dot(n0).clamp(),base=low.select(r.base.x,r.base.y);
   return {on,seen,share:base.add(base.oneMinus().mul(face.oneMinus().pow(5)))};
+}
+// Klein's finished materials on walls that have no picture of their own. A square of brick, stone, concrete or painted wall is laid out in three overlapping
+// shuffled copies (Heitz and Neyret, 2018, in its simple form), so it does not repeat to the eye. Only its detail is used: every wall keeps its own colour.
+const hash2=q=>vec2(N.sin(q.dot(vec2(127.1,311.7))),N.sin(q.dot(vec2(269.5,183.3)))).mul(43758.5453).fract();
+function reusePaint(m,o){
+  const nn=N.normalWorldGeometry,p=positionWorld,flat=vec2(nn.x,nn.z),s=p.x.mul(nn.z).sub(p.z.mul(nn.x)).div(flat.length().max(.05)),upright=smoothstep(.55,.8,flat.length()),size=num(o.metres),row=num(o.row||0),part=size.mul(.62);
+  const uv0=vec2(s,p.y),a=uv0.x.div(part),b=uv0.y.div(part),q=vec2(a.sub(b.mul(.57735)),b.mul(1.1547)),i=q.floor(),f=q.fract(),h=float(1).sub(f.x).sub(f.y),up=h.greaterThan(0),dx=N.dFdx(uv0).div(size),dy=N.dFdy(uv0).div(size);
+  const one=(at,w)=>{const d=hash2(at).mul(size),e=vec2(row.greaterThan(0).select(d.x.div(row.mul(3)).round().mul(row.mul(3)),d.x),row.greaterThan(0).select(d.y.div(row).round().mul(row),d.y)),k=w.clamp(.0001,1).pow(9);return vec4(N.texture(o.tile,uv0.add(e).div(size)).grad(dx,dy).rgb.mul(k),k);};
+  const sum=one(up.select(i,i.add(1)),abs(h)).add(one(up.select(i.add(vec2(1,0)),i.add(vec2(0,1))),up.select(f.x,float(1).sub(f.x)))).add(one(up.select(i.add(vec2(0,1)),i.add(vec2(1,0))),up.select(f.y,float(1).sub(f.y))));
+  const slow=N.mx_noise_float(vec3(p.x.mul(.21),p.y.mul(.33),p.z.mul(.21))).mul(.09).add(1),detail=sum.rgb.div(sum.a).div(vec(...o.mean)).pow(num(o.k??.85)).mul(slow),base=m.setupDiffuseColor.bind(m),key=m.customProgramCacheKey?.bind(m)||(()=>'');
+  m.setupDiffuseColor=(...x)=>{base(...x);N.diffuseColor.rgb.mulAssign(mix(vec3(1,1,1),detail,upright));};m.customProgramCacheKey=()=>key()+'-reuse-'+o.name;
 }
 // Everything convert() reads from a material when it writes nodes. Two materials with the same recipe get the same nodes,
 // so three.js builds one shader for both instead of the same text twice. Colours, maps and roughness are looked up per
 // object while drawing and stay each material's own.
 export const recipeStats={recipes:0,reused:0,own:0};
-const NODE_INPUTS=['hybridMode','detail','labelAtlas','fx','leaf','probe','b14','weatherSurface','room','port','through','nightRooms','klein','kleinGlass'];
+const NODE_INPUTS=['hybridMode','detail','labelAtlas','fx','leaf','probe','b14','weatherSurface','room','port','through','nightRooms','klein','kleinGlass','reuse'];
 function recipe(source){
   const u=source.userData;if(u.labelAtlas)return null; // sign sheets read their own material directly
   let plain=true;const show=v=>{if(v?.isTexture)return 't:'+v.uuid;if(Array.isArray(v))return v.map(show);if(v&&typeof v==='object'){if(Object.getPrototypeOf(v)!==Object.prototype)plain=false;return Object.fromEntries(Object.keys(v).sort().map(k=>[k,show(v[k])]));}if(typeof v==='function')plain=false;return v;};
@@ -285,6 +306,7 @@ export function materials(renderer){
     // The original street and arena animation code still owns these scalar values.
     if(source.emissive)Object.defineProperty(m,'emissiveIntensity',{get:()=>source.emissiveIntensity,configurable:true});
     finishSurface(m,source);
+    if(source.userData.reuse&&!source.userData.klein&&m.isMeshStandardNodeMaterial)reusePaint(m,source.userData.reuse);
     if(source.userData.klein&&!source.userData.kleinGlass&&m.isMeshStandardNodeMaterial)kleinPaint(m,klein.list[source.userData.klein-1],source.userData.kleinKey);
     if(!source.map&&!source.alphaMap&&!(source.alphaTest>0)&&!source.transparent&&!labelAtlas&&!source.userData.port)m.kcSolid=true; // its colour never makes a hole in its shadow, see lab31.js
     const text=recipe(source);

@@ -1,16 +1,23 @@
 """Writes the settings file of a new building from nothing but its name.
 python new.py GAME_DIR NAME ID          needs WORK/survey.(bin|json) from a first export (run.py step `survey` makes it)
 Position, wall plane, width, height, side walls, opposite side of the street, planters and materials all come from the game itself."""
-import sys,os,json,re,numpy as np
+import sys,os,json,re,math,numpy as np
 import geometry as G
 def place(game,name): # where the storefront stands and which way it faces, in the street's own frame
     J=json.load(open(game+'/assets/businesses.json'))['placed'];b=[q for q in J if q['name']==name]
     if not b:raise SystemExit('not in assets/businesses.json: '+name)
     b=b[0];o=[q for q in J if q['name']=='Bristol Seafood Grill'][0] # one known building ties the record's coordinates to the frame
     ref=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/buildings/bristol.json'))['frame'];return b,o,ref
+GRID=(363177.9693332832-363278.0153612606,4328923.488673481-4328818.989251618,math.radians(.9979749486),1/.9998305077) # geo-frame.js: from the survey grid the records are in to the metres of the game
+def world(p):e,s,a,k=GRID;x,z=(p[0]-e)*k,(p[1]-s)*k;return np.array([x*math.cos(a)+z*math.sin(a),-x*math.sin(a)+z*math.cos(a)])
+def facing(n):a=GRID[2];n=np.array([n[0]*math.cos(a)+n[1]*math.sin(a),-n[0]*math.sin(a)+n[1]*math.cos(a)]);return n/np.hypot(*n)
 def frame(game,name):
-    b,o,ref=place(game,name);n=b['bay']['normal'];s=1 if n[1]<0 else -1 # viewers of the south side face one way, of the north side the other
-    F=[[s*q for q in r] for r in ref];d=np.array(b['bay']['center'])-np.array(o['bay']['center']);R=np.array([r[:2] for r in ref]);u,v=R@d+np.array([-10.9,14.55]);return F,s*u,s*v,b
+    """Any direction. Shops on the street grid use one of its four frames (so neighbours can share pictures), a corner cut at an angle gets a frame of its own."""
+    b,_,ref=place(game,name);p,n=world(b['bay']['center']),facing(b['bay']['normal']);A,B=ref;G4=[ref,[[-q for q in A],[-q for q in B]],[list(B),[-q for q in A]],[[-q for q in B],list(A)]]
+    d=[-float(np.dot(F[1][:2],n)) for F in G4];i=int(np.argmax(d))
+    if d[i]>math.cos(math.radians(6)):F=G4[i]
+    else:v=-n;u=np.array([v[1],-v[0]]);F=[[float(u[0]),float(u[1]),-float(u@p)],[float(v[0]),float(v[1]),-float(v@p)]]
+    u,v=np.array([r[:2] for r in F])@p+np.array([F[0][2],F[1][2]]);return F,float(u),float(v),b
 def main(game,name,id,W):
     F,uc,vc,b=frame(game,name);P,Q,K,C,I=G.load(W+'/survey',F);N,A=G.normals(K);c=K.mean(1);bid=b['bay']['building'];mine=np.array([bid in p['name'] or p['name']==bid for p in P])[I]
     solid=np.array([not p['clear'] and p['metal']<=.8 for p in P])[I];wall=mine&solid&(c[:,1]>.6)&(np.abs(N[:,1])<.3)&~np.array([bool(re.search('canopy|rod|soffit|awning',p['name'],re.I)) for p in P])[I]
