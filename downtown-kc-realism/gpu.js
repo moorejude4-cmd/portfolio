@@ -27,8 +27,10 @@ export const localWeight=uniform(0); // how far into the 14th Street block the c
 let skyNode;
 const center=uniform(playerXZ.value),stream=uniform(0);
 export async function openGPU(canvas,watch){
-  if(!navigator.gpu||!await navigator.gpu.requestAdapter())throw Error('No WebGPU adapter');
-  const r=new G.WebGPURenderer({canvas,antialias:false,powerPreference:'high-performance',trackTimestamp:!!watch});
+  const card=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'})??await navigator.gpu?.requestAdapter();if(!card)throw Error('No WebGPU adapter');
+  // A wall with baked light, wear and Klein's paint can need 17 pictures at once. The standard allows 16 unless more is asked for.
+  const most=k=>Math.max(16,Math.min(24,card.limits[k]||16)),requiredLimits={maxSampledTexturesPerShaderStage:most('maxSampledTexturesPerShaderStage'),maxSamplersPerShaderStage:most('maxSamplersPerShaderStage')};
+  const r=new G.WebGPURenderer({canvas,requiredLimits,antialias:false,powerPreference:'high-performance',trackTimestamp:!!watch});
   await r.init();
   if(!r.backend.isWebGPUBackend)throw Error('No native backend');
   // three keeps the device but not the adapter it came from, so the diagnostics ask the browser for the same one again.
