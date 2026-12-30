@@ -65,6 +65,9 @@ Open: a narrow end face of Blue Sushi's return wall comes out streaked. The gate
 - `versus.py` compares planning by block and by wall.
 
 Pictures in the game: all paint in one stack of 4096 x 4096 layers, all guides in another, all numbers in one table (`klein-store.js`). A painted surface reads two pictures and the table, however many walls exist. Three sizes by distance (`klein-stream.js`): whole, half from where a dot of the half picture is no larger than a dot of the screen, an eighth beyond 75 m (a sixteenth far away on phones, same rule).
+- Painted pieces are joined into the objects they were cut from (`klein-knit.js`). Every corner carries its wall and its colour correction, so painted walls add no draw calls. Furniture that comes and goes with the walker (`userData.indoor`) is never cut.
+- Desktop: things that never move go through the shadow and depth passes together (`solid.js`, `?solid=off`). The photographs for new paint are made with `solid=off`.
+- `audit.py ... frame=x,z,yaw;...` counts draw calls per pass, `walk=x,z;...` runs the loader and counts live graphics objects. It also fails when an instanced part has fewer numbers than copies.
 - `python audit.py GAME_DIR OUT.json [QUERY] [phone]`: every surface of the running game and how many pictures it needs. Fails above 16, on any WebGPU error and when the game is not on WebGPU. Run it before anything is published.
 - `node streamtest.mjs CITY.json [phone] [height=1440] [layers=N]`: the loader's own decisions on a walk past every wall. A simulation, seconds.
 
