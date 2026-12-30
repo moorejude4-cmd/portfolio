@@ -3,7 +3,7 @@ python camera.py GAME_DIR ROOT HOUR QUERY   then one job (json) per line on stdi
 Same steps as stage.py, plus: every job starts from the untouched street (what earlier jobs hid is shown again, the sun is back), and
 {"do":"attach","ids":[...],"rev":n} puts a building's newest paint into the running game without opening it again.
 The game itself is not changed: the few hooks this needs are added to its files on their way into this browser."""
-import sys,os,json,time,base64,subprocess
+import sys,os,json,time,base64,subprocess,names
 from playwright.sync_api import sync_playwright
 import numpy as np
 D,ROOT,HOUR,QUERY=sys.argv[1:5];J={};T0=time.time();W,H=1344,896;at=lambda f:(os.makedirs(os.path.dirname(ROOT+f),exist_ok=True),ROOT+f)[1];port=8300+os.getpid()%600
@@ -41,7 +41,7 @@ window.__k={still(){const t=1e6;performance.now=()=>t;__d.scene.traverse(o=>{if(
   const ix=g.index,n=ix?ix.count:p.count,go=new Set(),stay=new Set();for(let k=0;k+2<n;k+=3){q.set(0,0,0);const t=[0,1,2].map(j=>ix?ix.getX(k+j):k+j);for(const i of t)q.add(v.fromBufferAttribute(p,i));q.multiplyScalar(1/3).applyMatrix4(o.matrixWorld);const out=test(q);for(const i of t)(out?go:stay).add(i);}
   for(const i of go)if(!stay.has(i))l.push(i);if(!l.length)return;__cuts.set(o,[p,[...(had?.[1]||[]),...l]]);for(const i of l)p.setY(i,p.getY(i)-500);p.needsUpdate=true;},
  each(f){__d.scene.updateMatrixWorld(true);const L=[];__d.scene.traverse(o=>{if(o.isMesh&&o.layers.mask&&!o.isSkinnedMesh&&!/sky|ground|road|paving|walk$/i.test(o.name))L.push(o);});L.forEach(f);},
- front(z){const PLANT=/tree|lea(f|ves)|shrub|flower|plant|vinca|boxwood|evergreen|elephant|banana/i,at=q=>uv(q.x,q.z);const deny=z.hide&&new RegExp(z.hide,'i');__k.each(o=>{if(deny&&deny.test(o.name))return;const w1=z.s0-(PLANT.test(o.name)?.2:3);__k.cut(o,q=>{const [u,w]=at(q);return u>z.u0&&u<z.u1&&w>z.v0&&w<w1&&q.y>.35&&q.y<z.y1+4;},(c,r)=>{const [u,w]=at(c);return u+r<z.u0||u-r>z.u1||w+r<z.v0||w-r>w1;});});},
+ front(z){const PLANT=new RegExp(PLANTS,'i'),at=q=>uv(q.x,q.z);const deny=z.hide&&new RegExp(z.hide,'i');__k.each(o=>{if(deny&&deny.test(o.name))return;const w1=z.s0-(PLANT.test(o.name)?.2:3);__k.cut(o,q=>{const [u,w]=at(q);return u>z.u0&&u<z.u1&&w>z.v0&&w<w1&&q.y>.35&&q.y<z.y1+4;},(c,r)=>{const [u,w]=at(c);return u+r<z.u0||u-r>z.u1||w+r<z.v0||w-r>w1;});});},
  ball(c,r){const C=new T.Vector3(...c);__k.each(o=>__k.cut(o,q=>q.distanceToSquared(C)<r*r&&q.y>.35,(m,k)=>m.distanceTo(C)-k>r));},
  // hide everything standing between the cameras and the front that is not in keep
  clear(z,keep){const R=new RegExp(keep,'i'),L=[];__d.scene.updateMatrixWorld(true);if(!window.__done){__k.front(z);window.__done=1;}__d.scene.traverse(o=>{if(!o.isMesh||!o.layers.mask||o.userData.cellKey!==undefined||o.userData.cut||R.test(o.name)||/sky/i.test(o.name))return;let hit=false,part=false;const deny=z.hide&&new RegExp(z.hide,'i').test(o.name);eachTri(o,(m,i,c,ix,p)=>{const step=Math.max(3,Math.floor(c/3/400)*3);for(let k=0;k+2<c;k+=step){v.fromBufferAttribute(p,ix?ix.getX(k):k).applyMatrix4(m);const [u,w]=uv(v.x,v.z);if(!deny&&u>z.su0&&u<z.su1&&w>z.s0&&w<z.s1&&v.y>.9&&v.y<z.y1){part=true;return false;}if(v.y>.75&&v.y<z.y1&&(u>z.u0&&u<z.u1&&w>z.v0&&w<z.v1||(z.more||[]).some(b=>u>b[0]&&u<b[1]&&w>b[2]&&w<b[3])))hit=true;}});if(hit&&!part||deny){(window.__hid??=new Map()).has(o)||__hid.set(o,o.layers.mask);o.layers.mask=0;L.push(o.name);}});return [...new Set(L)];},
@@ -58,7 +58,7 @@ window.__k={still(){const t=1e6;performance.now=()=>t;__d.scene.traverse(o=>{if(
      if(!ok){const a=uv(t[0],t[2]),b=uv(t[3],t[5]),d=uv(t[6],t[8]);if(Math.max(a[0],b[0],d[0])<z.u0||Math.min(a[0],b[0],d[0])>z.u1||Math.max(a[1],b[1],d[1])<z.v0||Math.min(a[1],b[1],d[1])>z.v1)continue;}
      pos.push(...t);col.push(C.r,C.g,C.b);}});
    if(!pos.length)return;const f=new Float32Array(pos),q=new Float32Array(col);B.push(new Uint8Array(f.buffer),new Uint8Array(q.buffer));at+=f.byteLength+q.byteLength;const c=m.color||{r:1,g:1,b:1};
-   parts.push({key:key(o,m),name:o.name,mat:m.name,tris:pos.length/9,color:[c.r,c.g,c.b],metal:m.metalness||0,clear:!!m.transparent,kind:m.type});});
+   parts.push({map:m.map?m.map.uuid:'',key:key(o,m),name:o.name,mat:m.name,tris:pos.length/9,color:[c.r,c.g,c.b],metal:m.metalness||0,clear:!!m.transparent,kind:m.type});});
    const all=new Uint8Array(at);let k=0;for(const b of B){all.set(b,k);k+=b.length;}window.__bin=all;return {parts,size:at};}};})()"""
 out={'shots':[]};clear=None
 srv=subprocess.Popen([sys.executable,'-m','http.server',str(port),'--directory',D],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(.7)
@@ -79,7 +79,7 @@ try:
     for line in sys.stdin:
       J=json.loads(line);t0=time.time();out={'shots':[],**base_};clear=None;er.clear()
       try:
-        F=J['frame'];pg.evaluate(LIB.replace('FRAME',json.dumps(F)).replace('HOUR',json.dumps(HOUR)));out['frame']=F;A=np.array([F[0][:2],F[1][:2]]);inv=np.linalg.inv(A);xz=lambda u,v:[float(q) for q in inv@np.array([u-F[0][2],v-F[1][2]])]
+        F=J['frame'];pg.evaluate(LIB.replace('FRAME',json.dumps(F)).replace('PLANTS',json.dumps(names.PLANT)).replace('HOUR',json.dumps(HOUR)));out['frame']=F;A=np.array([F[0][:2],F[1][:2]]);inv=np.linalg.inv(A);xz=lambda u,v:[float(q) for q in inv@np.array([u-F[0][2],v-F[1][2]])]
         pg.evaluate("()=>{__k.restore();__k.still();__d.free=null;__d.camera.fov=__fov0;__d.camera.updateProjectionMatrix();return import('./gpu.js').then(m=>{m.kleinTest.value=0;m.kleinShine.value=1;})}")
         for s in J['steps']:
             k=s['do']
@@ -91,7 +91,7 @@ try:
                 for a in range(0,r['size'],6<<20):f.write(base64.b64decode(pg.evaluate("([a,s])=>{const b=__bin.subarray(a,a+s);let t='';for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return btoa(t)}",[a,6<<20])))
                 f.close();json.dump(r['parts'],open(at(s['file']+'.json'),'w'));print('geometry',len(r['parts']),'parts',sum(q['tris'] for q in r['parts']),'triangles',flush=True)
             elif k=='colors': # mean linear colour of every picture used by a material
-                out['colors']=pg.evaluate("""async()=>{const o={},c=new OffscreenCanvas(32,32),g=c.getContext('2d',{willReadFrequently:true});const seen=new Map();__d.scene.traverse(q=>{if(!q.isMesh)return;for(const m of [].concat(q.material)){const i=m.map?.image;if(!i||seen.has(m.map.uuid)||!(i.width>0)||m.map.isCompressedTexture)continue;try{g.drawImage(i,0,0,32,32);const d=g.getImageData(0,0,32,32).data;let s=[0,0,0];for(let k=0;k<d.length;k+=4)for(let j=0;j<3;j++)s[j]+=(d[k+j]/255)**2.2/1024;seen.set(m.map.uuid,s);}catch{}}});__d.scene.traverse(q=>{if(q.isMesh)for(const m of [].concat(q.material))if(m.map&&seen.has(m.map.uuid))o[q.name+'|'+m.name]=seen.get(m.map.uuid);});return o}""")
+                out['colors']=pg.evaluate("""async()=>{const o={},c=new OffscreenCanvas(32,32),g=c.getContext('2d',{willReadFrequently:true});const seen=new Map();__d.scene.traverse(q=>{if(!q.isMesh)return;for(const m of [].concat(q.material)){const i=m.map?.image;if(m.map&&!seen.has(m.map.uuid))seen.set(m.map.uuid,null);if(!i||seen.get(m.map?.uuid)||!(i.width>0)||m.map.isCompressedTexture)continue;try{g.drawImage(i,0,0,32,32);const d=g.getImageData(0,0,32,32).data;let s=[0,0,0];for(let k=0;k<d.length;k+=4)for(let j=0;j<3;j++)s[j]+=(d[k+j]/255)**2.2/1024;seen.set(m.map.uuid,s);}catch{}}});__d.scene.traverse(q=>{if(q.isMesh)for(const m of [].concat(q.material))if(m.map&&seen.has(m.map.uuid))o[m.map.uuid]=o[q.name+'|'+m.name]=seen.get(m.map.uuid);});return o}""")
             elif k=='set':pg.evaluate("([a,b])=>import('./gpu.js').then(m=>{if(m.kleinTest)m.kleinTest.value=a;if(m.kleinShine)m.kleinShine.value=b;})",[s.get('gain',0),s.get('shine',1)])
             elif k in('shot','play'): # frames before a picture: measured on Insomnia, more of them give the same picture
                 if k=='shot':

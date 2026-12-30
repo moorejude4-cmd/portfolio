@@ -4,7 +4,8 @@ Writes buildings/ID.json, and buildings/ID-left.json / ID-right.json for a long 
 import sys,os,json,re,numpy as np
 import geometry as G
 from new import place,frame
-PLANT='tree|lea(f|ves)|shrub|flower|vinca|boxwood|evergreen|elephant|plant|hedge|planter';NOT=PLANT+'|sky|ground|road|paving|car|sign|lamp|bulb|pendant|letter|raised_type|banner|glass|panorama|canopy|awning|rod$|soffit'
+import names
+PLANT=names.PLANT;NOT='|'.join([PLANT,names.GROUND,names.SIGN,names.LIGHT,names.W('cars?','sky'),'glass|panorama|canopy|awning|rod$|soffit'])
 def turn(F,s):a,b=F;return [[-q for q in b],list(a)] if s<0 else [list(b),[-q for q in a]] # so that v points into the side wall
 def look(P,K,I,A,N,F,uc,vc,reach=11.,lim=(-1e9,1e9)):
     """The wall a passer-by sees around (uc,vc): which part, where its plane is, how far it runs, how high."""
@@ -35,7 +36,7 @@ def look(P,K,I,A,N,F,uc,vc,reach=11.,lim=(-1e9,1e9)):
         if why[1]!='reach' and (np.abs(e-s1)<.35).any():s1=float(e[np.abs(e-s1)<.35].max())
     return dict(wall=wall,span=[round(s0,2),round(s1,2)],front=round(f,2),top=round(float(top),2),why=why,part=part[:,a:b+1],z=z[:,a:b+1])
 def words(P,i,C,I,A,colors): # what the wall is made of, for Klein: from the colour it has in the game
-    p=P[i];m=I==i;c=np.average(C[m],axis=0,weights=A[m]+1e-9)*np.array(p['color'])*np.array(colors.get(p['name']+'|'+p['mat'],[.42,.2,.14] if 'brick' in p['key'].lower() else [1,1,1]))
+    p=P[i];m=I==i;c=np.average(C[m],axis=0,weights=A[m]+1e-9)*np.array(p['color'])*np.array((colors.get(p['map']) if p.get('map') else colors.get(p['name']+'|'+p['mat']) if 'map' not in p else None) or ([.42,.2,.14] if 'brick' in p['key'].lower() else [1,1,1]))
     r,g,b=c;v=max(c);l=float(c@[.2126,.7152,.0722]);sat=1-min(c)/max(v,1e-6);stone=re.search('stone|panel|concrete',p['key'],re.I)
     hue='yellow tan' if g/r>.72 and sat>.3 else ('dark red' if l<.11 else 'old red') if sat>.35 else 'grey' if l<.35 else 'pale';kind='limestone' if stone else 'brick' if sat>.25 or 'brick' in p['key'].lower() else 'masonry';return hue,kind
 def main(game,name,id,W):
@@ -62,7 +63,7 @@ def main(game,name,id,W):
         # stone bands, beams and brick that cross in front of a recessed wall are architecture: they stay in the photographs
         kp=[]
         for i,p in enumerate(P):
-            if re.search(NOT+'|rod|bench|seat|lamp|light|string|post|pole|bollard|meter|people|bike|train|streetcar|table|chair|umbrella|fence|rail',p['name'],re.I) or p['metal']>.8 or p['clear']:continue
+            if re.search(NOT+'|'+names.STREET+'|seat wall|railing',p['name'],re.I) or p['metal']>.8 or p['clear']:continue
             m=(I==i)&(c[:,0]>u0)&(c[:,0]<u1)&(c[:,2]>f-4.2)&(c[:,2]<f-1.6)&(c[:,1]>1.2)&(c[:,1]<w['top'])
             if A[m].sum()>2 and np.ptp(K[m][...,0])>.6*(u1-u0):kp.append(p['name'])
         if kp:B['keep']='^('+'|'.join(re.escape(n) for n in sorted(set(kp)))+')$'

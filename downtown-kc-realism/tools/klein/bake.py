@@ -83,7 +83,7 @@ class Wall:
             s.pt[y:y+h,x:x+w]=np.stack([q['u0']+X*(q['u1']-q['u0']),yy,d],-1) if kind!='side' else np.stack([q['at']+q.get('lean',0)*X*(q['v1']-q['v0'])+(np.where(t>=0,-q['sign']*zb,0) if q.get('wall') else 0),yy,q['v0']+X*(q['v1']-q['v0'])],-1);s.t[y:y+h,x:x+w]=t;s.layer[y:y+h,x:x+w]=dict(main=1,front=2,side=3)[kind]
         fs=lambda q:np.stack([(K[...,0]-q['u0'])/(q['u1']-q['u0'])*q['rect'][2],(q['y1']-K[...,1])/(q['y1']-q['y0'])*q['rect'][3]],-1)
         solid=~s.sign[I]&~names[I];lay(s.main,fs(s.main),K[...,2],solid&(K[...,2].max(1)>lo-.05)&(K[...,2].max(1)<hi+.6)&(np.abs(s.N[:,2])>.05),'main',lo-.05)
-        for q in s.front:lay(q,fs(q),K[...,2],flat&(K[...,2].max(1)>q['v0']) if q.get('back') else solid&inp&(K[...,2].min(1)<lo+.4)&(K[...,2].max(1)<lo+1.4)&(np.abs(s.N[:,2])>.05),'front',q['v0']-.02 if q.get('back') else -1e30)
+        for q in s.front:lay(q,fs(q),K[...,2],flat&(K[...,2].max(1)>q['v0']) if q.get('back') else solid&inp&(K[...,2].max(1)>q['v0']-.12)&(K[...,2].min(1)<q['v1']+.35)&(np.abs(s.N[:,2])>.05),'front',q['v0']-.02 if q.get('back') else -1e30)
         for q in s.side:lay(q,np.stack([a*b for a,b in zip([(K[...,2]-q['v0'])/(q['v1']-q['v0']),(q['y1']-K[...,1])/(q['y1']-q['y0'])][::-1 if q.get('turn') else 1],q['rect'][2:])],-1),(-q['sign']*(K[...,0]-q['at']-q.get('lean',0)*(K[...,2]-q['v0']))).astype(np.float32)*(1 if q.get('wall') else 0),(solid&reach&(s.N[:,0]*q['sign']>.6)&(np.abs(c[:,0]-q['at']-q.get('lean',0)*(c[:,2]-q['v0']))<.45) if q.get('wall') else sd&(np.sign(s.N[:,0])==q['sign'])&(np.abs(c[:,0]-q['at']-q.get('lean',0)*(c[:,2]-q['v0']))<.07)),'side')
         s.ok=s.t>=0;s.pid=np.where(s.ok,I[s.t],-1);s.nor=np.where(s.ok[...,None],s.N[s.t],0).astype(np.float32);s.paintable=s.ok&np.isin(s.pid,s.parts)
         S=np.concatenate([fs(s.main),K[...,2:]],-1);S[~(s.sign[I]&(c[:,0]>u0)&(c[:,0]<u1)&(c[:,1]<y1)&(np.abs(c[:,2]-f)<3.6))]=np.nan;_,tl=G.raster(S,uw,mh);s.let=np.zeros((H,Wd),bool);s.let[:mh]=cv2.dilate((tl>=0).astype(np.uint8),np.ones((27,27)))>0
@@ -160,6 +160,32 @@ class Wall:
                     k=(m&(q>1e-3)).astype(np.float32);bl=s.blur(im*k[...,None],.22*s.D)/np.maximum(s.blur(k,.22*s.D),1e-3)[...,None];ch=bl/np.maximum(lum(bl),1e-4)[...,None];t=R[o].mean(0);t=t/lum(t);v_=k>0;im[v_]*=np.clip(t/np.maximum(ch[v_],1e-3),.6,1.6)**.9 # no coloured patches: bricks differ from each other, the wall as a whole does not
                 a+=im*q[...,None];w+=q;c+=q>1e-4
         return a/np.maximum(w,1e-9)[...,None],w>1e-6,c
+GLOWS=re.compile('glow|dining|interior|panorama|lamp|neon|screen',re.I);MAPPED=re.compile('brick|stone|concrete|wood|tile|plaster|stucco|gold',re.I)
+def known(w,i): # the colour a part has in the game: its own, times its corners', times its picture's. None if it has a picture that could not be read
+    p=w.P[i];m=w.I==i
+    if 'map' in p: # each part names its own picture
+        t=w.colors.get(p['map']) if p['map'] else [1,1,1]
+        return None if t is None else np.array(p['color'])*np.average(w.C[m],axis=0,weights=w.A[m]+1e-9)*np.array(t)
+    k=p['name']+'|'+p['mat'];t=w.colors.get(k) # older surveys: by name, and several parts can have the same one
+    if t is not None and sum(q['name']+'|'+q['mat']==k for q in w.P)>1:return None
+    a=np.array(p['color'])*np.average(w.C[m],axis=0,weights=w.A[m]+1e-9)*np.array(t or [1,1,1])
+    if t is None and (k in w.colors or MAPPED.search(p['key']) or lum(a)>.3 and np.ptp(a)<.09):return None # white and no picture known: more likely a picture that was missed
+    return a
+def light(w): # how bright a surface of colour 1 comes out in the photographs of the bare building
+    if not hasattr(w,'seen_'):
+        KG,g,_=w.collect(w.game,[v['id'] for v in w.B['views'] if v['fov']>=50]);w.seen_={};L=[]
+        for i in np.unique(w.pid[w.paintable]):
+            m=(w.pid==i)&g&~w.let&(w.layer==1)
+            if m.sum()<1500:continue
+            w.seen_[i]=KG[m].mean(0);a=known(w,i)
+            if a is not None and lum(a)>.012 and not GLOWS.search(w.P[i]['key']):L.append((float(lum(w.seen_[i])/lum(a)),float(m.sum())))
+        w.light_=float(middle(np.array([q[0] for q in L]),np.array([q[1] for q in L]))) if L else None
+    return w.light_
+def albedo(w,i): # never white for want of knowing: a part whose picture could not be read gets its colour from the photographs
+    a=known(w,i)
+    if a is not None:return a
+    l=light(w);w.guessed=getattr(w,'guessed',{})
+    a=np.clip(w.seen_[i]/l,.015,.7) if l and i in w.seen_ else np.array([.3,.26,.22]);w.guessed[w.P[i]['key']]=a.round(3).tolist();return a
 def build(bp,W):Wall.bp=bp;return Wall(bp,W)
 def finish(w,out,KL,good,tint,report):
     """Klein's colours to surface colours: one brightness per material, so light and shade stay the game's job."""
@@ -167,7 +193,7 @@ def finish(w,out,KL,good,tint,report):
     for i in np.unique(w.pid[pa]):
         m=(w.pid==i)&good&~w.let
         if m.sum()<150:continue
-        p=P[i];a=np.array(p['color'])*np.average(w.C[w.I==i],axis=0,weights=w.A[w.I==i]+1e-9)*np.array(w.colors.get(p['name']+'|'+p['mat'],[1,1,1]));l=float(lum(KL[m]).mean());bright_=l>.25 and 'glass' not in p['name'].lower();aim=float(np.clip(max(lum(a)*(.9 if bright_ else 1.06),min(l*.62,.08)),.02,.46));tn=np.array(tint.get(f"{p['key']}#{i}",[1,1,1]));tn=tn*min(1,.09/max(aim*float(lum(tn)),1e-4)) if l<.09 else tn;k=aim/l*tn;img[w.pid==i]*=k;report.setdefault('materials',{})[p['key']]=dict(klein=round(l,3),surface=round(aim,3))
+        p=P[i];a=albedo(w,i);l=float(lum(KL[m]).mean());bright_=l>.25 and 'glass' not in p['name'].lower();aim=float(np.clip(max(lum(a)*(.9 if bright_ else 1.06),min(l*.62,.08)),.02,.46));tn=np.array(tint.get(f"{p['key']}#{i}",[1,1,1]));tn=tn*min(1,.09/max(aim*float(lum(tn)),1e-4)) if l<.09 else tn;k=aim/l*tn;img[w.pid==i]*=k;report.setdefault('materials',{})[p['key']]=dict(klein=round(l,3),surface=round(aim,3))
     for i in np.unique(w.pid[pa]):
         c=w.contrast.get(f"{P[i]['key']}#{i}",1.);m=(w.pid==i)&good
         if c<=1.01 or m.sum()<400:continue
@@ -213,7 +239,8 @@ def finish(w,out,KL,good,tint,report):
     for i in np.unique(w.pid[pa]): # paint against the game's own colour, per material: for the faces no picture shows
         m=(w.pid==i)&good&~w.let
         if m.sum()<250:continue
-        p=P[i];a=np.array(p['color'])*np.average(w.C[w.I==i],axis=0,weights=w.A[w.I==i]+1e-9)*np.array(w.colors.get(p['name']+'|'+p['mat'],[1,1,1]));w.tone[p['key']]=np.clip(img[m].mean(0)/np.maximum(a,.004),.25,4).round(3).tolist()
+        p=P[i];a=albedo(w,i);w.tone[p['key']]=np.clip(img[m].mean(0)/np.maximum(a,.004),.25,4).round(3).tolist()
+    report['guessed']=getattr(w,'guessed',{})
     report.update(seen=round(float((good&pa).sum()/pa.sum()),4),filled=round(fill/pa.sum(),4),left=round(float(need.sum()/pa.sum()),4))
     q=(np.clip(img,0,1)**(1/2.2)*255).astype(np.uint8);hole=((~pa)|need)&(cv2.dilate(pa.astype(np.uint8),np.ones((9,9)))>0)|w.let
     for r in w.side: # the last centimetres of a side face catch what stands behind its edge in the pictures: taken from the face itself
@@ -245,7 +272,7 @@ def ends(w,out): # does the same wall run on past either end, and is nothing pai
         on=w.A[q].sum()>1.5 and p.any() and abs(np.average(c[q,2],weights=w.A[q])-np.average(c[p,2],weights=w.A[p]))<.35;painted=any(abs((m['u1'] if s<0 else m['u0'])-x)<.6 for m in near);o.append(1.3 if on and not painted else 0)
     return o
 def write(w,out,refl,extra={}):
-    r=w.B['street'];old=json.load(open(out+'/building.json')) if os.path.exists(out+'/building.json') else {};extra={'claim':2,'fade':ends(w,out),**({'hours':old['hours']} if 'hours' in old else {}),**extra};key=lambda i:w.P[i]['key'];json.dump(dict(name=w.B['name'],tone=getattr(w,'tone',{}),model='FLUX.2-klein-4B',frame=w.fr,size=[w.W,w.H],gain=8.,bare=1,main=w.main,front=w.front,side=w.side,parts=sorted({key(i) for i in w.parts}),glass=sorted({key(i) for i in np.where(w.glass)[0]}),
+    r=w.B['street'];old=json.load(open(out+'/building.json')) if os.path.exists(out+'/building.json') else {};extra={'claim':3,'fade':ends(w,out),**({'hours':old['hours']} if 'hours' in old else {}),**extra};key=lambda i:w.P[i]['key'];json.dump(dict(name=w.B['name'],tone=getattr(w,'tone',{}),model='FLUX.2-klein-4B',frame=w.fr,size=[w.W,w.H],gain=8.,bare=1,main=w.main,front=w.front,side=w.side,parts=sorted({key(i) for i in w.parts}),glass=sorted({key(i) for i in np.where(w.glass)[0]}),
         reflect=dict(u=0,far=[r.get('near',r['far']),r['far']],top=r['top'],floor=r['floor'],split=r['split'],**refl),**extra),open(out+'/building.json','w'),indent=1)
 if __name__=='__main__':
     bp,W,out=sys.argv[1:4];os.makedirs(out,exist_ok=True);w=build(bp,W);rep={};print('sheet',w.W,w.H,'front patches',len(w.front),'side faces',[(q['at'],q['sign'],q['v0'],q['v1'],q['y0'],q['y1']) for q in w.side]);print('parts',[w.P[i]['key'] for i in w.parts]);print('glass',[w.P[i]['key'] for i in np.where(w.glass)[0]])

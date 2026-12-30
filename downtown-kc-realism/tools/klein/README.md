@@ -28,12 +28,21 @@ What runs by itself, and which file does it:
 - `level.py` measures bare and painted wall at each hour and sets one number per hour, so the paint is as bright against the bare wall at night as by day.
 - `verify.py` looks the result over: visible parts without paint, brightness against Klein, light at five hours, blocked reflection cameras, a run past the front. `verify.json` says passed or lists the problems. Buildings with problems are reported, not repaired.
 
-Open after 29 December. A run from three business names went from nothing to painted walls and measured light by itself (about 21 minutes, five fronts). It did not pass:
-- 801 Chophouse: the survey let the stone band be taken out of the photographs, and the check threw out good pictures because of the restaurant behind the glass. Both corrected afterwards (`keep` in `survey.py`, `guard.py`) and tried on the saved data only. The older paint is still in the game.
-- Blue Sushi: the front came out too pale next to its return wall, and that return wall is still bare. Not solved. The older paint is still in the game.
-- `level.py` crashed on a number format, corrected. It has set the day value of BRGR (0.855 of the bare wall), not a night value yet.
-- `tone` also brightened a curb and a planter in front of the wall. `gpu.js` keeps it to the wall itself now. Not looked at in every place.
-- Runs past the front, frame cost and memory were not measured in that run: the checks at five hours take longer than everything else, because each opening spends one to two minutes on its first picture.
+Gates and tests (none of them needs the game or a graphics card):
+- `gate.py photos` after the photographs and before Klein, `gate.py paint` after the projection, `gate.py light` after the light match. A building that fails is left out with the reason in the log, the others go on.
+- `lookup.py` is the shader's choice of paint written out in numpy. It must be changed together with `kleinPaint` in `gpu.js`.
+- `simulate.py` puts a new projection into the light measured in older pictures. An estimate, not a render.
+- `python tests/test_klein.py` runs every failure of 29 December as a test on small made up walls.
+
+Causes found on 29 December, corrected, checked on saved data, not rendered yet:
+- 'tree' was found in 'Street': `181 East 14th Street` (Blue Sushi's return wall) and `14th Street Walnut brick bays` counted as plants. All words are in `names.py` now, whole words only.
+- Blue Sushi's brick: its picture was stored in a way that could not be read, so the brick counted as white and was painted five times too bright. Unknown colours now come from the photographs, and two parts with the same name no longer share one colour.
+- Klein's photograph was taken as the absolute brightness. The painted wall now gets 2.2 times the bare wall at most (`LIFT` in `solve.py`), one factor for the whole building.
+- BRGR's awnings: the game looked up their lower half in a patch that did not hold it. A patch now holds everything that is looked up in it. Undersides no longer take the paint of the wall behind.
+- 801's stone band: hidden from the photographs because nothing said it belonged to the building (`keep` in `survey.py`). Its good pictures failed the check because of the restaurant behind the glass (`guard.py`).
+- `level.py`: number type and half written file.
+
+Open: a narrow end face of Blue Sushi's return wall comes out streaked. The gates inside `blockrun.py` have not been through a run. A run past the front, frame cost and memory: not measured since.
 
 Rules, kept in `control.py` and `/work/<id>/ledger.json`:
 - `minutes=60` is one deadline for every attempt together, counted from the first start. Queues, failed attempts and pauses count. At the deadline all calls are cancelled. Restarting does not add time.

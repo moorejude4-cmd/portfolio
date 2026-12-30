@@ -2,8 +2,14 @@
 python solve.py BUILDING.json WORK first|again"""
 import sys,os,json,cv2,numpy as np
 from bake import build,lum
+LIFT=2.2 # how much brighter than the bare wall the painted one may get. 801: 2.2, Bristol and BRGR less, all approved by eye
 bp,W,mode=sys.argv[1:4];w=build(bp,W);wide=[v['id'] for v in w.B['views'] if v['fov']>=50];KL,g,_=w.collect(w.klein,wide);pa=w.paintable;rep={}
 def smooth(q,m,s):k=m.astype(np.float32);return w.blur(q*(k[...,None] if q.ndim==3 else k),s)/np.maximum(w.blur(k,s),1e-4)[(...,None) if q.ndim==3 else ...]
+EF=W+'/exposure.json'
+if mode=='first': # one factor for the whole building, so its parts keep their distance to each other
+    b0,g0,_=w.collect(w.game,wide);m=g&g0&pa&(w.pid==w.wall)&(w.layer==1)&~w.let;kw,bw=float(lum(KL[m]).mean()),float(lum(b0[m]).mean());EX=dict(klein=kw,bare=bw,factor=round(float(np.clip(LIFT*bw/max(kw,1e-4),.05,1.)),4));json.dump(EX,open(EF,'w'))
+else:EX=json.load(open(EF)) if os.path.exists(EF) else dict(factor=1.)
+rep['exposure']=EX;KL=KL*np.where(w.glass[w.pid]&w.ok,max(EX['factor'],.6),EX['factor'])[...,None].astype(np.float32)
 T=lum(KL);R=json.load(open(W+'/reflect.json'));tf=W+'/tint.json';tint=json.load(open(tf)) if os.path.exists(tf) else {};gp=W+'/gain.npy';old=np.load(gp) if os.path.exists(gp) else np.zeros((w.H,w.W),np.float32)
 if mode=='first':D=[w.collect(lambda n:f'{W}/cal/g{i}_{n}.png',wide) for i in range(3)];steps=[0,1.5,6.];shine=[.3,1.,2.5]
 else:D=[w.collect(lambda n:f'{W}/check/v_{n}.png',wide)]

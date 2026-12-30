@@ -1,7 +1,7 @@
 """How close the running game is to Klein's pictures, per material, before and after."""
 import sys,json,os,numpy as np
 from bake import build,lum
-bp,W=sys.argv[1:3];w=build(bp,W);wide=[v['id'] for v in w.B['views'] if v['fov']>=50];K,g,_=w.collect(w.klein,wide);A,a,_=w.collect(w.game,wide);B,b,_=w.collect(lambda n:f'{W}/final/v_{n}.png',wide);ok=g&a&b;o={}
+bp,W=sys.argv[1:3];w=build(bp,W);wide=[v['id'] for v in w.B['views'] if v['fov']>=50];K,g,_=w.collect(w.klein,wide);K=K*(json.load(open(W+'/exposure.json'))['factor'] if os.path.exists(W+'/exposure.json') else 1.);A,a,_=w.collect(w.game,wide);B,b,_=w.collect(lambda n:f'{W}/final/v_{n}.png',wide);ok=g&a&b;o={}
 lab=lambda q:q.mean(0)/max(lum(q.mean(0)),1e-5)
 for i in np.unique(w.pid[ok]):
     m=ok&(w.pid==i)&~w.let

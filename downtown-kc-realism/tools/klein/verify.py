@@ -1,5 +1,5 @@
 """Looks a finished building over and says what is wrong, in numbers. python verify.py BUILDING.json WORK OUT  -> WORK/verify.json with passed true/false and a list of problems"""
-import re,sys,os,json,cv2,numpy as np
+import re,sys,os,json,names,cv2,numpy as np
 import geometry as G
 from bake import build,lum,lin,rd
 bp,W,out=sys.argv[1:4];w=build(bp,W);J=lambda f:json.load(open(f'{W}/{f}')) if os.path.exists(f'{W}/{f}') else {};bad=[];o=dict(id=w.B['id'])
@@ -13,7 +13,7 @@ for v in w.B['views']:
     if v['fov']<50 or not s:continue
     _,t=G.raster(G.project(w.Q,s['view'],672,448),672,448);h=t>=0;c3=w.K.mean(1);e=w.main;i=np.where(h,w.I[t],0);p=c3[t];inn=h&(p[...,0]>e['u0'])&(p[...,0]<e['u1'])&(p[...,1]>.2)&(p[...,1]<e['y1'])&(p[...,2]>w.B['front']-3.6)&(p[...,2]<e['v1']);tot+=int(inn.sum())
     for j in np.unique(i[inn]):
-        if w.P[j]['key'] not in known and not w.sign[j] and not re.search('hedge|plant|leaf|leaves|tree|shrub|sidewalk|paver|paving|concrete$|curb|asphalt|• [A-Z][A-Z0-9 .&\'+-]{2,}$',w.P[j]['name']):n=w.P[j]['name'];miss[n]=miss.get(n,0)+int((inn&(i==j)).sum())
+        if w.P[j]['key'] not in known and not w.sign[j] and names.architecture(w.P[j]['name']):n=w.P[j]['name'];miss[n]=miss.get(n,0)+int((inn&(i==j)).sum())
 o['uncovered']={k:round(v/max(tot,1),4) for k,v in sorted(miss.items(),key=lambda q:-q[1]) if v>.004*tot}
 for k,v in o['uncovered'].items():
     if v>.02:bad.append(f'visible but not covered: {k}, {round(v*100,1)}% of the front')

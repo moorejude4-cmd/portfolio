@@ -6,7 +6,7 @@
 - Starting again after a failure needs a `note`: what a person changed. Notes are the record of manual interventions."""
 import json,os,re,shutil,threading,time
 class Stop(RuntimeError):pass
-ORDER=['survey','settings','sides','base','klein','bake','cal','solve','check','again','glass','pack','level','levelset','final','score','verify'] # street and its pictures stand beside this chain
+ORDER=['survey','settings','sides','base','klein','bake','cal','solve','check','again','gate','glass','pack','level','levelset','final','score','verify'] # street and its pictures stand beside this chain
 RETRIES=2
 class Control:
     def __init__(s,W,limit,minutes,note='',redo='',commit=lambda:None,now=time.time,call='',steps='',auto=False):
