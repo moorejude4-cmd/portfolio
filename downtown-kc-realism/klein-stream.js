@@ -10,10 +10,10 @@ export const half=n=>n<=64?n:Math.round(n/2);
 // Phones have little room: from here on half of the far copy, a sixteenth, is enough by the same rule
 export const speck=(box,dots)=>4+16*dots*(box.main.u1-box.main.u0)/box.main.rect[2];
 export const farSize=(box,d,R,dots,now=0)=>R.tiny&&d>speck(box,dots)*(now===8?KEEP:1)?16:8;
-// l: [metres, wall] sorted, nearest first. wall.tier now, wall.busy, wall.wait. Gives what to let go and what to load
+// l: [metres, wall] sorted, nearest first. wall.tier now, wall.busy, wall.wait, wall.left: how far away it was when it made room. Closer than that it may ask at once. Gives what to let go and what to load
 export function choose(l,R,dots,ms,most=4){
   const drop=[],load=[];let on=0;for(let i=l.length-1;i>=0;i--){const [d,b]=l[i];if(!b.busy&&b.tier&&(d>R.out||i>=R.max+3))drop.push(b);}
-  for(let i=0;i<l.length&&i<R.max&&on<most;i++){const [d,b]=l[i];if(d>=R.in)break;if(b.busy){on++;continue;}const s=sharp(b.box,dots),want=d<s?2:1;if(b.tier<want&&!(b.wait>ms)&&!drop.includes(b)){on++;load.push([b,want]);}}
+  for(let i=0;i<l.length&&i<R.max&&on<most;i++){const [d,b]=l[i];if(d>=R.in)break;if(b.busy){on++;continue;}const s=sharp(b.box,dots),want=d<s?2:1;if(b.tier<want&&!(b.wait>ms&&!(d<b.left-3))&&!drop.includes(b)){on++;load.push([b,want]);}}
   if(!on)for(const [d,b] of l)if(b.tier===2&&!b.busy&&d>sharp(b.box,dots)*KEEP&&d<=R.out&&!drop.includes(b)){load.push([b,1]);break;}
   return {drop,load,on};
 }

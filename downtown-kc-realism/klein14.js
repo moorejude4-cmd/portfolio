@@ -44,9 +44,9 @@ export async function klein14(city,renderer,spot){
   klein.materials=variants.size;
   if(Q.get('reuse')==='on')await reuse(city).catch(e=>console.warn('Shared materials unavailable:',e));
   if(spot){klein.at={x:spot.x,z:spot.z};for(const [b,t] of choose(order(spot),REACH,klein.dots(),0,REACH.max).load)await distant(b).then(()=>bring(b,t)).catch(e=>console.warn('Klein pictures not loaded',b.id,e));}
-  let later=0;klein.next=0;
+  let later=0;klein.next=0;klein.now=0;
   klein.update=(p,ms)=>{
-    if(ms<klein.next)return;klein.next=ms+300;klein.at={x:p.x,z:p.z};const L=order(p),{drop:off,load:want,on}=choose(L,REACH,klein.dots(),ms);
+    if(ms<klein.next)return;klein.next=ms+300;klein.now=ms;klein.at={x:p.x,z:p.z};if(!klein.from||Math.hypot(p.x-klein.from.x,p.z-klein.from.z)>12){klein.from=klein.at;for(const b of klein.list){if(b.times)b.wait=0;b.times=b.left=0;}}const L=order(p),{drop:off,load:want,on}=choose(L,REACH,klein.dots(),ms);
     for(const b of off)drop(b);for(const [b,t] of want)again(b,t,ms); // first make room, then fill it
     if(later<3&&!on)for(const [d,b] of L)if((!b.far||REACH.tiny&&b.far.eighth!==farSize(b.box,d,REACH,klein.dots(),b.far.eighth))&&!b.busy&&!(b.wait>ms)){later++;b.busy=true;distant(b).then(ok=>{if(!ok)b.wait=ms+20000;}).catch(()=>{b.wait=ms+20000;}).finally(()=>{later--;b.busy=false;});if(later>=3)break;} // small copies of everything else, nearest first
   };
@@ -66,11 +66,13 @@ async function fetchSet(b,size,far=8){
 }
 // The far copy: an eighth of the size, stays for the visit. It already has more detail than the screen shows from outside the reach.
 async function distant(b,far=farSize(b.box,klein.at?reach(b,klein.at):0,REACH,klein.dots(),b.far?.eighth)){if(b.far?.eighth===far)return true;let s=await fetchSet(b,0,far);if(!s&&far===8&&!b.far){far=16;s=await fetchSet(b,0,far);}if(!s)return !!b.far;s.eighth=far;const old=b.far;b.far=s;if(old)undo(old);else klein.stats.far++;if(!b.full)point(b,s);return true;}
+// A wall that had to make room stays away for a while, longer every time, until the walker has moved on. Otherwise two walls would take turns forever.
+function later_(b){b.times=(b.times||0)+1;b.wait=klein.now+(b.times<4?0:3000*2**Math.min(b.times-3,5));b.left=reach(b,klein.at);}
 async function bring(b,size=2){
-  const s=await fetchSet(b,size);if(!s){klein.stats.waiting++;const p=klein.at;if(p){const l=order(p),e=evict(l,b,reach(b,p),klein.dots());if(e)e[1]?await swap(e[0],1):drop(e[0]);}return false;}
+  const s=await fetchSet(b,size);if(!s){klein.stats.waiting++;const p=klein.at;if(p){const l=order(p),e=evict(l,b,reach(b,p),klein.dots());if(e){if(e[1])await swap(e[0],1);else{drop(e[0]);later_(e[0]);}}}return false;}
   const old=b.near;if(!old)klein.stats.full++;b.near=s;b.tier=size;b.full=true;point(b,s);undo(old);klein.stats.loads++;return true;}
 async function swap(b,size){b.busy=true;try{const s=await fetchSet(b,size);if(s){const old=b.near;b.near=s;b.tier=size;point(b,s);undo(old);}else drop(b);}catch(e){drop(b);}b.busy=false;}
-async function again(b,size,ms){b.busy=true;try{if(options.mobile)await openPack(klein.renderer);if(!b.far)await distant(b);await breathe();if(!await bring(b,size)&&!(size===2&&!b.tier&&await bring(b,1)))b.wait=ms+1500;}catch(e){console.warn('Klein pictures not loaded',b.id,e);b.wait=ms+20000;}b.busy=false;if(!klein.list.some(q=>q.busy))closePack();}
+async function again(b,size,ms){b.busy=true;try{if(options.mobile)await openPack(klein.renderer);if(!b.far)await distant(b);await breathe();if(!await bring(b,size)&&!(size===2&&!b.tier&&await bring(b,1)))b.wait=Math.max(b.wait||0,ms+1500);}catch(e){console.warn('Klein pictures not loaded',b.id,e);b.wait=ms+20000;}b.busy=false;if(!klein.list.some(q=>q.busy))closePack();}
 function drop(b){if(!b.near)return;const s=b.near;point(b,b.far);b.near=null;b.full=false;b.tier=0;undo(s);klein.stats.drops++;klein.stats.full--;}
 // A new version of one wall, or a new wall's pictures, in the running game. Nothing is compiled again: other numbers, other pictures, same shader.
 export async function renew(id,box,files){
