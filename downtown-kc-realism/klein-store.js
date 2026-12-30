@@ -51,7 +51,8 @@ export async function makeStore(renderer,{walls,tones=0,paintLayers,guideLayers,
     const zip=im.isCompressedTexture,w=zip?im.image.width:im.width,h=zip?im.image.height:im.height,W=Math.ceil((w+(zip?0:2*pad))/CELL),H=Math.ceil((h+(zip?0:2*pad))/CELL),s=roomP.take(W,H,last);if(!s){stats.refused++;return null;}
     const x=s.x*CELL,y=s.y*CELL;
     if(zip){const B=bytes(format)*16;for(let l=0;l<MIPS&&l<im.mipmaps.length;l++){const m=im.mipmaps[l],bw=Math.ceil(m.width/4),bh=Math.ceil(m.height/4);queue.writeTexture({texture:paint.gpu,mipLevel:l,origin:{x:x>>l,y:y>>l,z:s.l}},m.data,{bytesPerRow:bw*B,rowsPerImage:bh},{width:bw*4,height:bh*4});}pad=0;}
-    else{const c=rimmed(im,pad),t=new T.Texture(c.transferToImageBitmap());t.colorSpace=T.SRGBColorSpace;t.flipY=false;t.premultiplyAlpha=false;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.name='Klein on its way';t.needsUpdate=true;renderer.initTexture(t);const from=be.get(t).texture;
+    else{const c=rimmed(im,pad),t=new T.Texture(c.transferToImageBitmap());c.width=c.height=1; // the canvas gives its memory back now, not whenever the browser tidies up
+     t.colorSpace=T.SRGBColorSpace;t.flipY=false;t.premultiplyAlpha=false;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.name='Klein on its way';t.needsUpdate=true;renderer.initTexture(t);const from=be.get(t).texture;
       if(bc){const q=await squeeze(from,paint.gpu,x,y,s.l,MIPS);if(w*h>5e5)stats.quality.push(+q.toFixed(1));}
       else{const e=dev.createCommandEncoder();for(let l=0;l<MIPS;l++)e.copyTextureToTexture({texture:from,mipLevel:l},{texture:paint.gpu,mipLevel:l,origin:{x:x>>l,y:y>>l,z:s.l}},[from.width>>l,from.height>>l]);queue.submit([e.finish()]);}
       t.image.close?.();t.dispose();}

@@ -30,7 +30,7 @@ export function knit(city,{own,same}){
     const live=l.filter(o=>o.visible&&(!o.isInstancedMesh||o.count));if(!live.length)continue;stats.pieces+=live.length;stats.objects++;
     const root=live[0].userData.root||live[0],host=live.includes(root)?root:live[0];
     if(live.length===1||Array.isArray(host.material)){ // nothing to join: only the two numbers
-      for(const o of live){const g=o.geometry,w=own(o);if(!w&&g.attributes.kwt)continue;const n=o.isInstancedMesh?o.count:g.attributes.position.count,k=o.isInstancedMesh?null:g.uuid+w;let s=k&&shells.get(k);
+      for(const o of live){const g=o.geometry,w=own(o);if(!w&&g.attributes.kwt)continue;const n=o.isInstancedMesh?o.instanceMatrix.count:g.attributes.position.count,k=o.isInstancedMesh?null:g.uuid+w;let s=k&&shells.get(k);
         if(!s){s=shell(g);const a=marks(n,o.isInstancedMesh);for(let i=0;i<n;i++)mark(a,i,null,w||[0,0]);s.setAttribute('kwt',a);if(k)shells.set(k,s);}o.geometry=s;done(o);}
       stats.kept+=live.length;continue;}
     if(host.isInstancedMesh){

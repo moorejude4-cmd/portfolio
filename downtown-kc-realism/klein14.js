@@ -106,6 +106,7 @@ function claim(I,b){
     if(o.userData.kw===n)continue;
     if(!o.userData.kw){const m=[].concat(o.material).find(m=>m.isMeshStandardMaterial&&keyOf(o,m)===k);for(const q of I.mats.get(plainOf.get(m)||m)||[])if(!q.userData.kw&&[].concat(q.material).includes(m)){const j=keyOf(q,m);wear(q,j,g);}wear(o,k,g);continue;} // things made of the same material in one place are one surface
     if(Array.isArray(o.material))continue;
+    if(o.userData.indoor)continue; // its copies come and go with the walker, whoever has it keeps it whole
     const c=b.box.claim>1?cut(o,b):divide(o,b);if(!c)continue;if(c!==o)klein.split++;wear(c,k,g);
   }
 }

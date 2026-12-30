@@ -128,11 +128,11 @@ function bakedLight(m,source){
 }
 // Fine wear on painted steel, aluminum, car paint, rubber and cloth, from FLUX materials packed eight to two pictures.
 function wearDetail(m,fx){
-  const P=fx.local?N.positionGeometry:positionWorld,nn=(fx.local?N.normalGeometry:N.normalWorldGeometry).abs(),w0=nn.mul(nn).mul(nn),k=w0.div(w0.x.add(w0.y).add(w0.z).max(.0001)),c='xyzw'[fx.ch],S=P.mul(1/fx.scale);
-  const v=N.texture(fx.tex,S.zy)[c].mul(k.x).add(N.texture(fx.tex,S.xz)[c].mul(k.y)).add(N.texture(fx.tex,S.xy)[c].mul(k.z)),d=v.sub(.5).mul(2).mul(fx.k),base=m.colorNode||materialColor;
-  m.colorNode=vec4(base.rgb.mul(d.add(1).max(.2)),base.a);m.roughnessNode=(m.roughnessNode||N.materialRoughness).mul(d.mul(-fx.rough).add(1)).clamp(.05,1);
+  const P=fx.local?N.positionGeometry:positionWorld,nn=(fx.local?N.normalGeometry:N.normalWorldGeometry).abs(),w0=nn.mul(nn).mul(nn),k=w0.div(w0.x.add(w0.y).add(w0.z).max(.0001)),c=uniform(new Vector4(...[0,1,2,3].map(i=>i===fx.ch?1:0))),S=P.mul(uniform(1/fx.scale)); // numbers that differ from one finish to the next are uniforms, so one shader serves them all
+  const v=N.texture(fx.tex,S.zy).dot(c).mul(k.x).add(N.texture(fx.tex,S.xz).dot(c).mul(k.y)).add(N.texture(fx.tex,S.xy).dot(c).mul(k.z)),d=v.sub(.5).mul(2).mul(uniform(fx.k)),base=m.colorNode||materialColor;
+  m.colorNode=vec4(base.rgb.mul(d.add(1).max(.2)),base.a);m.roughnessNode=(m.roughnessNode||N.materialRoughness).mul(d.mul(uniform(-fx.rough)).add(1)).clamp(.05,1);
   // Dust and scuffs lie on top of the finish, after car and vertex colours, heavier near the road.
-  const low=fx.local&&!fx.wheel?smoothstep(.95,.18,N.positionGeometry.y).mul(.8).add(.2):float(1),amt=smoothstep(.40,.82,v).mul(fx.dust).mul(low).mul(rain.mul(.8).oneMinus()),base2=m.setupDiffuseColor.bind(m),key=m.customProgramCacheKey?.bind(m)||(()=>'');
+  const low=fx.local&&!fx.wheel?smoothstep(.95,.18,N.positionGeometry.y).mul(.8).add(.2):float(1),amt=smoothstep(.40,.82,v).mul(uniform(fx.dust)).mul(low).mul(rain.mul(.8).oneMinus()),base2=m.setupDiffuseColor.bind(m),key=m.customProgramCacheKey?.bind(m)||(()=>'');
   m.customProgramCacheKey=()=>key()+'-wear'+[fx.ch,fx.scale,fx.dust,fx.local,fx.wheel].join('_');
   m.setupDiffuseColor=(...a)=>{base2(...a);N.diffuseColor.rgb.assign(mix(N.diffuseColor.rgb,vec3(.33,.30,.26),amt));};
 }
@@ -228,7 +228,7 @@ export function materials(renderer){
     const {hybridMode:mode,finish,detail,labelAtlas}=source.userData;
     if(mode){
       const d=positionWorld.xz.sub(center).lengthSq(),key=['tiles','surface'].includes(mode)?mode:'fixture'; // one mask per kind, so shaders can be shared
-      m.maskNode=masks[key]??=stream.lessThan(.5).or(key==='tiles'?d.greaterThanEqual(22500):key==='surface'?d.lessThan(22500):d.lessThanEqual(28900));
+      const side=key==='tiles'?-1:1;m.maskNode=masks[key]??=stream.lessThan(.5).or(d.sub(uniform(key==='fixture'?28900:22500)).mul(uniform(side)).lessThanEqual(0));
     }
     if(detail)m.colorNode=trim(finish,detail);
     if(source.userData.fx&&!labelAtlas)wearDetail(m,source.userData.fx);

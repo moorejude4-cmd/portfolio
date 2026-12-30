@@ -220,7 +220,7 @@ export async function streetLevel(city,renderer){
     mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.userData.streetTint=!!b.colors.length;
     if(b.m.userData.glyph)indicators.push({mesh,source:b.m});
     radial(b.m,'fixture');city.add(mesh);
-    if(b.interior)indoor.push({mesh,b});
+    if(b.interior){mesh.userData.indoor=1;indoor.push({mesh,b});}
   }
   let prevX=Infinity,prevZ=Infinity;
   return (player,solar,dt=0)=>{
