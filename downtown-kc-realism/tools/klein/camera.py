@@ -71,7 +71,7 @@ try:
         f=ROOT+'/klein/'+r.request.url.split('/assets/klein/')[1].split('?')[0]
         r.fulfill(body=open(f,'rb').read(),headers={'cache-control':'no-store','content-type':{'json':'application/json','png':'image/png'}.get(f.rsplit('.',1)[1],'image/webp')}) if os.path.exists(f) else r.continue_()
     pg.route('**/assets/klein/**',asset);pg.add_init_script(SHIM)
-    pg.goto(f'http://localhost:{port}/index.html?renderer=webgpu&quality=high&far=built&sound=off&adaptive=off&pack=off&cells=off&time={HOUR}{QUERY}',wait_until='domcontentloaded')
+    pg.goto(f'http://localhost:{port}/index.html?renderer=webgpu&quality=high&far=built&sound=off&adaptive=off&pack=off&solid=off&cells=off&time={HOUR}{QUERY}',wait_until='domcontentloaded')
     pg.wait_for_function('window.__d&&document.querySelector("#start").disabled===false',polling=300);assert pg.evaluate('!!__d.renderer.backend?.isWebGPUBackend'),'not WebGPU'
     ad=out['adapter']=pg.evaluate("()=>{const a=window.__dev?.adapterInfo;return a?{vendor:a.vendor,architecture:a.architecture,description:a.description}:null}") or {};soft='swiftshader' in str(ad).lower() or 'llvmpipe' in str(ad).lower();out['rendering']='software' if soft else 'hardware' if ad.get('vendor') else 'unknown';print('rendering:',out['rendering'],ad,flush=True)
     print('loaded',round(time.time()-T0,1),'s',flush=True);pg.evaluate('window.__fov0=__d.camera.fov');base_={k:out[k] for k in('adapter','rendering')};print('@@ready',flush=True)

@@ -55,6 +55,7 @@ export async function lab({renderer,scene,camera,finish,near,stock}){
       const {gtvbao,gtvbaoDenoise,applyGtvbaoPreset,renderPassAfter,createPassthroughAoContext,GTVBAO_PRESETS}=parts.vb;
       const pre=N.pass(scene,camera,{samples:0});pre.transparent=false;pre.setResolutionScale(scale);
       pre.setMRT(N.mrt({output:N.normalView}));pre.contextNode=createPassthroughAoContext();
+      const before=pre.updateBefore;pre.updateBefore=function(f){const m=camera.layers.mask;if(renderer.kcSolid)camera.layers.mask=m&~(1<<7)|1<<6;try{return before.call(this,f);}finally{camera.layers.mask=m;}}; // joined shapes instead of the things themselves, see solid.js
       const pd=pre.getTextureNode('depth'),pn=pre.getTextureNode('output'),node=gtvbao(pd,pn,camera);
       const clean=gtvbaoDenoise(node.getTextureNode(),pd,pn,camera,{linearDepthSource:node});
       // The library sizes itself from the canvas. With the upscaler the scene is smaller, so hand it that size.

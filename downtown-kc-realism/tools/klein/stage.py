@@ -41,7 +41,7 @@ try:
     if J.get('hardware'): # asked before the game opens, so it fails in seconds
         q=b.new_page();q.goto(f'http://localhost:{port}/tools/klein/README.md');h=q.evaluate("async()=>{const a=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});return a?{vendor:a.info.vendor,architecture:a.info.architecture,description:a.info.description}:null}");q.close()
         assert h and h['vendor'] and not any(w in str(h).lower() for w in('swiftshader','llvmpipe')),f'hardware rendering was asked for, the browser offers {h}. Nothing was measured'
-    pg.goto(f'http://localhost:{port}/index.html?renderer=webgpu&quality=high&far=built&sound=off&adaptive=off&pack=off&cells=off&time={J.get("time","day")}{J.get("query","")}',wait_until='domcontentloaded')
+    pg.goto(f'http://localhost:{port}/index.html?renderer=webgpu&quality=high&far=built&sound=off&adaptive=off&pack=off&solid=off&cells=off&time={J.get("time","day")}{J.get("query","")}',wait_until='domcontentloaded')
     pg.wait_for_function('window.__d&&document.querySelector("#start").disabled===false',polling=300);assert pg.evaluate('!!__d.renderer.backend?.isWebGPUBackend'),'not WebGPU'
     ad=out['adapter']=pg.evaluate("()=>{const a=window.__dev?.adapterInfo;return a?{vendor:a.vendor,architecture:a.architecture,description:a.description}:null}") or {};soft='swiftshader' in str(ad).lower() or 'llvmpipe' in str(ad).lower();out['rendering']='software' if soft else 'hardware' if ad.get('vendor') else 'unknown';print('rendering:',out['rendering'],ad,flush=True)
     assert not J.get('hardware') or out['rendering']=='hardware','hardware rendering was asked for, the browser offers '+str(ad)

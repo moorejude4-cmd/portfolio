@@ -19,7 +19,7 @@ try:
     ex='/usr/bin/google-chrome';b=p.chromium.launch(**({'executable_path':ex} if os.path.exists(ex) else {}),headless=True,args=['--no-sandbox','--ignore-gpu-blocklist','--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-webgpu-adapter=swiftshader'])
     pg=b.new_context(viewport={'width':480,'height':320}).new_page();pg.set_default_timeout(500000);pg.on('pageerror',lambda e:print('page',str(e)[:300],flush=True));pg.on('console',lambda m:print('console',m.text[:200],flush=True) if m.type in('error','warning') else None)
     pg.route('**/game.js',lambda r:r.fulfill(body=src,content_type='text/javascript'))
-    pg.goto(f'http://localhost:{port}/index.html?renderer=webgpu&quality=high&far=built&sound=off&adaptive=off&pack=off&cells=off&time=day&klein=off',wait_until='domcontentloaded')
+    pg.goto(f'http://localhost:{port}/index.html?renderer=webgpu&quality=high&far=built&sound=off&adaptive=off&pack=off&solid=off&cells=off&time=day&klein=off',wait_until='domcontentloaded')
     pg.wait_for_function('window.__d',polling=300);print('built',round(time.time()-T0,1),'s',flush=True);r=pg.evaluate(JS);print('collected',len(r['parts']),r['size']/1e6,'MB',flush=True)
     with open(OUT+'.bin','wb') as f:
         for a in range(0,r['size'],6<<20):f.write(base64.b64decode(pg.evaluate("([a,s])=>{const b=__bin.subarray(a,a+s);let t='';for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return btoa(t)}",[a,6<<20])))

@@ -86,7 +86,7 @@ async function main(){
   const pools=gl?localLights(scene,localCity):null;
   if(gl){await fx14(scene,localCity);await klein14(localCity,renderer,spawn);closePack();if(!gpu){wearWebGL(scene);giWebGL(scene);}}
   if(gpu){renderer.kcPrepare=gpu.materials(renderer);scene.traverse(renderer.kcPrepare);}
-  if(gpu&&!options.mobile&&!economy&&options.solid)await import('./solid.js').then(async m=>{kc.solid=await m.solidShadows(localCity);}).catch(e=>console.warn('Shadows stay apart:',e));
+  if(gpu&&!options.mobile&&!economy&&options.solid)await import('./solid.js').then(async m=>{kc.solid=await m.solidShapes(localCity,camera,renderer);}).catch(e=>console.warn('Shapes stay apart:',e));
   let updateTiles=null;
   if(gl&&options.far==='built')get('stream-status').hidden=true;
   else if(gl){
