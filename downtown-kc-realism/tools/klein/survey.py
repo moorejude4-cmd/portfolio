@@ -59,26 +59,29 @@ def main(game,name,id,W):
         B=dict(id=id,name=name,kind=f"{hue} {kind} {'two story ' if top>6 else ''}building"+(' with '+' and '.join(has) if has else ''),sign=sign,frame=F,span=[u0,u1],height=[-.1,round(top+.15,2)],front=f,slab=[-1.7,.38],seed=11,wall=P[w['wall']]['key'],
             look=f"Real {hue} {kind}{' wall with individually varied bricks, clearly visible mortar joints' if kind=='brick' else ' with fine joints'}, slight soot and water stains under the sills, {'real black cloth awnings, ' if A[aw].sum()>4 else ''}real dark painted metal with dust and small scuffs, real window glass with soft reflections of trees and sky.",
             street=dict(far=round(far,1),top=24,floor=.05,split=round(top*.5,1),near=round(float(np.median(c[plant,2])) if plant.any() else f-8,1)),shop=round(min(max(uc,u0+1),u1-1),2),ends=w['why'])
-        json.dump(B,open(f'{H0}/buildings/{id}.json','w'),indent=1);o[id]={k:B[k] for k in('kind','span','height','front','ends','wall')};return B
+        # stone bands, beams and brick that cross in front of a recessed wall are architecture: they stay in the photographs
+        kp=[]
+        for i,p in enumerate(P):
+            if re.search(NOT+'|rod|bench|seat|lamp|light|string|post|pole|bollard|meter|people|bike|train|streetcar|table|chair|umbrella|fence|rail',p['name'],re.I) or p['metal']>.8 or p['clear']:continue
+            m=(I==i)&(c[:,0]>u0)&(c[:,0]<u1)&(c[:,2]>f-4.2)&(c[:,2]<f-1.6)&(c[:,1]>1.2)&(c[:,1]<w['top'])
+            if A[m].sum()>2 and np.ptp(K[m][...,0])>.6*(u1-u0):kp.append(p['name'])
+        if kp:B['keep']='^('+'|'.join(re.escape(n) for n in sorted(set(kp)))+')$'
+        json.dump(B,open(f'{H0}/buildings/{id}.json','w'),indent=1);o[id]={k:B[k] for k in B if k in('keep','kind','span','height','front','ends','wall')};return B
     B=write(id,F,K,N,uc,vc,name.upper(),lim,18.)
     if not B:raise SystemExit('no wall at '+name)
     c=K.mean(1);hi=B['front'];sides=[B]
+    own=np.array([re.search(r'\b'+re.escape(name.split()[0].upper())+r'\b',p['name']) is not None for p in P])
     for s,e,far in((-1,B['span'][0],lim[0]),(1,B['span'][1],lim[1])): # the shop can go on past a step in the wall, up to half way to the next one
         if B['ends'][s>0]!='reach' and 7<abs(far-e)<60:
             x=e+s*min(abs(far-e)/2,7.);X=write(f"{id}-{'wing-left' if s<0 else 'wing'}",F,K,N,x,hi-1.5,'',(min(e,far),max(e,far)),11.)
             if X and (X['span'][1]-X['span'][0]<5 or X['span'][0]<e-.5 and s>0 or X['span'][1]>e+.5 and s<0):os.remove(f"{H0}/buildings/{X['id']}.json");o.pop(X['id'])
-            elif X:sides.append(X)
+            elif X and not (own[I]&(c[:,0]>X['span'][0])&(c[:,0]<X['span'][1])&(np.abs(c[:,2]-X['front'])<3)).any():os.remove(f"{H0}/buildings/{X['id']}.json");o.pop(X['id']) # without the shop's own sign it is somebody else's
     for D in sides:
      hi=D['front']
      for s,e,tag in((-1,D['span'][0],'left'),(1,D['span'][1],'right')): # does a long wall go back from this corner?
         q=(N[:,0]*s>.85)&(np.abs(c[:,0]-e)<1.6)&(c[:,2]>hi-.5)&(c[:,2]<hi+44)&(c[:,1]>.6)&(c[:,1]<D['height'][1]);
         if A[q].sum()<25 or np.ptp(c[q,2])<6:continue
-        F2=turn(F,s);K2=np.stack([-K[...,2],K[...,1],K[...,0]],-1) if s<0 else np.stack([K[...,2],K[...,1],-K[...,0]],-1);N2,_=G.normals(K2);end=1e9
-        for w in J: # the wall belongs to this shop up to where another shop's front begins on it
-            if w['name']==name:continue
-            x_,z_=w['bay']['center'][0],w['bay']['center'][-1];uw=F[0][0]*x_+F[0][1]*z_+F[0][2];vw=F[1][0]*x_+F[1][1]*z_+F[1][2]
-            if abs(uw-e)<3 and vw>hi+1:end=min(end,vw-w['bay'].get('width',7)/2)
-        if end-hi<4:continue
-        mid=float(np.clip(min(np.ptp(c[q,2]),end-hi)/2,2,12));v=hi+mid;write(f"{D['id']}-{tag}",F2,K2,N2,-v if s<0 else v,e if s<0 else -e,'',(-end,1e9) if s<0 else (-1e9,end),mid+1.5)
+        F2=turn(F,s);K2=np.stack([-K[...,2],K[...,1],K[...,0]],-1) if s<0 else np.stack([K[...,2],K[...,1],-K[...,0]],-1);N2,_=G.normals(K2);end=1e9 # all of it: a wall that is painted half way shows where the paint stops
+        mid=float(np.clip(min(np.ptp(c[q,2]),end-hi)/2,2,13));v=hi+mid;write(f"{D['id']}-{tag}",F2,K2,N2,-v if s<0 else v,e if s<0 else -e,'',(-end,1e9) if s<0 else (-1e9,end),mid+1.5)
     print(json.dumps(o,indent=0))
 if __name__=='__main__':main(*sys.argv[1:5])

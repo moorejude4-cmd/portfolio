@@ -5,7 +5,7 @@ Five machines at once on this account: this one (all short jobs), the graphics c
 import os,modal
 CPU_IMAGE=modal.Image.from_id(os.environ.get('KC_CPU_IMAGE','im-BEZZe5ArqK6wNbUXDCtMxX'));GPU_IMAGE=modal.Image.from_id(os.environ.get('KC_GPU_IMAGE','im-nLDxj6ssrcVwSrXm4ZdQbt'))
 app=modal.App('klein-block');vol=modal.Volume.from_name('klein-buildings',create_if_missing=True);ROOT='/v/block'
-CORE,GIB,A10=.0000131,.00000222,.000306 # dollars a second, list price
+CORE,GIB,A10=.0000131,.00000222,.000553 # dollars a second, list price
 def spent():# processor seconds this machine has used
     try:return int(open('/sys/fs/cgroup/cpu.stat').read().split()[1])/1e6
     except Exception:pass
@@ -73,7 +73,7 @@ class Cams: # one machine, several openings of the game side by side, each for o
                 try:m+=int(open(f).read().split()[1])*4096/2**30
                 except Exception:pass
         return dict(name=s.name,up=time.time()-s.t0,cpu=spent(),gib=m,opened=s.opened,sessions={k:q.get('open') for k,q in s.S.items()})
-@app.cls(image=GPU_IMAGE,gpu='A10',cpu=4,memory=24576,volumes={'/v':vol},timeout=3000,max_containers=1,scaledown_window=1200,secrets=[])
+@app.cls(image=GPU_IMAGE,gpu=['L40S','A100','A10'],cpu=4,memory=24576,volumes={'/v':vol},timeout=3000,max_containers=1,scaledown_window=200,secrets=[])
 @modal.concurrent(max_inputs=2)
 class Painter: # loaded once for the block. Two calls overlap: while one is on the card the other unpacks and packs its pictures
     @modal.enter()
@@ -97,12 +97,19 @@ def block(ids,reuse=True,limit=4.,minutes=60,note='',redo='',only='',verify=True
     import sys;sys.path.insert(0,ROOT+'/game/tools/klein')
     from control import Control
     from blockrun import run,survey
-    ctl=Control(ROOT+'/work/'+'_'.join(ids),limit,minutes,note,redo,vol.commit,call=modal.current_function_call_id() or '',steps='block')
-    try:
-        if names:ids=survey(ctl,ids,names,Cams)
-        if only=='survey':return ctl.end('finished')
-        r=run(ctl,ids,reuse,verify,Cams,Painter,spent,(CORE,GIB,A10),cost);print(ctl.end('finished'));return r
-    except BaseException as e:ctl.cancel();print(ctl.end(f'{type(e).__name__}: {e}'[:400]));raise
+    folder=ROOT+'/work/'+'_'.join(ids);auto=False;last=None;left_out=[];start=list(ids)
+    for k in range(4): # it picks itself up: finished stages are kept, the failed one starts again from the state saved before it, all machines are new
+        ctl=Control(folder,limit,minutes,note,redo if not k else '',vol.commit,call=modal.current_function_call_id() or '',steps='block',auto=auto)
+        try:
+            ids=survey(ctl,list(start),names,Cams) if names else list(start)
+            if only=='survey':return ctl.end('finished')
+            ids=[i for i in ids if i not in left_out];r=run(ctl,ids,reuse,verify,Cams,Painter,spent,(CORE,GIB,A10),cost);r['left_out']=left_out;r['restarts']=k;print(ctl.end('finished'));return r
+        except KeyboardInterrupt:ctl.end('moved to another machine by the platform');raise # the same call goes on there, the openings stay
+        except BaseException as e:
+            ctl.cancel();w=f'{type(e).__name__}: {e}'[:400];print(ctl.end(w));stage=str(e).split(' ')[0];who=stage.split(':')[1] if ':' in stage else ''
+            if 'deadline' in w or 'limit' in w or k==3:raise
+            if stage==last and who in ids and len(ids)>1:left_out.append(who);print('left out after failing twice:',who,flush=True) # one building must not stop the others
+            last=stage;note='restarted by itself after: '+w;auto=True
 @app.function(image=CPU_IMAGE,cpu=(1,16),memory=(2048,24576),volumes={'/v':vol},timeout=900)
 def tool(cmd):
     import subprocess,time;vol.reload();t=time.time();r=subprocess.run(cmd,shell=True,capture_output=True,text=True,cwd='/tmp');vol.commit();return dict(ok=r.returncode==0,sec=round(time.time()-t,1),out=(r.stdout+r.stderr)[-9000:])

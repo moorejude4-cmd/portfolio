@@ -9,7 +9,7 @@ class Stop(RuntimeError):pass
 ORDER=['survey','settings','sides','base','klein','bake','cal','solve','check','again','glass','pack','level','levelset','final','score','verify'] # street and its pictures stand beside this chain
 RETRIES=2
 class Control:
-    def __init__(s,W,limit,minutes,note='',redo='',commit=lambda:None,now=time.time,call='',steps=''):
+    def __init__(s,W,limit,minutes,note='',redo='',commit=lambda:None,now=time.time,call='',steps='',auto=False):
         s.W,s.now,s.commit,s.lock,s.calls,s.over=W,now,commit,threading.RLock(),set(),False;os.makedirs(W,exist_ok=True);s.f=W+'/ledger.json';t=now()
         s.L=json.load(open(s.f)) if os.path.exists(s.f) else dict(started=t,deadline=t+minutes*60,minutes=minutes,limit=limit,dollars=0.,attempts=[],stages={},manual=[],checked=[]);L=s.L
         if L['attempts']:
@@ -17,7 +17,7 @@ class Control:
             if 'ended' not in a:a.update(ended=a.get('alive',a['started']),outcome='broke off without a word')
             same=call and a.get('call')==call # the platform moved the same call to another machine
             if a['outcome']!='finished' and not note and not same:raise Stop(f"last attempt: {a['outcome']}. Say in note= what was changed by hand before starting again")
-        if note:L['manual'].append(dict(at=t,after_attempt=len(L['attempts']),what=note))
+        if note:(L.setdefault('automatic',[]) if auto else L['manual']).append(dict(at=t,after_attempt=len(L['attempts']),what=note))
         again=[x for x in redo.split(',') if x]
         for x in again:
             first,_,who=x.partition(':');chain=ORDER[ORDER.index(first):] if first in ORDER else [] # 'solve' for every building, 'solve:bristol' for one

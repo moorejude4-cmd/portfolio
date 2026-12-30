@@ -18,29 +18,29 @@ Several buildings of a block at once: deploy `block.py`, then `block.spawn(['bri
 - The rules below apply. `redo='solve'` repeats a stage for every building, `redo='solve:bristol'` for one.
 
 What runs by itself, and which file does it:
-- `survey.py` settings from geometry alone: which part is the wall, its plane, its ends to the centimetre, height with coping, material and colour in words for Klein, planters, the far side of the street. It stops half way to the next shop. A wall around the corner becomes a front of its own, `ID-left` or `ID-right`, in a frame turned by 90 degrees, up to where another shop's front begins. A part of the shop behind a step in the wall becomes `ID-wing`. A building's settings file can still be changed by hand, nothing has to be.
+- `survey.py` settings from geometry alone: which part is the wall, its plane, its ends to the centimetre, height with coping, material and colour in words for Klein, planters, the far side of the street. It stops half way to the next shop. A wall around the corner becomes a front of its own, `ID-left` or `ID-right`, in a frame turned by 90 degrees, as far as the wall goes. A part of the shop behind a step in the wall becomes `ID-wing` if the shop's own sign hangs there. A building's settings file can still be changed by hand, nothing has to be.
 - `camera.py` takes whatever stands in front of a wall out of the photographs by position, not by name, and puts it back afterwards. A picture that comes back blank is taken again.
 - `place.py` finds a free spot for the two reflection cameras.
 - `guard.py` compares every Klein picture with the game, throws out bad ones and marks spots that were made up. `mend.py` lets Klein paint only those spots again, two rounds at most. What is left counts 3% in the projection, so another view fills it. `mend.py stale` finds pictures whose photograph has changed.
 - Pictures from an earlier run are used again if camera, settings and game are the same (`kept` in `blockrun.py`, `pictures.sig`).
 - `bake.py` fades the paint out where a wall goes on past the building, and keeps side walls at the front's brightness. `solve.py` finds out what really wears the paint and leaves the rest out of the light match.
+- Every surface of the building gets paint or, where no picture shows it, the colour of the same material's paint (`tone` in `building.json`): reveals, soffits, the wall behind awnings. The wall behind things that stand off it gets a patch of its own.
 - `level.py` measures bare and painted wall at each hour and sets one number per hour, so the paint is as bright against the bare wall at night as by day.
 - `verify.py` looks the result over: visible parts without paint, brightness against Klein, light at five hours, blocked reflection cameras, a run past the front. `verify.json` says passed or lists the problems. Buildings with problems are reported, not repaired.
 
-Not solved yet:
-- `level.py` has not run in a real block. The bare pictures it needs were saved under one name for every hour; that is fixed in `blockrun.py`, not tested.
-- Wall that no camera sees, under and beside upstairs awnings, stays unpainted with stepped edges.
-- A return wall made of a second mesh (Blue Sushi's recessed corner) is painted only in part.
-- `BRGR` around the corner came out paler than its Klein pictures, and its paint fades out half way along the wall, where the next shop begins.
-- `verify.py` counts hedges and sidewalk as uncovered parts of a front. Real finds on 29 December: 801's window returns (14% painted), Blue Sushi's metal detail (47%), one 801 reflection camera with something in front of it.
-- The run past the front was not finished for the four fronts of 29 December: four at once in software rendering take longer than three minutes. Start them earlier or one by one.
-- `survey.py` finds the same walls as the settings made by hand on BRGR, Blue Sushi and 801 Chophouse. A block started from names alone has not been run from start to end.
+Open after 29 December. A run from three business names went from nothing to painted walls and measured light by itself (about 21 minutes, five fronts). It did not pass:
+- 801 Chophouse: the survey let the stone band be taken out of the photographs, and the check threw out good pictures because of the restaurant behind the glass. Both corrected afterwards (`keep` in `survey.py`, `guard.py`) and tried on the saved data only. The older paint is still in the game.
+- Blue Sushi: the front came out too pale next to its return wall, and that return wall is still bare. Not solved. The older paint is still in the game.
+- `level.py` crashed on a number format, corrected. It has set the day value of BRGR (0.855 of the bare wall), not a night value yet.
+- `tone` also brightened a curb and a planter in front of the wall. `gpu.js` keeps it to the wall itself now. Not looked at in every place.
+- Runs past the front, frame cost and memory were not measured in that run: the checks at five hours take longer than everything else, because each opening spends one to two minutes on its first picture.
 
 Rules, kept in `control.py` and `/work/<id>/ledger.json`:
 - `minutes=60` is one deadline for every attempt together, counted from the first start. Queues, failed attempts and pauses count. At the deadline all calls are cancelled. Restarting does not add time.
 - Finished stages are kept. Starting the same id again goes on from the last finished stage. `redo='solve'` repeats that stage and what depends on it, from the state saved before it.
 - A failed stage gets two automatic retries, and none if it fails the same way twice.
-- After a failed attempt the next start needs `note='what was changed by hand'`. The notes are the record of manual interventions.
+- `block.py` starts again by itself after a failure, three times at most: new machines, finished stages kept, the failed stage from the state saved before it. A building that fails the same way twice is left out and the others go on. A check or measurement that keeps failing is skipped and named in the report (`skipped`). If the platform moves the run to another machine it goes on there.
+- After a failed attempt that was ended from outside the next start needs `note='what was changed by hand'`. The notes are the record of manual interventions.
 - `limit=` is in dollars and covers all attempts. `/work/<id>/time.json` reports total time, attempts, waiting, tries and notes.
 - Game pictures are made with software rendering (SwiftShader): Modal gives containers no NVIDIA graphics libraries on this plan. Each job writes the adapter it really used. A job with `"hardware":true` fails within seconds if the browser offers software.
 

@@ -1,5 +1,32 @@
 {
  "name": "BRGR Kitchen + Bar",
+ "tone": {
+  "Main south \u2022 small lamps||solid": [
+   3.342,
+   2.813,
+   2.351
+  ],
+  "Cross blocks \u2022 cloth \u2022 Main south||solid": [
+   3.26,
+   3.327,
+   3.328
+  ],
+  "Cross blocks \u2022 gold \u2022 Main south||solid": [
+   0.566,
+   0.569,
+   0.598
+  ],
+  "Cross blocks \u2022 metal detail \u2022 Main south||solid": [
+   1.141,
+   1.057,
+   0.844
+  ],
+  "Cross blocks \u2022 paint detail \u2022 Main south||solid": [
+   1.189,
+   1.02,
+   1.027
+  ]
+ },
  "model": "FLUX.2-klein-4B",
  "frame": [
   [
@@ -14,26 +41,56 @@
   ]
  ],
  "size": [
-  984,
-  1748
+  2844,
+  2972
  ],
  "gain": 8.0,
  "bare": 1,
  "main": {
-  "u0": -22.77,
+  "u0": -38.15,
   "u1": -14.65,
   "y0": -0.1,
   "y1": 11.05,
-  "v0": -47.45,
-  "v1": -44.97,
+  "v0": -47.47,
+  "v1": -44.99,
   "rect": [
    0,
    0,
-   984,
+   2844,
    1348
   ]
  },
- "front": [],
+ "front": [
+  {
+   "u0": -35.4,
+   "u1": -34.75,
+   "y0": 1.0,
+   "y1": 6.4,
+   "v0": -48.88,
+   "v1": -46.15,
+   "rect": [
+    0,
+    2318,
+    79,
+    654
+   ]
+  },
+  {
+   "back": 0.16,
+   "u0": -38.15,
+   "u1": -15.15,
+   "y0": 3.1,
+   "y1": 11.05,
+   "v0": -45.66,
+   "v1": -45.19,
+   "rect": [
+    0,
+    1352,
+    2783,
+    962
+   ]
+  }
+ ],
  "side": [
   {
    "area": 5.67,
@@ -45,8 +102,8 @@
    "y1": 10.88,
    "turn": 1,
    "rect": [
-    0,
-    1352,
+    83,
+    2318,
     593,
     192
    ]
@@ -61,8 +118,8 @@
    "y1": 10.88,
    "turn": 1,
    "rect": [
-    0,
-    1548,
+    680,
+    2318,
     555,
     198
    ]
@@ -73,29 +130,31 @@
   "Cross blocks \u2022 glow detail \u2022 Main south||solid",
   "Cross blocks \u2022 gold \u2022 Main south||solid",
   "Cross blocks \u2022 metal detail \u2022 Main south||solid",
-  "Cross blocks \u2022 paint detail \u2022 Main south||solid"
+  "Cross blocks \u2022 paint detail \u2022 Main south||solid",
+  "Main south \u2022 small lamps||solid"
  ],
  "glass": [
-  "14th benchmark \u2022 frosted glass||solid"
+  "14th benchmark \u2022 frosted glass||solid",
+  "Cross blocks \u2022 glass \u2022 Main south||mirror"
  ],
  "reflect": {
   "u": 0,
   "far": [
    -51.0,
-   -64.2
+   -65.2
   ],
   "top": 24,
   "floor": 0.05,
   "split": 5.5,
   "rows": [
    {
-    "u": -15.87,
-    "v": -46.95,
+    "u": -18.18,
+    "v": -46.97,
     "y": 2.0
    },
    {
-    "u": -15.87,
-    "v": -49.15,
+    "u": -26.4,
+    "v": -47.57,
     "y": 7.4
    }
   ],
@@ -105,23 +164,23 @@
    1.0
   ],
   "base": [
-   0.064,
+   0.05,
    0.34
   ],
-  "day_lift": 0.08769823479275163,
+  "day_lift": 0.6549218740040289,
   "exposure": {
-   "day": 3.869911921896111,
-   "overcast": 5.513740243089415,
-   "golden": 2.6,
+   "day": 4.121029247319531,
+   "overcast": 5.695345440672306,
+   "golden": 2.634524641669947,
    "blue": 1.45,
    "night": 1.3499999999999999
   },
   "lift": {
-   "day": 0.0877,
-   "overcast": 0.0616,
-   "golden": 0.1305,
-   "blue": 0.2341,
-   "night": 0.2514
+   "day": 0.6549,
+   "overcast": 0.4739,
+   "golden": 1.0245,
+   "blue": 1.8613,
+   "night": 1.9992
   }
  },
  "claim": 2,

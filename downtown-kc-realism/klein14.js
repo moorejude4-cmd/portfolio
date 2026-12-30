@@ -47,13 +47,13 @@ function drop(b){for(const k of ['map','view'])if(b.tiny[k]){const t=show(b,k,b.
 function claim(city,b,n){
   const parts=new Set(b.box.parts),panes=new Set(b.box.glass),found=[];
   city.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){if(!m.isMeshStandardMaterial)continue;const k=keyOf(o,m),g=panes.has(k);if(g?b.view:parts.has(k)){found.push([o,m,g]);break;}}});
-  const mark=(m,g)=>{m.userData.klein=n;if(g)m.userData.kleinGlass=1;klein.materials++;};
+  const mark=(m,g,k)=>{m.userData.klein=n;m.userData.kleinKey=k;if(g)m.userData.kleinGlass=1;klein.materials++;};
   for(const [o,m,g] of found){
     if(m.userData.klein===n)continue;
-    if(!m.userData.klein){mark(m,g);continue;}
+    const k=keyOf(o,m);if(!m.userData.klein){mark(m,g,k);continue;}
     if(Array.isArray(o.material))continue;
     const c=b.box.claim>1?cut(o,b):divide(o,b);if(!c)continue;
-    const u=m.userData;m.userData={};c.material=m.clone();m.userData=u;c.material.userData={...u};delete c.material.userData.kleinGlass;mark(c.material,g);klein.split++;
+    const u=m.userData;m.userData={};c.material=m.clone();m.userData=u;c.material.userData={...u};delete c.material.userData.kleinGlass;mark(c.material,g,k);klein.split++;
   }
 }
 const copy=m=>{const u=m.userData;m.userData={};const c=m.clone();m.userData=u;c.userData={...u};return c;};

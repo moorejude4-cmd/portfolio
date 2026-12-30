@@ -49,10 +49,22 @@ class Wall:
             if q['v1']-q['v0']>4:q['wall']=1 # a whole wall around the corner, windows and all
         # sheet layout: the front on top, patches in rows below
         # wall tucked in behind a ledge that is part of the front: its own patch, or it would wear the ledge's paint
-        flat=~names[I]&~s.sign[I]&(np.abs(s.N[:,2])>.5)&(c[:,2]>lo)&(c[:,2]<hi);br=[i for i in s.parts if 'brick' in P[i]['key'].lower()];wall=max(br or s.parts,key=lambda i:s.A[flat&(I==i)].sum())
+        flat=~names[I]&~s.sign[I]&(np.abs(s.N[:,2])>.5)&(c[:,2]>lo)&(c[:,2]<hi);br=[i for i in s.parts if 'brick' in P[i]['key'].lower()];known=[i for i in s.parts if P[i]['key']==B.get('wall')];wall=known[0] if known else max(br or s.parts,key=lambda i:s.A[flat&(I==i)].sum()) # the survey says which part is the wall
         S=np.stack([(K[...,0]-u0)*20,(y1-K[...,1])*20,K[...,2]],-1);A_=S.copy();A_[names[I]|s.sign[I]|(np.abs(s.N[:,2])<.05)]=np.nan;za,_=G.raster(A_,gw,gh,lo-.05);A_=S.copy();A_[~(flat&(I==wall))]=np.nan;zw,_=G.raster(A_,gw,gh)
-        led=((zw<1e8)&(zw-za>.1)&(zw-za<2.6)).astype(np.uint8);led=cv2.morphologyEx(led,cv2.MORPH_OPEN,np.ones((3,31),np.uint8));n,lb,st,_=cv2.connectedComponentsWithStats(led);s.back=[]
-        for i in range(1,n):
+        # things that belong to the sheet but stand off the wall (awnings, balconies, signs): the wall behind each of them gets a patch of its own
+        s.back=[]
+        if not os.environ.get('KC_OLDBACK'):
+            wp=float(np.median(zw[zw<1e8])) if (zw<1e8).any() else f
+            off=((za<wp-.22)).astype(np.uint8);off=cv2.morphologyEx(off,cv2.MORPH_CLOSE,np.ones((7,7),np.uint8));n,lb,st,_=cv2.connectedComponentsWithStats(off);big=[]
+            for i in range(1,n):
+                x,y,w,h,a=st[i]
+                if w/20<.7 or h/20<.25 or a/400<.2:continue
+                x0,x1,y0_,y1_=max(0,x-4),min(gw,x+w+4),max(0,y-4),min(gh,y+h+4);wl=zw[y0_:y1_,x0:x1];gap=(wl-za[y0_:y1_,x0:x1])[(wl<1e8)&(lb[y0_:y1_,x0:x1]==i)]
+                if (gap>.2).sum()<20:continue
+                g_=gap[gap>.2];wl=wl[wl<1e8];big.append((a,dict(back=round(max(.12,float(np.percentile(g_,5))*.55),2),u0=round(max(u0,u0+x0/20),2),u1=round(min(u1,u0+x1/20),2),y0=round(max(y0,y1-y1_/20),2),y1=round(y1-y0_/20,2),v0=round(float(np.percentile(wl,2))-.06,2),v1=round(float(np.percentile(wl,98))+.35,2))))
+            s.back=[q for _,q in sorted(big,key=lambda q:-q[0])[:8]]
+        led=((zw<1e8)&(zw-za>.1)&(zw-za<2.6)).astype(np.uint8);led=cv2.morphologyEx(led,cv2.MORPH_OPEN,np.ones((3,31),np.uint8));n,lb,st,_=cv2.connectedComponentsWithStats(led)
+        for i in range(1,n if not s.back else 0):
             x,y,w,h,a=st[i];top=y1-y/20
             if w/20<2 or h/20>1 or top-h/20<1.2 or a<.5*w*h:continue
             m=zw[lb==i];s.back.append(dict(back=round(float(np.percentile((zw-za)[lb==i],5))*.6,2),u0=round(max(u0,u0+x/20-.1),2),u1=round(min(u1,u0+(x+w)/20+.1),2),y0=round(top-h/20-.05,2),y1=round(min(y1,top+.05),2),v0=round(float(m.min())-.05,2),v1=round(float(m.max())+.05,2)))
@@ -60,7 +72,7 @@ class Wall:
         s.W=uw;s.main=dict(u0=u0,u1=u1,y0=y0,y1=y1,v0=round(lo-.2,2),v1=round(hi+.2,2),rect=[0,0,uw,mh]);x,y,row=0,mh+4,0
         for q in sorted(s.front+s.side,key=lambda q:-(q['y1']-q['y0'])):
             w=int(np.ceil(((q['u1']-q['u0']) if 'u0' in q else (q['v1']-q['v0']))*D));h=int(np.ceil((q['y1']-q['y0'])*D));w=min(w,uw)
-            if 'at' in q and h>w:w,h=h,w;q['turn']=1 # tall narrow faces lie on their side, to save memory
+            if 'at' in q and h>w and h<=uw:w,h=h,w;q['turn']=1 # tall narrow faces lie on their side, to save memory
             if x+w>uw:x=0;y+=row+4;row=0
             q['rect']=[x,y,w,h];x+=w+4;row=max(row,h)
         s.H=int(np.ceil((y+row)/4)*4) if s.front or s.side else mh
@@ -71,7 +83,7 @@ class Wall:
             s.pt[y:y+h,x:x+w]=np.stack([q['u0']+X*(q['u1']-q['u0']),yy,d],-1) if kind!='side' else np.stack([q['at']+q.get('lean',0)*X*(q['v1']-q['v0'])+(np.where(t>=0,-q['sign']*zb,0) if q.get('wall') else 0),yy,q['v0']+X*(q['v1']-q['v0'])],-1);s.t[y:y+h,x:x+w]=t;s.layer[y:y+h,x:x+w]=dict(main=1,front=2,side=3)[kind]
         fs=lambda q:np.stack([(K[...,0]-q['u0'])/(q['u1']-q['u0'])*q['rect'][2],(q['y1']-K[...,1])/(q['y1']-q['y0'])*q['rect'][3]],-1)
         solid=~s.sign[I]&~names[I];lay(s.main,fs(s.main),K[...,2],solid&(K[...,2].max(1)>lo-.05)&(K[...,2].max(1)<hi+.6)&(np.abs(s.N[:,2])>.05),'main',lo-.05)
-        for q in s.front:lay(q,fs(q),K[...,2],flat&(I==wall)&(K[...,2].max(1)>q['v0']-.1) if q.get('back') else solid&inp&(K[...,2].min(1)<lo+.4)&(K[...,2].max(1)<lo+1.4)&(np.abs(s.N[:,2])>.05),'front')
+        for q in s.front:lay(q,fs(q),K[...,2],flat&(K[...,2].max(1)>q['v0']) if q.get('back') else solid&inp&(K[...,2].min(1)<lo+.4)&(K[...,2].max(1)<lo+1.4)&(np.abs(s.N[:,2])>.05),'front',q['v0']-.02 if q.get('back') else -1e30)
         for q in s.side:lay(q,np.stack([a*b for a,b in zip([(K[...,2]-q['v0'])/(q['v1']-q['v0']),(q['y1']-K[...,1])/(q['y1']-q['y0'])][::-1 if q.get('turn') else 1],q['rect'][2:])],-1),(-q['sign']*(K[...,0]-q['at']-q.get('lean',0)*(K[...,2]-q['v0']))).astype(np.float32)*(1 if q.get('wall') else 0),(solid&reach&(s.N[:,0]*q['sign']>.6)&(np.abs(c[:,0]-q['at']-q.get('lean',0)*(c[:,2]-q['v0']))<.45) if q.get('wall') else sd&(np.sign(s.N[:,0])==q['sign'])&(np.abs(c[:,0]-q['at']-q.get('lean',0)*(c[:,2]-q['v0']))<.07)),'side')
         s.ok=s.t>=0;s.pid=np.where(s.ok,I[s.t],-1);s.nor=np.where(s.ok[...,None],s.N[s.t],0).astype(np.float32);s.paintable=s.ok&np.isin(s.pid,s.parts)
         S=np.concatenate([fs(s.main),K[...,2:]],-1);S[~(s.sign[I]&(c[:,0]>u0)&(c[:,0]<u1)&(c[:,1]<y1)&(np.abs(c[:,2]-f)<3.6))]=np.nan;_,tl=G.raster(S,uw,mh);s.let=np.zeros((H,Wd),bool);s.let[:mh]=cv2.dilate((tl>=0).astype(np.uint8),np.ones((27,27)))>0
@@ -155,7 +167,7 @@ def finish(w,out,KL,good,tint,report):
     for i in np.unique(w.pid[pa]):
         m=(w.pid==i)&good&~w.let
         if m.sum()<150:continue
-        p=P[i];a=np.array(p['color'])*np.average(w.C[w.I==i],axis=0,weights=w.A[w.I==i]+1e-9)*np.array(w.colors.get(p['name']+'|'+p['mat'],[1,1,1]));l=float(lum(KL[m]).mean());aim=float(np.clip(max(lum(a)*1.06,min(l*.62,.08)),.02,.46));tn=np.array(tint.get(f"{p['key']}#{i}",[1,1,1]));tn=tn*min(1,.09/max(aim*float(lum(tn)),1e-4)) if l<.09 else tn;k=aim/l*tn;img[w.pid==i]*=k;report.setdefault('materials',{})[p['key']]=dict(klein=round(l,3),surface=round(aim,3))
+        p=P[i];a=np.array(p['color'])*np.average(w.C[w.I==i],axis=0,weights=w.A[w.I==i]+1e-9)*np.array(w.colors.get(p['name']+'|'+p['mat'],[1,1,1]));l=float(lum(KL[m]).mean());bright_=l>.25 and 'glass' not in p['name'].lower();aim=float(np.clip(max(lum(a)*(.9 if bright_ else 1.06),min(l*.62,.08)),.02,.46));tn=np.array(tint.get(f"{p['key']}#{i}",[1,1,1]));tn=tn*min(1,.09/max(aim*float(lum(tn)),1e-4)) if l<.09 else tn;k=aim/l*tn;img[w.pid==i]*=k;report.setdefault('materials',{})[p['key']]=dict(klein=round(l,3),surface=round(aim,3))
     for i in np.unique(w.pid[pa]):
         c=w.contrast.get(f"{P[i]['key']}#{i}",1.);m=(w.pid==i)&good
         if c<=1.01 or m.sum()<400:continue
@@ -180,12 +192,12 @@ def finish(w,out,KL,good,tint,report):
                 src=np.roll(ok,g*k*st,ax);l=[slice(None)]*2;l[ax]=slice(0,k*st) if g>0 else slice(-k*st,None);src[tuple(l)]=False;h=n&src&(np.roll(pid,g*k*st,ax)==pid);im[h]=np.roll(im,g*k*st,ax)[h];n&=~h;fill+=int(h.sum())
         need[I]=n;img[I]=im
     for r in w.back: # a wall behind a ledge goes on from the courses right under the ledge
-        x,y,a,b=r['rect'];I=np.s_[y:y+b,x:x+a];e=w.main;X,Y=np.meshgrid(np.arange(a)+int(round((r['u0']-e['u0'])*w.D)),np.arange(b)+int(round((e['y1']-r['y1'])*w.D)));n=need[I];im=img[I];src=good&pa&(w.layer==1)&(w.pid==w.wall);c_=.0678*w.D
+        x,y,a,b=r['rect'];I=np.s_[y:y+b,x:x+a];e=w.main;X,Y=np.meshgrid(np.arange(a)+int(round((r['u0']-e['u0'])*w.D)),np.arange(b)+int(round((e['y1']-r['y1'])*w.D)));n=need[I]&(w.pid[I]==w.wall);rest=need[I]&~n;im=img[I];src=good&pa&(w.layer==1)&(w.pid==w.wall);c_=.0678*w.D
         for k in range(1,60):
             for dx in(0,.31,-.5,.9,-1.2,1.8,-2.3):
                 if not n.any():break
                 yy=Y+int(round(k*c_));xx=X+int(dx*w.D);q=(yy<e['rect'][3])&(xx>=0)&(xx<e['rect'][2]);yy=np.where(q,yy,0);xx=np.where(q,xx,0);h=n&q&src[yy,xx];im[h]=img[yy,xx][h];n&=~h;fill+=int(h.sum())
-        need[I]=n;img[I]=im
+        need[I]=n|rest;img[I]=im
     main_=w.layer!=3;keep_=need&~main_;need&=main_;step=int(round(4*.0678*w.D))
     for i in np.unique(w.pid[need]):
         mm=w.pid==i
@@ -197,8 +209,17 @@ def finish(w,out,KL,good,tint,report):
     for i in np.unique(w.pid[left]): # tiny pieces: the material's own mean
         m=(w.pid==i)&good
         if m.sum()>50:img[left&(w.pid==i)]=img[m].mean(0);need&=~(w.pid==i)
+    w.tone={}
+    for i in np.unique(w.pid[pa]): # paint against the game's own colour, per material: for the faces no picture shows
+        m=(w.pid==i)&good&~w.let
+        if m.sum()<250:continue
+        p=P[i];a=np.array(p['color'])*np.average(w.C[w.I==i],axis=0,weights=w.A[w.I==i]+1e-9)*np.array(w.colors.get(p['name']+'|'+p['mat'],[1,1,1]));w.tone[p['key']]=np.clip(img[m].mean(0)/np.maximum(a,.004),.25,4).round(3).tolist()
     report.update(seen=round(float((good&pa).sum()/pa.sum()),4),filled=round(fill/pa.sum(),4),left=round(float(need.sum()/pa.sum()),4))
     q=(np.clip(img,0,1)**(1/2.2)*255).astype(np.uint8);hole=((~pa)|need)&(cv2.dilate(pa.astype(np.uint8),np.ones((9,9)))>0)|w.let
+    for r in w.side: # the last centimetres of a side face catch what stands behind its edge in the pictures: taken from the face itself
+        x,y,a_,b_=r['rect'];n=min(11,(b_ if r.get('turn') else a_)//6);z=hole[y:y+b_,x:x+a_]
+        if r.get('turn'):z[:n]=1;z[-n:]=1
+        else:z[:,:n]=1;z[:,-n:]=1
     for r in [w.main]+w.front+w.side:x,y,a,b=r['rect'];q[y:y+b,x:x+a]=cv2.inpaint(q[y:y+b,x:x+a],hole[y:y+b,x:x+a].astype(np.uint8),4,cv2.INPAINT_TELEA)
     cv2.imwrite(out+'/paint.webp',cv2.cvtColor(q,cv2.COLOR_RGB2BGR),[cv2.IMWRITE_WEBP_QUALITY,91]);cv2.imwrite(out+'/paint-small.webp',cv2.cvtColor(cv2.resize(q,(w.W//8,w.H//8),interpolation=cv2.INTER_AREA),cv2.COLOR_RGB2BGR),[cv2.IMWRITE_WEBP_QUALITY,88]);return q
 def guide(w,out,gain,top=8.):
@@ -224,7 +245,7 @@ def ends(w,out): # does the same wall run on past either end, and is nothing pai
         on=w.A[q].sum()>1.5 and p.any() and abs(np.average(c[q,2],weights=w.A[q])-np.average(c[p,2],weights=w.A[p]))<.35;painted=any(abs((m['u1'] if s<0 else m['u0'])-x)<.6 for m in near);o.append(1.3 if on and not painted else 0)
     return o
 def write(w,out,refl,extra={}):
-    r=w.B['street'];old=json.load(open(out+'/building.json')) if os.path.exists(out+'/building.json') else {};extra={'claim':2,'fade':ends(w,out),**({'hours':old['hours']} if 'hours' in old else {}),**extra};key=lambda i:w.P[i]['key'];json.dump(dict(name=w.B['name'],model='FLUX.2-klein-4B',frame=w.fr,size=[w.W,w.H],gain=8.,bare=1,main=w.main,front=w.front,side=w.side,parts=sorted({key(i) for i in w.parts}),glass=sorted({key(i) for i in np.where(w.glass)[0]}),
+    r=w.B['street'];old=json.load(open(out+'/building.json')) if os.path.exists(out+'/building.json') else {};extra={'claim':2,'fade':ends(w,out),**({'hours':old['hours']} if 'hours' in old else {}),**extra};key=lambda i:w.P[i]['key'];json.dump(dict(name=w.B['name'],tone=getattr(w,'tone',{}),model='FLUX.2-klein-4B',frame=w.fr,size=[w.W,w.H],gain=8.,bare=1,main=w.main,front=w.front,side=w.side,parts=sorted({key(i) for i in w.parts}),glass=sorted({key(i) for i in np.where(w.glass)[0]}),
         reflect=dict(u=0,far=[r.get('near',r['far']),r['far']],top=r['top'],floor=r['floor'],split=r['split'],**refl),**extra),open(out+'/building.json','w'),indent=1)
 if __name__=='__main__':
     bp,W,out=sys.argv[1:4];os.makedirs(out,exist_ok=True);w=build(bp,W);rep={};print('sheet',w.W,w.H,'front patches',len(w.front),'side faces',[(q['at'],q['sign'],q['v0'],q['v1'],q['y0'],q['y1']) for q in w.side]);print('parts',[w.P[i]['key'] for i in w.parts]);print('glass',[w.P[i]['key'] for i in np.where(w.glass)[0]])

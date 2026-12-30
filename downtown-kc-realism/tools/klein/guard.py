@@ -37,7 +37,7 @@ if __name__=='__main__':
     for n in ids.split(','):
         f=w.klein(n)
         if not os.path.exists(f):bad.append(n);continue
-        _,t=G.raster(G.project(w.Q,w.shots[n]['view']),1344,896);own=np.where(t>=0,w.I[t],-1)[::2,::2];o[n]=round(worst(cv2.resize(cv2.imread(w.game(n)),(1344,896)),cv2.imread(f),own<0),3)
+        _,t=G.raster(G.project(w.Q,w.shots[n]['view']),1344,896);own=np.where(t>=0,w.I[t],-1)[::2,::2];o[n]=round(worst(cv2.resize(cv2.imread(w.game(n)),(1344,896)),cv2.imread(f),~np.isin(own,w.parts)),3)
         pl[n]=round(pale(cv2.imread(w.game(n)),cv2.imread(f),np.isin(own,BR)),4)
         if len(sys.argv)<5:
             r=regions(cv2.resize(cv2.imread(w.game(n)),(1344,896)),cv2.resize(cv2.imread(f),(1344,896)),own,w,np.isin(own,mine)&(e_[t]&(t>=0))[::2,::2]);os.makedirs(W+'/mask',exist_ok=True);cv2.imwrite(f'{W}/mask/{n}.png',r.astype(np.uint8)*255);spots[n]=round(float(r.mean()),4)

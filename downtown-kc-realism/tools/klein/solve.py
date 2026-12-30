@@ -21,7 +21,9 @@ cf=W+'/chroma.npy';kf=W+'/contrast.json';CH=np.load(cf) if os.path.exists(cf) an
 for i in np.unique(w.pid[pa]):
     m=ok&(w.pid==i)&pa;key=f"{w.P[i]['key']}#{i}";mm=(w.pid==i)&pa
     if m.sum()<400:continue
-    L=[smooth(lum(d[0]),m,sg) for d in D];t=smooth(T,m,sg);have=w.blur(m.astype(np.float32),sg)>.02
+    L=[smooth(lum(d[0]),m,sg) for d in D];t=smooth(T,m,sg);bp_=W+'/bare.json';BR=json.load(open(bp_)) if os.path.exists(bp_) else {}
+    if mode=='first':BR[key]=float(lum(D[0][0][m]).mean());json.dump(BR,open(bp_,'w'))
+    kl_=float(T[m].mean());t=t*(float(np.clip(BR.get(key,9)*1.02/kl_,.7,1.)) if kl_>.25 else 1.);have=w.blur(m.astype(np.float32),sg)>.02
     if mode=='first':
         f=np.zeros_like(t);a,b,c=L;f=np.where(t<=a,0,np.where(t<=b,(t-a)/np.maximum(b-a,1e-4)*1.5,1.5+(t-b)/np.maximum(c-b,1e-4)*4.5));f=np.clip(f,0,40);shown=np.where(((f<=1.5)[...,None]),D[0][0]+(D[1][0]-D[0][0])*(f/1.5)[...,None],D[1][0]+(D[2][0]-D[1][0])*((np.clip(f,1.5,6)-1.5)/4.5)[...,None])
     else:e=np.clip(t/np.maximum(L[0],1e-4),.5,3.5);f=np.clip((1+old)*e**1.25-1,0,40);shown=D[0][0]

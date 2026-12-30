@@ -16,14 +16,14 @@
   ]
  ],
  "span": [
-  -22.77,
+  -38.15,
   -14.65
  ],
  "height": [
   -0.1,
   11.05
  ],
- "front": -45.55,
+ "front": -45.57,
  "slab": [
   -1.7,
   0.38
@@ -32,26 +32,26 @@
  "wall": "Cross blocks \u2022 gold \u2022 Main south||solid",
  "look": "Real yellow tan brick wall with individually varied bricks, clearly visible mortar joints, slight soot and water stains under the sills, real black cloth awnings, real dark painted metal with dust and small scuffs, real window glass with soft reflections of trees and sky.",
  "street": {
-  "far": -64.2,
+  "far": -65.2,
   "top": 24,
   "floor": 0.05,
   "split": 5.5,
   "near": -51.0
  },
- "shop": -19.91,
+ "shop": -27.65,
  "ends": [
-  "reach",
+  "wall ends",
   "wall ends"
  ],
  "mirror": {
   "0": [
-   -15.87,
-   -46.95,
+   -18.18,
+   -46.97,
    2.0
   ],
   "1": [
-   -15.87,
-   -49.15,
+   -26.4,
+   -47.57,
    7.4
   ]
  }

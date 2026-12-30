@@ -137,7 +137,7 @@ function wearDetail(m,fx){
 export const kleinTest=uniform(0),kleinShine=uniform(1); // measuring only, see tools/klein
 const kleinFrame=b=>{const [a,c]=b.box.frame,h=vec3(positionWorld.x,positionWorld.z,1);return {u:h.dot(vec3(...a)),v:h.dot(vec3(...c)),y:positionWorld.y,ru:vec3(a[0],0,a[1]),rv:vec3(c[0],0,c[1])};};
 const kleinWithin=(q,a,b)=>q.greaterThanEqual(a).and(q.lessThanEqual(b));
-function kleinPaint(m,b){
+function kleinPaint(m,b,key_){
   const {box}=b,{u,v,y,ru,rv}=kleinFrame(b),nn=N.normalWorldGeometry,nu=nn.dot(ru),front=abs(nn.dot(rv)).greaterThan(.6),[W,H]=box.size;
   const patch=(q,a,c)=>{const [x,t,w,h]=q.rect;if(q.turn)[a,c]=[c,a];return vec2(a.clamp(.5/w,1-.5/w).mul(w).add(x).div(W),c.clamp(.5/h,1-.5/h).mul(h).add(t).div(H));};
   // Thin edges around windows and frames have no picture of their own. They take the paint of the solid part they belong to.
@@ -154,10 +154,12 @@ function kleinPaint(m,b){
   const g=N.texture(b.guide,vec2(st.x,st.y.mul(.5).min(.498))).level(0),near=g.r.mul(e.v1-e.v0).add(e.v0),far=g.g.mul(e.v1-e.v0).add(e.v0);
   const covers=own.greaterThan(.5).or(kleinWithin(u,e.u0-.02,e.u1+.02).and(kleinWithin(y,e.y0,e.y1+.05)).and(v.greaterThan(near.sub(.3))).and(v.lessThan(far.add(.3))));
   const on=box.bare?covers.and(front.or(own.greaterThan(.5)).or(v.lessThan(near.add(.1)))):covers; // the inside of a deep recess that no picture shows keeps the game's own surface, stretched paint would show as streaks
+  // What no picture shows (reveals, soffits, the wall behind an awning) keeps the game's texture in the colour of the same material's paint.
+  const tone=box.tone?.[key_],body=tone?kleinWithin(u,e.u0-.02,e.u1+.02).and(kleinWithin(y,e.y0,e.y1+.3)).and(kleinWithin(v,e.v0+1.1,e.v1+.6)):null,shade=c=>tone?body.select(c.mul(mix(vec3(1,1,1),vec3(...tone),edge)),c):c;
   const paint=kleinNode(b,'map',N.texture(b.map,st)).rgb,base=m.setupDiffuseColor.bind(m),lights=m.setupLightingModel.bind(m),key=m.customProgramCacheKey?.bind(m)||(()=>'');
-  m.setupDiffuseColor=(...a)=>{base(...a);N.diffuseColor.rgb.assign(on.select(mix(N.diffuseColor.rgb,paint,edge),N.diffuseColor.rgb));};
+  m.setupDiffuseColor=(...a)=>{base(...a);const raw=shade(N.diffuseColor.rgb).toVar();N.diffuseColor.rgb.assign(on.select(mix(raw,paint,edge),raw));};
   // The baked light carries faint coloured blotches. The added share follows its brightness and only part of its colour.
-  m.setupLightingModel=q=>{const L=lights(q),go=L.indirect.bind(L);L.indirect=builder=>{go(builder);const d=builder.context.reflectedLight.indirectDiffuse,W3=vec3(.2126,.7152,.0722),c=N.diffuseColor.rgb,even=c.mul(d.dot(W3).div(N.max(c.dot(W3),.002)));d.addAssign(mix(d,even,.7).mul(on.select(g.b.mul(box.gain*(box.hours?.[options.time]??1)).add(kleinTest).mul(edge),float(0))));};return L;};
+  m.setupLightingModel=q=>{const L=lights(q),go=L.indirect.bind(L);L.indirect=builder=>{go(builder);const d=builder.context.reflectedLight.indirectDiffuse,W3=vec3(.2126,.7152,.0722),c=N.diffuseColor.rgb,even=c.mul(d.dot(W3).div(N.max(c.dot(W3),.002)));d.addAssign(mix(d,even,.7).mul((tone?on.or(body):on).select(g.b.mul(box.gain*(box.hours?.[options.time]??1)).add(kleinTest).mul(edge),float(0))));};return L;};
   m.customProgramCacheKey=()=>key()+'-klein-'+b.id;
 }
 // What a pane of this building mirrors: Klein's view of the street, met by the real reflected ray. Two heights, street floor and upstairs.
@@ -283,7 +285,7 @@ export function materials(renderer){
     // The original street and arena animation code still owns these scalar values.
     if(source.emissive)Object.defineProperty(m,'emissiveIntensity',{get:()=>source.emissiveIntensity,configurable:true});
     finishSurface(m,source);
-    if(source.userData.klein&&!source.userData.kleinGlass&&m.isMeshStandardNodeMaterial)kleinPaint(m,klein.list[source.userData.klein-1]);
+    if(source.userData.klein&&!source.userData.kleinGlass&&m.isMeshStandardNodeMaterial)kleinPaint(m,klein.list[source.userData.klein-1],source.userData.kleinKey);
     if(!source.map&&!source.alphaMap&&!(source.alphaTest>0)&&!source.transparent&&!labelAtlas&&!source.userData.port)m.kcSolid=true; // its colour never makes a hole in its shadow, see lab31.js
     const text=recipe(source);
     if(text){const first=recipes.get(text);if(first){for(const [k,v] of first)m[k]=v;shared.reused++;}else{recipes.set(text,Object.entries(m).filter(([k,v])=>k.endsWith('Node')&&v?.isNode));shared.recipes++;}}else shared.own++;
