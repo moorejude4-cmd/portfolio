@@ -18,7 +18,7 @@ def photos(w):
         if s:_,t=G.raster(G.project(w.Q,s['view'],672,448),672,448);seen[np.unique(t[t>=0])]=1
     mine=set(w.parts)|{int(i) for i in np.where(w.glass)[0]};total=w.A[box&seen].sum();left={};gone={}
     for i,p in enumerate(w.P):
-        if not names.architecture(p['name']) or w.sign[i] or re.search('interior|panorama|dining|handle',p['name'],re.I):continue
+        if not names.architecture(p['name']) or w.sign[i] or re.search(names.INSIDE+'|handle',p['name'],re.I):continue
         m=box&(w.I==i);a=float(w.A[m&seen].sum())
         if p['name'] in hid:
             if not re.search(w.B['hide'],p['name'],re.I) and float(w.A[m].sum())>2 and np.ptp(w.K[m][...,0])>.5*(e['u1']-e['u0']):gone[p['name']]=round(float(w.A[m].sum()),1)

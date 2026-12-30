@@ -61,4 +61,5 @@ class Rows(unittest.TestCase):
         import blockrun as B;f=lambda x,n=(0.,-1.):dict(frame=city.frame(n,[x,5.]),span=[-5.,5.],front=0.)
         s.assertTrue(B.together(f(0),f(12.)));s.assertFalse(B.together(f(0),f(30.)));s.assertFalse(B.together(f(0),f(12.,(.5,-.86))))
         o=json.load(open(K+'/buildings/brgr.json'));s.assertTrue(B.together(o,o))
+        g=B.lenders([f(x) for x in(0,12.,24.,36.,48.,60.)]);s.assertEqual(len(set(g.values())),2);s.assertTrue(all(g[d]==d for d in g.values())) # nobody borrows from a borrower
 if __name__=='__main__':unittest.main()

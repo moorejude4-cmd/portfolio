@@ -38,8 +38,8 @@ export async function klein14(city,renderer,spot){
   const spare=+Q.get('kleinspare')||0;if(!klein.list.length&&!spare)return; // rows for walls that arrive while the game is open: tools/klein
   let phone=null;if(options.mobile&&klein.list.length){const t=await picture(klein.list[0].dir+'paint.webp',true).catch(()=>null);phone=t?.isCompressedTexture&&GPU[t.format]||null;t?.dispose();}
   const L=klein.list;for(const b of L)b.tier=0;
-  klein.dots=()=>{const c=klein.camera,h=renderer.domElement.height||innerHeight;return h/2/Math.tan((c?.fov||67)*Math.PI/360);}; // pixels a metre, one metre away. Never less than what is drawn
-  klein.store=await makeStore(renderer,{walls:L.length+spare,paintLayers:layers(L,REACH,reach,klein.dots(),spare),guideLayers:Math.ceil(((spare+Math.min(L.length,REACH.max))*2700/.7+L.length*760)/16384)+1,pack:Q.get('kleinpack')!=='off',phone});
+  klein.dots=()=>{const c=klein.camera,h=renderer.domElement.height||innerHeight;return spare?1e6:h/2/Math.tan((c?.fov||67)*Math.PI/360);}; // pixels a metre, one metre away. Never less than what is drawn. Photographs for new paint (kleinspare) always show the whole picture
+  klein.store=await makeStore(renderer,{walls:L.length+spare,paintLayers:Math.min(+Q.get('kleinlayers')||99,layers(L,REACH,reach,klein.dots(),spare)),guideLayers:Math.ceil(((spare+Math.min(L.length,REACH.max))*2700/.7+L.length*760)/16384)+1,pack:Q.get('kleinpack')!=='off',phone});
   const o=await makeIndex(city);L.forEach((b,i)=>{b.n=i+1;const r=rowOf(b,options.time,(id,n)=>console.warn('Klein: more patches than a row holds',id,n));klein.store.write(i,0,...r);try{claim(o,b);}catch(e){console.warn('Klein projection unavailable:',b.id,e);}});
   klein.materials=variants.size;
   if(Q.get('reuse')==='on')await reuse(city).catch(e=>console.warn('Shared materials unavailable:',e));
@@ -59,12 +59,13 @@ function point(b,s){const S=klein.store,i=b.n-1,no=[0,0,1,1];S.write(i,7,...(s?.
 const undo=s=>{if(!s)return;s.paint?.free();s.guide?.free();if(s.view)letGo(s.key);};
 // All of a wall's pictures or none: without room for one of them the others go back.
 async function fetchSet(b,size,far=8){
-  const S=klein.store,small=!size,x=small?'-small':'',key=b.sky+x,s={key},pad=small?8:16;
+  const S=klein.store,small=!size,x=small?'-small':'',key=b.sky+x,s={key},pad=small?8:16,[w,h]=b.box.size,k=small?far:size===1?2:1;
+  if(!S.fits([[w/k,h/k,pad],...(b.box.reflect&&!held.has(key)?[small?[160,160,8]:[1280,1280,16]]:[])]))return null;
   const jobs=[load(b.dir+'paint'+x+'.webp',pad,small?far===16?1:2:size,small).then(r=>{s.paint=r;}),(small?image(b.dir+'guide-small.png').catch(()=>image(b.dir+'guide.png')):image(b.dir+'guide.png')).then(im=>{s.guide=S.putGuide(im);im.close();}),b.box.reflect?hold(key,()=>load(b.sky+x+'.webp',small?8:16,2,small)).then(r=>{s.view=r;}):null];
   const bad=(await Promise.allSettled(jobs)).find(r=>r.status==='rejected');if(bad||!s.paint||!s.guide||b.box.reflect&&!s.view){undo(s);if(bad)throw bad.reason;return null;}return s;
 }
 // The far copy: an eighth of the size, stays for the visit. It already has more detail than the screen shows from outside the reach.
-async function distant(b,far=farSize(b.box,klein.at?reach(b,klein.at):0,REACH,klein.dots(),b.far?.eighth)){if(b.far?.eighth===far)return true;const s=await fetchSet(b,0,far);if(!s)return !!b.far;s.eighth=far;const old=b.far;b.far=s;if(old)undo(old);else klein.stats.far++;if(!b.full)point(b,s);return true;}
+async function distant(b,far=farSize(b.box,klein.at?reach(b,klein.at):0,REACH,klein.dots(),b.far?.eighth)){if(b.far?.eighth===far)return true;let s=await fetchSet(b,0,far);if(!s&&far===8&&!b.far){far=16;s=await fetchSet(b,0,far);}if(!s)return !!b.far;s.eighth=far;const old=b.far;b.far=s;if(old)undo(old);else klein.stats.far++;if(!b.full)point(b,s);return true;}
 async function bring(b,size=2){
   const s=await fetchSet(b,size);if(!s){klein.stats.waiting++;const p=klein.at;if(p){const l=order(p),e=evict(l,b,reach(b,p),klein.dots());if(e)e[1]?await swap(e[0],1):drop(e[0]);}return false;}
   const old=b.near;if(!old)klein.stats.full++;b.near=s;b.tier=size;b.full=true;point(b,s);undo(old);klein.stats.loads++;return true;}

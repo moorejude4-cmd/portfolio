@@ -14,6 +14,7 @@ export class Room{
       for(let y=0;y<n;y++)for(let x=n-1,r=0;x>=0;x--)run[y*n+x]=r=g[y*n+x]?0:r+1; // free cells to the right of each cell
       for(let x=0;x+w<=n;x++)for(let y=0,k=0;y<n;y++){k=run[y*n+x]>=w?k+1:0;if(k===h){const s={l,x,y:y-h+1,w,h};this.fill(s,1);this.used+=w*h;this.peak=Math.max(this.peak,this.used);return s;}}}
     return null;}
+  fits(l){const got=[];for(const [w,h] of l){const s=this.take(w,h);if(!s)break;got.push(s);}for(const s of got)this.fill(s,0),this.used-=s.w*s.h;return got.length===l.length;} // asked before anything is downloaded
   fill(s,v){const n=this.n,g=this.at[s.l];for(let y=s.y;y<s.y+s.h;y++)g.fill(v,y*n+s.x,y*n+s.x+s.w);}
   give(s){this.fill(s,0);this.used-=s.w*s.h;}
 }
@@ -46,7 +47,8 @@ export async function makeStore(renderer,{walls,paintLayers,guideLayers,pack=tru
   }
   function putGuide(im){const s=roomG.take(Math.ceil((im.width+2)/FINE),Math.ceil((im.height+2)/FINE));if(!s){stats.refused++;return null;}const x=s.x*FINE,y=s.y*FINE;queue.copyExternalImageToTexture({source:im,flipY:false},{texture:guide.gpu,origin:{x,y,z:s.l},premultipliedAlpha:false,colorSpace:'srgb'},[im.width,im.height]);stats.uploads++;return {rect:[x,y,im.width,im.height],layer:s.l,free:()=>roomG.give(s)};}
   const use=()=>({...stats,paintUsed:+(roomP.used/(roomP.n**2*paint.layers)).toFixed(3),paintPeak:+(roomP.peak/(roomP.n**2*paint.layers)).toFixed(3),guideUsed:+(roomG.used/(roomG.n**2*guide.layers)).toFixed(3)});
-  return {paint:paint.t,guide:guide.t,table,write,putPaint,putGuide,use,block};
+  const fits=l=>{const p=roomP.peak,ok=roomP.fits(l.map(([w,h,pad])=>[Math.ceil((w+2*pad)/CELL),Math.ceil((h+2*pad)/CELL)]));roomP.peak=p;if(!ok)stats.refused++;return ok;};
+  return {fits,paint:paint.t,guide:guide.t,table,write,putPaint,putGuide,use,block};
 }
 // The row of one wall. gpu.js reads it in the same order.
 export function rowOf(b,time,warn){

@@ -10,6 +10,13 @@ SPREAD=dict(day='a',overcast='b',golden='b',blue='b',night='c',check='c') # with
 def rd(f):return json.load(open(f))
 def together(b,d): # the same direction, on one line, close: frames may have different origins
     U,V=b['frame'];X,Y=d['frame'];a=X[0]*Y[1]-X[1]*Y[0];p,q=sum(d['span'])/2-X[2],d['front']-Y[2];x,z=(Y[1]*p-X[1]*q)/a,(X[0]*q-Y[0]*p)/a;return V[0]*Y[0]+V[1]*Y[1]>.9996 and abs(V[0]*x+V[1]*z+V[2]-b['front'])<2.5 and abs(U[0]*x+U[1]*z+U[2]-sum(b['span'])/2)<=NEAR
+def lenders(B): # whose reflections each wall wears: the wall in the middle of a group lends them, so that few sets are enough
+    near_={i:[j for j in range(len(B)) if j==i or together(B[j],B[i])] for i in range(len(B))};left=dict.fromkeys(range(len(B)));o={}
+    while left:
+        i=next(iter(left));d=max((j for j in near_[i] if j in left),key=lambda j:(sum(q in left for q in near_[j]),-j))
+        for q in near_[d]:
+            if q in left:o[q]=d;left.pop(q)
+    return dict(sorted(o.items()))
 class Skip(Exception):pass # a gate found a mistake: this building stops before more is spent on it, the others go on
 class Building:
     def __init__(s,id):
@@ -60,9 +67,8 @@ def run(ctl,ids,reuse,verify,Cams,Painter,spent,price,cost_=True):
             except Exception:pass
     f=G+'/assets/klein/buildings.json';others=[q for q in (rd(f) if os.path.exists(f) else []) if q not in ids];QUERY='&klein='+(','.join(others) or 'off')+f'&kleinspare={len(ids)+4}'
     for k,b in enumerate(X):b.key='check' if k%2 and not cost_ and b.hour=='day' else b.hour
-    for k,b in enumerate(X): # neighbours on the same side whose windows see the same street share one set of reflections
-        for d in X[:k]:
-            if not d.donor and together(b.B,d.B):b.donor=d;log(f'{b.id} shares the reflections of {d.id}');break
+    for k,d in lenders([b.B for b in X]).items(): # neighbours on the same side whose windows see the same street share one set of reflections
+        if d!=k:X[k].donor=X[d];log(f'{X[k].id} shares the reflections of {X[d].id}')
     has={k:{} for k in MACHINE} # which paint each opening wears
     def stage(key,name,fn,kind):
         if stop.is_set():raise Stop('another part of the block stopped')

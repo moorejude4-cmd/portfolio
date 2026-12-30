@@ -56,6 +56,18 @@ Causes found on 29 December, corrected, checked on saved data, not rendered yet:
 
 Open: a narrow end face of Blue Sushi's return wall comes out streaked. The gates inside `blockrun.py` have not been through a run. A run past the front, frame cost and memory: not measured since.
 
+## A whole block without settings by hand (29 December, late)
+
+`block.spawn([],area='near:0,-60,45',reuse=False)` plans every wall within 45 m of a spot, or `area='221,232'` for wall numbers. Steps, all from geometry saved once for the city (`/v/block/city`, made by `citygeo.py` if it is missing): `fronts.py` flat pieces at any angle, `strips.py` neighbours in a row, `choose.py` fewest cameras, `route.py` picture / shared material / glass, `fill.py` a second look at spots nobody saw, `blockplan.py` one settings file per front.
+- A picture that shows two walls is painted once. The other wall has it as `from` in its views and lays it on after its own (`lend` in `blockrun.py`). Neighbours never wait for each other's own rounds.
+- `lenders`: the wall in the middle of a group lends its reflections, the file is stored once (`reflect.from`).
+- `tests/rehearse.py CITY_FOLDER AREA` runs all of it on this computer with drawn pictures and a stand-in for Klein. It proves that the steps fit together, nothing about the look.
+- `versus.py` compares planning by block and by wall.
+
+Pictures in the game: all paint in one stack of 4096 x 4096 layers, all guides in another, all numbers in one table (`klein-store.js`). A painted surface reads two pictures and the table, however many walls exist. Three sizes by distance (`klein-stream.js`): whole, half from where a dot of the half picture is no larger than a dot of the screen, an eighth beyond 75 m (a sixteenth far away on phones, same rule).
+- `python audit.py GAME_DIR OUT.json [QUERY] [phone]`: every surface of the running game and how many pictures it needs. Fails above 16, on any WebGPU error and when the game is not on WebGPU. Run it before anything is published.
+- `node streamtest.mjs CITY.json [phone] [height=1440] [layers=N]`: the loader's own decisions on a walk past every wall. A simulation, seconds.
+
 Rules, kept in `control.py` and `/work/<id>/ledger.json`:
 - `minutes=60` is one deadline for every attempt together, counted from the first start. Queues, failed attempts and pauses count. At the deadline all calls are cancelled. Restarting does not add time.
 - Finished stages are kept. Starting the same id again goes on from the last finished stage. `redo='solve'` repeats that stage and what depends on it, from the state saved before it.

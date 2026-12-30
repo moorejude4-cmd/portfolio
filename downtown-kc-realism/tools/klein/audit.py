@@ -1,5 +1,5 @@
 """Every surface of the running game, for every pass it is drawn in: which pictures its shader needs at once, and which program it is.
-python audit.py GAME_DIR OUT.json [QUERY] [phone]
+python audit.py GAME_DIR OUT.json [QUERY] [phone] [walk=x,z;x,z]
 The real game builds its real shaders for the real WebGPU backend. Only the last step, turning finished shader text into machine code, is left out, so it takes a minute instead of twenty.
 Nothing is drawn. A surface over the limit of the standard (16 sampled pictures, 16 samplers) is reported by name with its list."""
 import sys,os,json,time,subprocess,collections
@@ -22,9 +22,12 @@ try:
     pg=b.new_context(viewport={'width':480,'height':320},**({'device_scale_factor':1.5,'has_touch':True,'is_mobile':True} if PHONE else {})).new_page();pg.set_default_timeout(800000)
     pg.on('pageerror',lambda e:print('PAGE',str(e)[:400],flush=True));pg.on('console',lambda m:(said.append(1),print('CON',m.text[:300],flush=True)) if len(said)<12 and m.type in('error','warning') and 'Validat' not in m.text and 'Invalid Bind' not in m.text and '404' not in m.text and 'accounts' not in m.text and 'Failed to load' not in m.text else None)
     pg.route('**/game.js',lambda r:r.fulfill(body=src,content_type='text/javascript'));pg.route('**/gpu.js',lambda r:r.fulfill(body=gpu,content_type='text/javascript'));pg.add_init_script(JS)
-    pg.goto(f'http://localhost:{port}/index.html?renderer=webgpu&quality=high&far=built&sound=off&adaptive=off&pack=off&cells=off&time=day{QUERY}',wait_until='domcontentloaded')
+    pg.goto(f'http://localhost:{port}/index.html?renderer=webgpu&quality=high&far=built&sound=off&adaptive=off&pack=off&cells=off{"" if "time=" in QUERY else "&time=day"}{QUERY}',wait_until='domcontentloaded')
     pg.wait_for_function('window.__auditDone',polling=500);R=pg.evaluate('({rows:__rows,errors:[...new Set(window.__gpuErrors||[])],info:{...__audit.renderer.info.memory},gpu:!!__audit.renderer.backend.isWebGPUBackend})')
-    R['klein']=pg.evaluate("import('./klein14.js').then(m=>({walls:m.klein.list.length,materials:m.klein.materials,split:m.klein.split,shared:m.klein.shared||0,stats:m.klein.stats,store:m.klein.store?.use()}))");R['seconds']=round(time.time()-T0,1);json.dump(R,open(OUT,'w'))
+    R['klein']=pg.evaluate("import('./klein14.js').then(m=>({walls:m.klein.list.length,materials:m.klein.materials,split:m.klein.split,shared:m.klein.shared||0,stats:m.klein.stats,store:m.klein.store?.use()}))");
+    for w in [q[5:] for q in sys.argv if q.startswith('walk=')]: # walk=x,z;x,z  the loader at these places, one after another: real pictures into real graphics memory
+        for q in w.split(';'):s=pg.evaluate(open(os.path.dirname(os.path.abspath(__file__))+'/citywalk.js').read(),[float(x) for x in q.split(',')]);R.setdefault('walk',[]).append(dict(at=q,**s));print('walk',q,json.dumps(s),flush=True)
+    R['errors']=pg.evaluate('[...new Set(window.__gpuErrors||[])]');R['seconds']=round(time.time()-T0,1);json.dump(R,open(OUT,'w'))
 finally:srv.kill()
 r=R['rows'];mx=lambda k:max((q[k] for q in r),default=0);print('WebGPU',R['gpu'],'| surfaces',len(r),'| programs',len({q['frag'] for q in r}),'| Klein surfaces',sum(q['klein']>0 for q in r),'in',len({q['frag'] for q in r if q['klein']}),'programs | most pictures',mx('textures'),'samplers',mx('samplers'),'| over 16:',sum(q['textures']>16 or q['samplers']>16 for q in r),'|',R['klein'],'|',R['seconds'],'s');print('counts',sorted(collections.Counter(q['textures'] for q in r).items()));print('errors',R['errors'][:3])
 for q in sorted(r,key=lambda q:-q['textures'])[:4]:print(q['textures'],q['object'],'|',q['keys'],'|',[x[0] for x in q['list']])
