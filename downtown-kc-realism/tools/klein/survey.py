@@ -39,6 +39,20 @@ def words(P,i,C,I,A,colors): # what the wall is made of, for Klein: from the col
     p=P[i];m=I==i;c=np.average(C[m],axis=0,weights=A[m]+1e-9)*np.array(p['color'])*np.array((colors.get(p['map']) if p.get('map') else colors.get(p['name']+'|'+p['mat']) if 'map' not in p else None) or ([.42,.2,.14] if 'brick' in p['key'].lower() else [1,1,1]))
     r,g,b=c;v=max(c);l=float(c@[.2126,.7152,.0722]);sat=1-min(c)/max(v,1e-6);stone=re.search('stone|panel|concrete',p['key'],re.I)
     hue='yellow tan' if g/r>.72 and sat>.3 else ('dark red' if l<.11 else 'old red') if sat>.35 else 'grey' if l<.35 else 'pale';kind='limestone' if stone else 'brick' if sat>.25 or 'brick' in p['key'].lower() else 'masonry';return hue,kind
+def describe(id,name,sign,F,P,K,N,A,I,C,colors,w,uc): # everything the later steps need to know about a wall whose place and size are known
+    u0,u1=w['span'];f=w['front'];c=K.mean(1);hue,kind=words(P,w['wall'],C,I,A,colors);aw=np.array([bool(re.search('cloth|awning',p['name'],re.I)) for p in P])[I]&(c[:,0]>u0)&(c[:,0]<u1)&(np.abs(c[:,2]-f)<2.5);canopy=(c[:,0]>u0)&(c[:,0]<u1)&(np.abs(N[:,1])>.8)&(c[:,2]<f-1.7)&(c[:,2]>f-3.4)&(c[:,1]>2.8)&(c[:,1]<6);has=(['black cloth awnings'] if A[aw].sum()>4 else [])+(['a flat dark canopy over the sidewalk'] if A[canopy].sum()>6 else [])
+    plant=np.array([bool(re.search('planter',p['name'],re.I)) for p in P])[I]&(c[:,0]>u0)&(c[:,0]<u1)&(c[:,2]>f-9.5)&(c[:,2]<f-3);opp=(N[:,2]>.8)&(c[:,2]<f-12)&(c[:,0]>u0-10)&(c[:,0]<u1+10)&(c[:,1]>2);far=float(np.percentile(c[opp,2],90)) if opp.sum()>50 else f-25;top=min(w['top'],14.)
+    B=dict(id=id,name=name,kind=f"{hue} {kind} {'two story ' if top>6 else ''}building"+(' with '+' and '.join(has) if has else ''),sign=sign,frame=F,span=[u0,u1],height=[-.1,round(top+.15,2)],front=f,slab=[-1.7,.38],seed=11,wall=P[w['wall']]['key'],
+        look=f"Real {hue} {kind}{' wall with individually varied bricks, clearly visible mortar joints' if kind=='brick' else ' with fine joints'}, slight soot and water stains under the sills, {'real black cloth awnings, ' if A[aw].sum()>4 else ''}real dark painted metal with dust and small scuffs, real window glass with soft reflections of trees and sky.",
+        street=dict(far=round(far,1),top=24,floor=.05,split=round(top*.5,1),near=round(float(np.median(c[plant,2])) if plant.any() else f-8,1)),shop=round(min(max(uc,u0+1),u1-1),2),ends=w['why'])
+    # stone bands, beams and brick that cross in front of a recessed wall are architecture: they stay in the photographs
+    kp=[]
+    for i,p in enumerate(P):
+        if re.search(NOT+'|'+names.STREET+'|seat wall|railing',p['name'],re.I) or p['metal']>.8 or p['clear']:continue
+        m=(I==i)&(c[:,0]>u0)&(c[:,0]<u1)&(c[:,2]>f-4.2)&(c[:,2]<f-1.6)&(c[:,1]>1.2)&(c[:,1]<w['top'])
+        if A[m].sum()>2 and np.ptp(K[m][...,0])>.6*(u1-u0):kp.append(p['name'])
+    if kp:B['keep']='^('+'|'.join(re.escape(n) for n in sorted(set(kp)))+')$'
+    return B
 def main(game,name,id,W):
     F,uc,vc,b=frame(game,name);H0=os.path.dirname(os.path.abspath(__file__));P,Q,K,C,I=G.load(W+'/survey',F);N,A=G.normals(K);J=json.load(open(game+'/assets/businesses.json'))['placed'];colors={}
     for f in('base.json','survey_out.json'):
@@ -55,18 +69,7 @@ def main(game,name,id,W):
     def write(id,F,K,N,uc,vc,sign,lim,reach):
         w=look(P,K,I,A,N,F,uc,vc,reach,lim)
         if not w:print(id,'no wall found');return None
-        u0,u1=w['span'];f=w['front'];c=K.mean(1);hue,kind=words(P,w['wall'],C,I,A,colors);aw=np.array([bool(re.search('cloth|awning',p['name'],re.I)) for p in P])[I]&(c[:,0]>u0)&(c[:,0]<u1)&(np.abs(c[:,2]-f)<2.5);canopy=(c[:,0]>u0)&(c[:,0]<u1)&(np.abs(N[:,1])>.8)&(c[:,2]<f-1.7)&(c[:,2]>f-3.4)&(c[:,1]>2.8)&(c[:,1]<6);has=(['black cloth awnings'] if A[aw].sum()>4 else [])+(['a flat dark canopy over the sidewalk'] if A[canopy].sum()>6 else [])
-        plant=np.array([bool(re.search('planter',p['name'],re.I)) for p in P])[I]&(c[:,0]>u0)&(c[:,0]<u1)&(c[:,2]>f-9.5)&(c[:,2]<f-3);opp=(N[:,2]>.8)&(c[:,2]<f-12)&(c[:,0]>u0-10)&(c[:,0]<u1+10)&(c[:,1]>2);far=float(np.percentile(c[opp,2],90)) if opp.sum()>50 else f-25;top=min(w['top'],14.)
-        B=dict(id=id,name=name,kind=f"{hue} {kind} {'two story ' if top>6 else ''}building"+(' with '+' and '.join(has) if has else ''),sign=sign,frame=F,span=[u0,u1],height=[-.1,round(top+.15,2)],front=f,slab=[-1.7,.38],seed=11,wall=P[w['wall']]['key'],
-            look=f"Real {hue} {kind}{' wall with individually varied bricks, clearly visible mortar joints' if kind=='brick' else ' with fine joints'}, slight soot and water stains under the sills, {'real black cloth awnings, ' if A[aw].sum()>4 else ''}real dark painted metal with dust and small scuffs, real window glass with soft reflections of trees and sky.",
-            street=dict(far=round(far,1),top=24,floor=.05,split=round(top*.5,1),near=round(float(np.median(c[plant,2])) if plant.any() else f-8,1)),shop=round(min(max(uc,u0+1),u1-1),2),ends=w['why'])
-        # stone bands, beams and brick that cross in front of a recessed wall are architecture: they stay in the photographs
-        kp=[]
-        for i,p in enumerate(P):
-            if re.search(NOT+'|'+names.STREET+'|seat wall|railing',p['name'],re.I) or p['metal']>.8 or p['clear']:continue
-            m=(I==i)&(c[:,0]>u0)&(c[:,0]<u1)&(c[:,2]>f-4.2)&(c[:,2]<f-1.6)&(c[:,1]>1.2)&(c[:,1]<w['top'])
-            if A[m].sum()>2 and np.ptp(K[m][...,0])>.6*(u1-u0):kp.append(p['name'])
-        if kp:B['keep']='^('+'|'.join(re.escape(n) for n in sorted(set(kp)))+')$'
+        B=describe(id,name,sign,F,P,K,N,A,I,C,colors,w,uc)
         json.dump(B,open(f'{H0}/buildings/{id}.json','w'),indent=1);o[id]={k:B[k] for k in B if k in('keep','kind','span','height','front','ends','wall')};return B
     B=write(id,F,K,N,uc,vc,name.upper(),lim,18.)
     if not B:raise SystemExit('no wall at '+name)

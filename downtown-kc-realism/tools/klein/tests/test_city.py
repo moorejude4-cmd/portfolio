@@ -48,4 +48,17 @@ class Reuse(unittest.TestCase):
         import cv2;v,u=np.meshgrid((np.arange(540)+.5)/60,(np.arange(1560)+.5)/60,indexing='ij')
         for f,m,row in(('b14-brick.jpg',2.,.0667),('b14-stone.jpg',2.4,0),('b14-wall.jpg',2.4,0)):
             T=cv2.imread(GAME+'/assets/textures/'+f);s.assertGreater(reuse.alike(reuse.sample(T,u,v,m)),.9);s.assertLess(reuse.alike(reuse.shuffled(T,u,v,m,row,row*3)),.35,f)
+def node(*a):import subprocess;r=subprocess.run(['node',*a],capture_output=True,text=True,timeout=280);assert r.returncode==0,r.stderr[-600:];return json.loads(r.stdout.strip().splitlines()[-1])
+class Streaming(unittest.TestCase): # the game's own decisions and its own packing, without a graphics card
+    def test_long_street(s): # 240 walls on both sides of a street, 14 m each, pictures as large as BRGR's: nothing near the walker may wait or be softer than the screen
+        import tempfile;C={}
+        for i in range(240):x,z,d=(i//2)*14.5,(-9. if i%2 else 9.),(-1 if i%2 else 1);C[f'w{i}']=dict(name='',frame=[[1.*d,0.,-x*d],[0.,1.*d,-z*d]],size=[2368,1536],main=dict(u0=-7.,u1=7.,y0=0.,y1=9.,v0=-1.,v1=1.,rect=[0,0,2368,1500]),side=[],front=[],reflect={'from':f'w{i//6*6}'})
+        f=tempfile.mkdtemp()+'/c.json';json.dump(C,open(f,'w'));r=node(K+'/streamtest.mjs',f);s.assertEqual(r['farCopies'],240);s.assertEqual(r['placesWithAWallStillWaiting'],0);s.assertLess(r['placesWhereAWallIsSofterThanTheScreen']/r['places'],.01);s.assertLessEqual(r['layers'],24)
+        r=node(K+'/streamtest.mjs',f,'layers=5') # a machine with too little memory: walls close by still come first
+        if r['nearestWaitingMetres'] is not None:s.assertGreater(r['nearestWaitingMetres'],15)
+class Rows(unittest.TestCase):
+    def test_neighbours_share_reflections(s): # every front of a strip has a frame of its own, with its own origin
+        import blockrun as B;f=lambda x,n=(0.,-1.):dict(frame=city.frame(n,[x,5.]),span=[-5.,5.],front=0.)
+        s.assertTrue(B.together(f(0),f(12.)));s.assertFalse(B.together(f(0),f(30.)));s.assertFalse(B.together(f(0),f(12.,(.5,-.86))))
+        o=json.load(open(K+'/buildings/brgr.json'));s.assertTrue(B.together(o,o))
 if __name__=='__main__':unittest.main()

@@ -10,11 +10,11 @@ import * as T from './vendor/three.module.js';
 import {options} from './options.js';
 import {picture,openPack,closePack} from './pack14.js';
 import {cellKey} from './cells.js';
-import {makeStore,rowOf,PAINT} from './klein-store.js';
+import {makeStore,rowOf} from './klein-store.js';
+import {REACH as REACHES,choose,evict,layers,half,farSize} from './klein-stream.js';
 const Q=new URLSearchParams(location.search);
-// Metres from the front: bring the full pictures in, let them go, how many walls may be full at the same time (nearest first), and the most layers of 4096 x 4096 they may take.
-const REACH=options.mobile?{in:28,out:36,max:10,layers:8}:{in:60,out:75,max:44,layers:24};
-export const klein={on:Q.get('klein')!=='off',list:[],store:null,materials:0,split:0,stats:{loads:0,drops:0,full:0,far:0,waiting:0,shared:0},update(){}};
+const REACH=options.mobile?REACHES.phone:REACHES.desktop;
+export const klein={on:Q.get('klein')!=='off'||+Q.get('kleinspare')>0,list:[],store:null,materials:0,split:0,stats:{loads:0,drops:0,full:0,far:0,waiting:0,shared:0},update(){}};
 const keyOf=(o,m)=>o.name+'|'+m.name+'|'+(m.metalness>.8?'mirror':m.transparent?'clear':'solid');
 const image=async url=>createImageBitmap(await fetch(url).then(r=>{if(!r.ok)throw Error(r.status+' '+url);return r.blob();}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
 const breathe=()=>new Promise(r=>{let done=0;const go=()=>{if(!done++)r();};requestAnimationFrame(go);setTimeout(go,60);});
@@ -22,9 +22,10 @@ const breathe=()=>new Promise(r=>{let done=0;const go=()=>{if(!done++)r();};requ
 const held=new Map();
 async function hold(key,make){let h=held.get(key);if(h){h.n++;klein.stats.shared++;return h.p;}h={n:1,p:make()};held.set(key,h);let r=null;try{r=await h.p;}finally{if(!r)held.delete(key);}return r;}
 function letGo(key){const h=held.get(key);if(!h||--h.n)return;held.delete(key);h.p.then(r=>r?.free());}
-async function load(url,pad){ // into the shared array. Phones take the file that is already packed for their chip
-  const S=klein.store;if(S.block&&options.mobile){const t=await picture(url,true);if(!t.isCompressedTexture)throw Error('no packed copy of '+url);const r=await S.putPaint(t);t.dispose();return r;}
-  const im=await image(url),r=await S.putPaint(im,pad);im.close();return r;
+async function load(url,pad,size=2,last=false){ // into the shared array, whole (2) or half (1). last: far copies lie together, out of the way. Phones take the file that is already packed for their chip
+  const S=klein.store;if(S.block&&options.mobile){const t=await picture(url,true);if(!t.isCompressedTexture)throw Error('no packed copy of '+url);if(size===1&&t.mipmaps.length>1){t.mipmaps=t.mipmaps.slice(1);t.image={width:t.mipmaps[0].width,height:t.mipmaps[0].height};}const r=await S.putPaint(t,0,last);t.dispose();return r;}
+  let im=await image(url);if(size===1){const n=await createImageBitmap(im,{resizeWidth:half(im.width),resizeHeight:half(im.height),resizeQuality:'high',premultiplyAlpha:'none',colorSpaceConversion:'none'});im.close();im=n;}
+  const r=await S.putPaint(im,pad,last);im.close();return r;
 }
 const GPU={[T.RGBA_ASTC_4x4_Format]:'astc-4x4-unorm-srgb',[T.RGB_ETC2_Format]:'etc2-rgb8unorm-srgb',[T.RGBA_ETC2_EAC_Format]:'etc2-rgba8unorm-srgb',[T.RGBA_BPTC_Format]:'bc7-rgba-unorm-srgb'};
 export async function klein14(city,renderer,spot){
@@ -34,42 +35,45 @@ export async function klein14(city,renderer,spot){
   // One index for the whole city: the numbers of every wall. Without it, one file a wall as before.
   let all=await get('city.json');if(!all){const names=await get('buildings.json')||[];all=Object.fromEntries(await Promise.all(names.map(async n=>[n,await get(n+'/building.json')])));}
   for(const [id,box] of Object.entries(all))if(box&&(!only||only==='on'||only.split(',').includes(id)))klein.list.push({id,box,dir:dir+id+'/',sky:dir+(box.reflect?.from||id)+'/reflect-'+options.time,far:null,near:null,full:false,busy:false});
-  if(!klein.list.length)return;
-  let phone=null;if(options.mobile){const t=await picture(klein.list[0].dir+'paint.webp',true).catch(()=>null);phone=t?.isCompressedTexture&&GPU[t.format]||null;t?.dispose();}
-  const cells=(w,h)=>Math.ceil((w+32)/64)*Math.ceil((h+32)/64),L=klein.list,big=L.map(b=>cells(...b.box.size)+(b.box.reflect?.from?0:441)).sort((x,y)=>y-x).slice(0,REACH.max).reduce((x,y)=>x+y,0),small=L.reduce((n,b)=>n+cells(b.box.size[0]/8,b.box.size[1]/8)+9,0);
-  klein.store=await makeStore(renderer,{walls:L.length,paintLayers:Math.min(REACH.layers,Math.ceil((big/.8+small)/4096)),guideLayers:Math.ceil((Math.min(L.length,REACH.max)*2700/.7+L.length*760)/16384)+1,pack:Q.get('kleinpack')!=='off',phone});
+  const spare=+Q.get('kleinspare')||0;if(!klein.list.length&&!spare)return; // rows for walls that arrive while the game is open: tools/klein
+  let phone=null;if(options.mobile&&klein.list.length){const t=await picture(klein.list[0].dir+'paint.webp',true).catch(()=>null);phone=t?.isCompressedTexture&&GPU[t.format]||null;t?.dispose();}
+  const L=klein.list;for(const b of L)b.tier=0;
+  klein.dots=()=>{const c=klein.camera,h=renderer.domElement.height||innerHeight;return h/2/Math.tan((c?.fov||67)*Math.PI/360);}; // pixels a metre, one metre away. Never less than what is drawn
+  klein.store=await makeStore(renderer,{walls:L.length+spare,paintLayers:layers(L,REACH,reach,klein.dots(),spare),guideLayers:Math.ceil(((spare+Math.min(L.length,REACH.max))*2700/.7+L.length*760)/16384)+1,pack:Q.get('kleinpack')!=='off',phone});
   const o=await makeIndex(city);L.forEach((b,i)=>{b.n=i+1;const r=rowOf(b,options.time,(id,n)=>console.warn('Klein: more patches than a row holds',id,n));klein.store.write(i,0,...r);try{claim(o,b);}catch(e){console.warn('Klein projection unavailable:',b.id,e);}});
   klein.materials=variants.size;
   if(Q.get('reuse')==='on')await reuse(city).catch(e=>console.warn('Shared materials unavailable:',e));
-  if(spot)for(const b of near(spot,REACH.in).slice(0,REACH.max))await distant(b).then(()=>bring(b)).catch(e=>console.warn('Klein pictures not loaded',b.id,e));
+  if(spot){klein.at={x:spot.x,z:spot.z};for(const [b,t] of choose(order(spot),REACH,klein.dots(),0,REACH.max).load)await distant(b).then(()=>bring(b,t)).catch(e=>console.warn('Klein pictures not loaded',b.id,e));}
   let later=0;klein.next=0;
   klein.update=(p,ms)=>{
-    if(ms<klein.next)return;klein.next=ms+300;const L=klein.list.map(b=>[reach(b,p),b]).sort((x,y)=>x[0]-y[0]);let on=0;
-    for(let i=L.length-1;i>=0;i--){const [d,b]=L[i];if(!b.busy&&b.full&&(d>REACH.out||i>=REACH.max+3))drop(b);} // first make room, then fill it
-    for(let i=0;i<L.length&&i<REACH.max&&on<4;i++){const [d,b]=L[i];if(d>=REACH.in)break;if(b.busy)on++;else if(!b.full&&!(b.wait>ms)){on++;again(b,ms);}}
-    if(later<3&&!on)for(const [,b] of L)if(!b.far&&!b.busy&&!(b.wait>ms)){later++;b.busy=true;distant(b).then(ok=>{if(!ok)b.wait=ms+20000;}).catch(()=>{b.wait=ms+20000;}).finally(()=>{later--;b.busy=false;});if(later>=3)break;} // small copies of everything else, nearest first
+    if(ms<klein.next)return;klein.next=ms+300;klein.at={x:p.x,z:p.z};const L=order(p),{drop:off,load:want,on}=choose(L,REACH,klein.dots(),ms);
+    for(const b of off)drop(b);for(const [b,t] of want)again(b,t,ms); // first make room, then fill it
+    if(later<3&&!on)for(const [d,b] of L)if((!b.far||REACH.tiny&&b.far.eighth!==farSize(b.box,d,REACH,klein.dots(),b.far.eighth))&&!b.busy&&!(b.wait>ms)){later++;b.busy=true;distant(b).then(ok=>{if(!ok)b.wait=ms+20000;}).catch(()=>{b.wait=ms+20000;}).finally(()=>{later--;b.busy=false;});if(later>=3)break;} // small copies of everything else, nearest first
   };
 }
-const near=(p,r)=>klein.list.map(b=>[reach(b,p),b]).filter(q=>q[0]<r).sort((x,y)=>x[0]-y[0]).map(q=>q[1]);
+const order=p=>klein.list.map(b=>[reach(b,p),b]).sort((x,y)=>x[0]-y[0]),near=(p,r)=>order(p).filter(q=>q[0]<r).map(q=>q[1]);
 // Metres from a point to the painted part of a building.
 export function reach(b,p){const [U,V]=b.box.frame,e=b.box.main,u=p.x*U[0]+p.z*U[1]+U[2],v=p.x*V[0]+p.z*V[1]+V[2],deep=Math.max(e.v1,...b.box.side.map(q=>q.v1));return Math.hypot(Math.max(e.u0-u,0,u-e.u1),Math.max(e.v0-v,0,v-deep));}
 // Tells the shader where a wall's pictures are now. One small write, everything changes at once.
 function point(b,s){const S=klein.store,i=b.n-1,no=[0,0,1,1];S.write(i,7,...(s?.paint?.rect||no),...(s?.guide?.rect||no),...(s?.view?.rect||no),s?.paint?.layer??0,s?.paint&&s?.guide?s.guide.layer:-1,s?.view?s.view.layer:-1);}
 const undo=s=>{if(!s)return;s.paint?.free();s.guide?.free();if(s.view)letGo(s.key);};
 // All of a wall's pictures or none: without room for one of them the others go back.
-async function fetchSet(b,small){
-  const S=klein.store,x=small?'-small':'',key=b.sky+x,s={key},pad=small?8:16;
-  const jobs=[load(b.dir+'paint'+x+'.webp',pad).then(r=>{s.paint=r;}),(small?image(b.dir+'guide-small.png').catch(()=>image(b.dir+'guide.png')):image(b.dir+'guide.png')).then(im=>{s.guide=S.putGuide(im);im.close();}),b.box.reflect?hold(key,()=>load(b.sky+x+'.webp',small?8:16)).then(r=>{s.view=r;}):null];
+async function fetchSet(b,size,far=8){
+  const S=klein.store,small=!size,x=small?'-small':'',key=b.sky+x,s={key},pad=small?8:16;
+  const jobs=[load(b.dir+'paint'+x+'.webp',pad,small?far===16?1:2:size,small).then(r=>{s.paint=r;}),(small?image(b.dir+'guide-small.png').catch(()=>image(b.dir+'guide.png')):image(b.dir+'guide.png')).then(im=>{s.guide=S.putGuide(im);im.close();}),b.box.reflect?hold(key,()=>load(b.sky+x+'.webp',small?8:16,2,small)).then(r=>{s.view=r;}):null];
   const bad=(await Promise.allSettled(jobs)).find(r=>r.status==='rejected');if(bad||!s.paint||!s.guide||b.box.reflect&&!s.view){undo(s);if(bad)throw bad.reason;return null;}return s;
 }
 // The far copy: an eighth of the size, stays for the visit. It already has more detail than the screen shows from outside the reach.
-async function distant(b){if(b.far)return true;const s=await fetchSet(b,true);if(!s)return false;b.far=s;klein.stats.far++;if(!b.full)point(b,s);return true;}
-async function bring(b){const s=await fetchSet(b,false);if(!s){klein.stats.waiting++;return false;}b.near=s;b.full=true;point(b,s);klein.stats.loads++;klein.stats.full++;return true;}
-async function again(b,ms){b.busy=true;try{if(options.mobile)await openPack(klein.renderer);if(!b.far)await distant(b);await breathe();if(!await bring(b))b.wait=ms+3000;}catch(e){console.warn('Klein pictures not loaded',b.id,e);b.wait=ms+20000;}b.busy=false;if(!klein.list.some(q=>q.busy))closePack();}
-function drop(b){if(!b.far)return;const s=b.near;point(b,b.far);b.near=null;b.full=false;undo(s);klein.stats.drops++;klein.stats.full--;}
+async function distant(b,far=farSize(b.box,klein.at?reach(b,klein.at):0,REACH,klein.dots(),b.far?.eighth)){if(b.far?.eighth===far)return true;const s=await fetchSet(b,0,far);if(!s)return !!b.far;s.eighth=far;const old=b.far;b.far=s;if(old)undo(old);else klein.stats.far++;if(!b.full)point(b,s);return true;}
+async function bring(b,size=2){
+  const s=await fetchSet(b,size);if(!s){klein.stats.waiting++;const p=klein.at;if(p){const l=order(p),e=evict(l,b,reach(b,p),klein.dots());if(e)e[1]?await swap(e[0],1):drop(e[0]);}return false;}
+  const old=b.near;if(!old)klein.stats.full++;b.near=s;b.tier=size;b.full=true;point(b,s);undo(old);klein.stats.loads++;return true;}
+async function swap(b,size){b.busy=true;try{const s=await fetchSet(b,size);if(s){const old=b.near;b.near=s;b.tier=size;point(b,s);undo(old);}else drop(b);}catch(e){drop(b);}b.busy=false;}
+async function again(b,size,ms){b.busy=true;try{if(options.mobile)await openPack(klein.renderer);if(!b.far)await distant(b);await breathe();if(!await bring(b,size)&&!(size===2&&!b.tier&&await bring(b,1)))b.wait=ms+1500;}catch(e){console.warn('Klein pictures not loaded',b.id,e);b.wait=ms+20000;}b.busy=false;if(!klein.list.some(q=>q.busy))closePack();}
+function drop(b){if(!b.near)return;const s=b.near;point(b,b.far);b.near=null;b.full=false;b.tier=0;undo(s);klein.stats.drops++;klein.stats.full--;}
 // A new version of one wall, or a new wall's pictures, in the running game. Nothing is compiled again: other numbers, other pictures, same shader.
 export async function renew(id,box,files){
-  const b=klein.list.find(q=>q.id===id);if(!b)return false;b.box=box;const old=[b.near,b.far];b.near=b.far=null;b.full=false;held.delete(b.sky);held.delete(b.sky+'-small');if(files)b.dir=files;klein.store.write(b.n-1,0,...rowOf(b,options.time));for(const o of klein.index.of(b))if(o.userData.kw===b.n)o.userData.kt=toneOf(b,o);const ok=await bring(b);undo(old[0]);undo(old[1]);return ok;
+  const b=klein.list.find(q=>q.id===id);if(!b)return false;b.box=box;const old=[b.near,b.far];b.near=b.far=null;b.full=false;b.tier=0;held.delete(b.sky);held.delete(b.sky+'-small');if(files)b.dir=files;klein.store.write(b.n-1,0,...rowOf(b,options.time));for(const o of klein.index.of(b))if(o.userData.kw===b.n)o.userData.kt=toneOf(b,o);const ok=await bring(b);undo(old[0]);undo(old[1]);return ok;
 }
 // Shared Klein materials for walls that have no picture of their own (?reuse=on, off until it has been looked at).
 const TILES=[['brick',/brick/i,'b14-brick.jpg',2,.0667],['stone',/stone|terra|limestone|granite|cornice|ashlar|cream/i,'b14-stone.jpg',2.4,0],['wall',/concrete|garage|deck|slab|precast|Building|Street|Boulevard|Avenue|Lofts|Apartments|Hotel|12th|Oak|Midland/i,'b14-wall.jpg',2.4,0]];

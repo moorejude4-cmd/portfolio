@@ -92,16 +92,16 @@ class Painter: # loaded once for the block. Two calls overlap: while one is on t
     def stats(s):
         import time;return dict(up=time.time()-s.t0,load=s.load,use=s.use)
 @app.function(image=CPU_IMAGE,cpu=(1,24),memory=(4096,65536),volumes={'/v':vol},timeout=3600,single_use_containers=True)
-def block(ids,reuse=True,limit=4.,minutes=60,note='',redo='',only='',verify=True,names={},cost=True):
+def block(ids,reuse=True,limit=4.,minutes=60,note='',redo='',only='',verify=True,names={},cost=True,area=''):
     """reuse: Klein pictures that exist in /v/work/<id> are taken as they are, with the same camera places. names: {id: name on the sign} for buildings without settings, they are surveyed first. only='survey': stop after that."""
     import sys;sys.path.insert(0,ROOT+'/game/tools/klein')
     from control import Control
-    from blockrun import run,survey
-    folder=ROOT+'/work/'+'_'.join(ids);auto=False;last=None;left_out=[];start=list(ids)
+    from blockrun import run,survey,arrange
+    folder=ROOT+'/work/'+('_'.join(ids) or re.sub('[^0-9a-z]+','-',area));auto=False;last=None;left_out=[];start=list(ids)
     for k in range(4): # it picks itself up: finished stages are kept, the failed one starts again from the state saved before it, all machines are new
         ctl=Control(folder,limit,minutes,note,redo if not k else '',vol.commit,call=modal.current_function_call_id() or '',steps='block',auto=auto)
         try:
-            ids=survey(ctl,list(start),names,Cams) if names else list(start)
+            ids=arrange(ctl,area)[0] if area else survey(ctl,list(start),names,Cams) if names else list(start) # area: every wall there, planned as strips from the saved city
             if only=='survey':return ctl.end('finished')
             ids=[i for i in ids if i not in left_out];r=run(ctl,ids,reuse,verify,Cams,Painter,spent,(CORE,GIB,A10),cost);r['left_out']=left_out;r['restarts']=k;print(ctl.end('finished'));return r
         except KeyboardInterrupt:ctl.end('moved to another machine by the platform');raise # the same call goes on there, the openings stay

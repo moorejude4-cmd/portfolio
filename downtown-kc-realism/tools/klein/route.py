@@ -8,6 +8,7 @@ import strips as T
 from strips import check,LOW
 def kind(f,m,names):
     g=m['mix'].get('glass',0);s=m['mix'].get('sign',0);solid=max([v for k,v in m['mix'].items() if k not in('glass','sign')] or [0])/max(1e-6,1-g-s)
+    if g>.97 and s<=.012:return 'glass' # a shop's name on the building does not put a wall behind this pane
     if names or s>.012:return 'picture'
     if g>.72:return 'glass'
     if m['parts']<=2 and solid>.86 and m['rough']<1.3 or m['parts']<=6 and solid>.92 and m['mix'].get('concrete',0)>.8:return 'shared' # a parking garage is one material, however deep its openings are

@@ -2,7 +2,9 @@
 import sys,os,json,cv2,numpy as np
 import geometry as G
 from plan import load as plan,mirrors,TIMES
-def main(bp,W,out,own=None): # own: the building that wears these reflections, when a neighbour's are used
+def put(f,im): # two neighbours may write the same file at the same time: it is whole or not there
+    n=f'{f}.{os.getpid()}.webp';cv2.imwrite(n,im,[cv2.IMWRITE_WEBP_QUALITY,88]);os.replace(n,f)
+def main(bp,W,out,own=None,own_bp=None): # own, own_bp: the building that wears these reflections, when a neighbour's are used
     B=plan(bp);M=mirrors(B);az=1.62;el=[-.62,1.0];PW,PH=1280,640;lift={};stat={}
     for t in TIMES:
         jf=f'{W}/m_{t}.json'
@@ -26,7 +28,10 @@ def main(bp,W,out,own=None): # own: the building that wears these reflections, w
             low=int(np.median([np.where(g[:,c])[0][-1] for c in range(PW) if g[:,c].any()]));soft=cv2.GaussianBlur(im.astype(np.float32),(0,0),12);floor=cv2.GaussianBlur(im[max(0,low-40):low].mean(0,keepdims=True).astype(np.float32),(301,1),70)
             Y=np.clip((np.arange(PH)-low)/24.,0,1)[:,None,None];out_=np.where(np.arange(PH)[:,None,None]>low,soft*(1-Y)+floor*Y,soft);im=np.where(g[...,None],im,out_) # nearer than the picture reaches: the plain colour of the ground
             full.append(im)
-        o=np.vstack(full).clip(0,255).astype(np.uint8);cv2.imwrite(f'{out}/reflect-{t}.webp',o,[cv2.IMWRITE_WEBP_QUALITY,88]);cv2.imwrite(f'{out}/reflect-{t}-small.webp',cv2.resize(o,(PW//8,PH//4),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,88]);lift[t]=float(np.mean([S[m['id']]['lift'] for m in M]))
+        o=np.vstack(full).clip(0,255).astype(np.uint8);put(f'{out}/reflect-{t}.webp',o);put(f'{out}/reflect-{t}-small.webp',cv2.resize(o,(PW//8,PH//4),interpolation=cv2.INTER_AREA));lift[t]=float(np.mean([S[m['id']]['lift'] for m in M]))
     W=own or W;R=[next(m for m in M if m['row']==r) for r in(0,1)];old=json.load(open(W+'/reflect.json')) if os.path.exists(W+'/reflect.json') else {}
-    k=old.get('day_lift',2.0);json.dump(dict(rows=[dict(u=round(m['eye'][0],3),v=round(m['eye'][1],3),y=m['eye'][2]) for m in R],az=az,el=el,base=old.get('base',[.14,.34]),day_lift=k,exposure=lift,lift={t:round(k*lift['day']/x,4) for t,x in lift.items()}),open(W+'/reflect.json','w'),indent=1);print('reflections',list(lift),'camera exposure',{t:round(x,2) for t,x in lift.items()})
-main(*sys.argv[1:5])
+    k=old.get('day_lift',2.0);O={};at=lambda m:m['eye'][:2]
+    if own_bp and os.path.abspath(own_bp)!=os.path.abspath(bp): # one file for both walls. The place it was seen from, in the other wall's own frame
+        o_=json.load(open(own_bp));f0,f1=np.array(B['frame']),np.array(o_['frame']);at=lambda m:(f1[:,:2]@(np.linalg.inv(f0[:,:2])@(np.array(m['eye'][:2])-f0[:,2]))+f1[:,2]).tolist();O={'from':B['id']}
+    json.dump(dict(**O,rows=[dict(u=round(at(m)[0],3),v=round(at(m)[1],3),y=m['eye'][2]) for m in R],az=az,el=el,base=old.get('base',[.14,.34]),day_lift=k,exposure=lift,lift={t:round(k*lift['day']/x,4) for t,x in lift.items()}),open(W+'/reflect.json','w'),indent=1);print('reflections',list(lift),'camera exposure',{t:round(x,2) for t,x in lift.items()})
+main(*sys.argv[1:6])

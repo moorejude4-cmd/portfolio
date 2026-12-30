@@ -8,11 +8,13 @@ WH=dict(day='soft bright daylight',overcast='flat grey overcast daylight',golden
 NEAR=16. # metres between two buildings on the same side whose windows look at the same piece of street
 SPREAD=dict(day='a',overcast='b',golden='b',blue='b',night='c',check='c') # without the frame cost measurement: a second daytime opening shares the buildings with the first
 def rd(f):return json.load(open(f))
+def together(b,d): # the same direction, on one line, close: frames may have different origins
+    U,V=b['frame'];X,Y=d['frame'];a=X[0]*Y[1]-X[1]*Y[0];p,q=sum(d['span'])/2-X[2],d['front']-Y[2];x,z=(Y[1]*p-X[1]*q)/a,(X[0]*q-Y[0]*p)/a;return V[0]*Y[0]+V[1]*Y[1]>.9996 and abs(V[0]*x+V[1]*z+V[2]-b['front'])<2.5 and abs(U[0]*x+U[1]*z+U[2]-sum(b['span'])/2)<=NEAR
 class Skip(Exception):pass # a gate found a mistake: this building stops before more is spent on it, the others go on
 class Building:
     def __init__(s,id):
         s.id=id;s.skip='';s.W=f'{R}/work/{id}';s.BP=f'{T}/buildings/{id}.json';s.OUT=f'{G}/assets/klein/{id}';os.makedirs(s.W,exist_ok=True);os.makedirs(s.OUT,exist_ok=True);B=s.B=plan(s.BP);s.M=mirrors(B);s.Z=zones(B);s.hour=B.get('light','day');s.even=[dict(do='sunless')]
-        s.keep=dict(do='clear',zone={**s.Z['clear'],'hide':B['hide']},keep=B.get('keep','^$'));s.wide=[v for v in B['views'] if v['fov']>=50];s.donor=None;s.base=threading.Event();s.done=threading.Event();s.lit=threading.Event();s.glass={t:threading.Event() for t in TIMES};s.seen={t:threading.Event() for t in TIMES}
+        s.keep=dict(do='clear',zone={**s.Z['clear'],'hide':B['hide']},keep=B.get('keep','^$'));s.wide=[v for v in B['views'] if v['fov']>=50];s.donor=None;s.base=threading.Event();s.painted=threading.Event();s.done=threading.Event();s.lit=threading.Event();s.glass={t:threading.Event() for t in TIMES};s.seen={t:threading.Event() for t in TIMES}
     def sig(s): # what a bare picture depends on besides its camera
         z=0
         for f in(T+'/camera.py',G+'/game.js',G+'/assets/businesses.json'):z=zlib.crc32(open(f,'rb').read(),z) if os.path.exists(f) else z
@@ -20,7 +22,7 @@ class Building:
     def fresh(s): # pictures of the bare building from an earlier run count only if nothing they depend on has changed
         f=s.W+'/pictures.sig';ok=os.path.exists(f) and open(f).read()==s.sig();open(f,'w').write(s.sig());return ok
     def rev(s):return zlib.crc32(b''.join(open(f'{s.OUT}/{n}','rb').read() for n in('building.json','guide.png','paint.webp')))%1000000+1 # the paint's own number
-    def paint(s,hour):return {f'{s.id}/{n}':open(f'{s.OUT}/{n}','rb').read() for n in('building.json','guide.png','paint.webp',f'reflect-{hour}.webp')}
+    def paint(s,hour):d=s.donor or s;return {**{f'{s.id}/{n}':open(f'{s.OUT}/{n}','rb').read() for n in('building.json','guide.png','paint.webp')},f'{d.id}/reflect-{hour}.webp':open(f'{d.OUT}/reflect-{hour}.webp','rb').read()}
 def run(ctl,ids,reuse,verify,Cams,Painter,spent,price,cost_=True):
     if not cost_:MACHINE.update(SPREAD) # no frame cost to measure: the third machine takes openings too
     trial=ctl.L.get('trial') # a try-out of everything after Klein with pictures that exist: these hours only
@@ -56,11 +58,11 @@ def run(ctl,ids,reuse,verify,Cams,Painter,spent,price,cost_=True):
             saved[0]=time.time()
             try:ctl.commit()
             except Exception:pass
-    f=G+'/assets/klein/buildings.json';others=[q for q in (rd(f) if os.path.exists(f) else []) if q not in ids];QUERY='&klein='+(','.join(others) or 'off')
+    f=G+'/assets/klein/buildings.json';others=[q for q in (rd(f) if os.path.exists(f) else []) if q not in ids];QUERY='&klein='+(','.join(others) or 'off')+f'&kleinspare={len(ids)+4}'
     for k,b in enumerate(X):b.key='check' if k%2 and not cost_ and b.hour=='day' else b.hour
     for k,b in enumerate(X): # neighbours on the same side whose windows see the same street share one set of reflections
         for d in X[:k]:
-            if not d.donor and max(abs(x-y) for p,q in zip(b.B['frame'],d.B['frame']) for x,y in zip(p,q))<1e-6 and abs(b.B['front']-d.B['front'])<2.5 and abs(sum(b.B['span'])-sum(d.B['span']))/2<=NEAR:b.donor=d;log(f'{b.id} shares the reflections of {d.id}');break
+            if not d.donor and together(b.B,d.B):b.donor=d;log(f'{b.id} shares the reflections of {d.id}');break
     has={k:{} for k in MACHINE} # which paint each opening wears
     def stage(key,name,fn,kind):
         if stop.is_set():raise Stop('another part of the block stopped')
@@ -133,7 +135,7 @@ def run(ctl,ids,reuse,verify,Cams,Painter,spent,price,cost_=True):
             l=['Real old red brick wall with individually varied bricks from orange red to dark burgundy, clearly visible pale mortar joints, slight soot and water stains under the sills']+['real weathered limestone band with rain streaks']*c['stone']+['real black painted metal storefront with dust and small scuffs']*c['sign']+[f"real window glass with soft reflections of trees and sky{' over the warm interior' if c['sign'] else ''}"]
             return ', '.join(l)+'.'+('' if c['stone'] or c['sign'] else ' The brick is plain and unbroken between the windows and down to the ground: no stone band, no door, no ledge, no panels.')
         same=lambda c:f"Keep the exact camera angle and composition. Keep every window, window bar, sill{', door, stone band, storefront frame' if c['sign'] else ''}, brick course{name(c['sign'])} in exactly the same position, size and shape. {look(c)} Soft natural daylight, neutral color, sharp detail everywhere. No people, no cars, no new objects."
-        V=[v['id'] for v in B['views'] if not v.get('keep')];first=[v['id'] for v in B['views'] if v.get('first')];rounds=[[n for n in V if n==an],[n for n in V if n in first and n!=an],[n for n in V if n not in first]+[v['id'] for v in sd]];good=lambda n:f'{b.id}/{n}' in ctl.L['checked'] and os.path.exists(f'{W}/klein/{n}.png');tag=f"attempt {len(ctl.L['attempts'])}"
+        V=[v['id'] for v in B['views'] if not v.get('keep') and not v.get('from')];first=[v['id'] for v in B['views'] if v.get('first')];rounds=[[n for n in V if n==an],[n for n in V if n in first and n!=an],[n for n in V if n not in first]+[v['id'] for v in sd]];good=lambda n:f'{b.id}/{n}' in ctl.L['checked'] and os.path.exists(f'{W}/klein/{n}.png');tag=f"attempt {len(ctl.L['attempts'])}"
         have=[n for n in V+[v['id'] for v in sd] if os.path.exists(f'{W}/klein/{n}.png') and not good(n)]
         if have: # pictures from an earlier run: kept if the photograph is still the same and the check finds nothing made up
             stage(f'klein:{b.id}:stale {tag}',f'{b.id}, earlier pictures compared with the new photographs',lambda:short(f'python mend.py {b.BP} {W} stale'),'small');z_=rd(W+'/stale.json')['stale'];log(f"{b.id}: {len(have)-len(z_)} earlier pictures still valid, {len(z_)} out of date {z_}")
@@ -187,6 +189,22 @@ def run(ctl,ids,reuse,verify,Cams,Painter,spent,price,cost_=True):
                 stage(f'klein:{b.id}:join {z}',f'{b.id}, mended spots put in and checked: {N}',join_,'small')
             for n in rounds[k]:
                 if good(n):os.makedirs(W+'/base_used',exist_ok=True);shutil.copy(f'{W}/base/{n}.png',f'{W}/base_used/{n}.png')
+        b.painted.set()
+        lend(b)
+    def lend(b): # pictures of the strip that belong to a neighbour and show this wall too. Its own are finished, so two neighbours never wait for each other
+        for v in b.B['views']:
+            if not v.get('from') or v.get('keep') or os.path.exists(f'{b.W}/klein/{v["id"]}.png'):continue
+            o=next((x for x in X if x.id==v['from']),None);n=v['id']
+            while o and not o.painted.wait(1):
+                if stop.is_set():raise Stop('another part of the block stopped')
+            src=f'{R}/work/{v["from"]}'
+            if os.path.exists(f'{src}/klein/{n}.png') and (not o or f'{v["from"]}/{n}' in ctl.L['checked']):
+                os.makedirs(b.W+'/klein',exist_ok=True);os.makedirs(b.W+'/base_used',exist_ok=True);shutil.copy(f'{src}/klein/{n}.png',f'{b.W}/klein/{n}.png');shutil.copy(f'{b.W}/base/{n}.png',f'{b.W}/base_used/{n}.png')
+                h=hashlib.sha256(open(f'{src}/klein/{n}.png','rb').read()).hexdigest() # made once, on record in both places
+                for l in open(src+'/klein_log.jsonl') if os.path.exists(src+'/klein_log.jsonl') else []:
+                    if json.loads(l)['sha256']==h:open(b.W+'/klein_log.jsonl','a').write(l);break
+                with ctl.lock:ctl.L['checked'].append(f'{b.id}/{n}')
+                log(f'{b.id}: {n} comes from {v["from"]}')
     def step(b,key,after,name,fn,needs=()):
         def go():
             m=[os.path.relpath(f,b.W) for f in needs if not os.path.exists(f)]
@@ -207,13 +225,13 @@ def run(ctl,ids,reuse,verify,Cams,Painter,spent,price,cost_=True):
             if os.path.exists(f'{b.W}/{f}'):os.remove(f'{b.W}/{f}')
             if os.path.exists(f'{d}/{f}'):shutil.copy2(f'{d}/{f}',b.W)
         shutil.copytree(d+'/out',b.OUT,dirs_exist_ok=True)
-    def mirror(b,fresh):q=b.donor or b;return f"{'' if fresh else 'KEEP=1 '}python mirror.py {q.BP} {q.W} {b.OUT} {b.W}"
+    def mirror(b,fresh):q=b.donor or b;return f"{'' if fresh else 'KEEP=1 '}python mirror.py {q.BP} {q.W} {q.OUT} {b.W} {b.BP}"
     def gate(b,which):
         r=stage(f'gate:{b.id}:{which}',f'{b.id}, gate, {which}',lambda:{**(q:=short(f'python gate.py {which} {b.BP} {b.W} {b.OUT}')),'ok':os.path.exists(f'{b.W}/gate_{which}.json'),'say':q['out'].strip()[-300:]},'small');g=rd(f'{b.W}/gate_{which}.json')
         if not g['passed']:raise Skip(f"{which}: "+' | '.join(g['problems']))
     def building(b):
         try:building_(b)
-        except Skip as e:b.skip=str(e);log(f'LEFT OUT, {b.id}: {e}'[:600]);b.base.set();b.done.set();b.lit.set()
+        except Skip as e:b.skip=str(e);log(f'LEFT OUT, {b.id}: {e}'[:600]);b.base.set();b.painted.set();b.done.set();b.lit.set()
     def building_(b):
         B,W=b.B,b.W;h=b.hour
         if reuse: # the pictures Klein made before, seen from the same camera places
@@ -344,8 +362,21 @@ def run(ctl,ids,reuse,verify,Cams,Painter,spent,price,cost_=True):
     with ctl.lock:ctl.L['dollars']=was+dollars
     rep=dict(skipped=skipped,ids=ids,reuse=reuse,minutes=round(work/60,2),minutes_a_building=round(work/60/len(X),2),browser_openings=sum(ctl.L.get('openings',{}).values()),attempts=len(ctl.L['attempts']),dollars=round(ctl.L['dollars'],3),card=card,klein=fresh_,verify={k:dict(passed=v['passed'],problems=v['problems']) for k,v in seen_.items()},bills=bills,ledger=ctl.report());json.dump(rep,open(Wb+'/block.json','w'),indent=1);log(f"FINISHED {', '.join(ids)}: {rep['minutes']} min, {rep['browser_openings']} openings, about ${rep['dollars']}");return rep
 
+def arrange(ctl,area,Cams=None): # a whole block from the saved city: walls, strips, cameras, settings. No opening of the game a building, no names. area: as in blockplan.py
+    C=R+'/city';D=f'{R}/work/_plan';os.makedirs(D,exist_ok=True);os.makedirs(C,exist_ok=True);c=C+'/city'
+    def sh(*a):t=time.time();q=subprocess.run([sys.executable,*a],cwd=T,capture_output=True,text=True);return dict(ok=q.returncode==0,sec=round(time.time()-t,1),out=(q.stdout+q.stderr)[-1500:])
+    for f,a in((c+'.bin',('citygeo.py',G,c)),(C+'/walls.json',None),(C+'/fronts.json',('fronts.py',c,C+'/walls.json',C+'/fronts.json')),(C+'/strips.json',('strips.py',c,C+'/fronts.json',C+'/strips.json')),(C+'/choose.json',('choose.py',c,C+'/strips.json',C+'/choose.json')),(C+'/route.json',('route.py',c,C+'/walls.json',C+'/strips.json',C+'/choose.json',C+'/route.json'))):
+        if os.path.exists(f):continue
+        if a is None:shutil.copy(T+'/data/city-walls.json',f);continue
+        ctl.stage('city:'+a[0],'small',0.,lambda a=a:sh(*a))
+        if a[0]=='route.py':ctl.stage('city:fill.py','small',0.,lambda:sh('fill.py',c,C+'/strips.json',C+'/choose.json',C+'/route.json')) # fronts the first cameras did not see well enough
+    o=ctl.stage('plan:'+area,'small',0.,lambda:sh('blockplan.py',c,C+'/walls.json',C+'/choose.json',C+'/route.json',D,area));q=rd(D+'/block.json');ids=[]
+    for p in q['fronts']:
+        if p['way']!='picture' or p.get('failed'):continue
+        shutil.copy(f"{D}/{p['id']}.json",f"{T}/buildings/{p['id']}.json");ids.append(p['id'])
+    print('plan',o and o['out'],flush=True);return ids,q
 def survey(ctl,ids,names,Cams): # settings of new buildings from their names. All of them in one opening of the game, the one that later shows the day
-    f=G+'/assets/klein/buildings.json';others=[q for q in (rd(f) if os.path.exists(f) else []) if q not in ids];QUERY='&klein='+(','.join(others) or 'off');ff=lambda:time.time();sh=lambda c:subprocess.run(c,cwd=T,capture_output=True,text=True);more=[]
+    f=G+'/assets/klein/buildings.json';others=[q for q in (rd(f) if os.path.exists(f) else []) if q not in ids];QUERY='&klein='+(','.join(others) or 'off')+f'&kleinspare={len(ids)+4}';ff=lambda:time.time();sh=lambda c:subprocess.run(c,cwd=T,capture_output=True,text=True);more=[]
     MACHINE.update(SPREAD)
     if any(not os.path.exists(f'{T}/buildings/{i}.json') for i in ids):
         for t in MACHINE: # the other openings load while the buildings are surveyed
