@@ -50,7 +50,7 @@ export async function klein14(city,renderer,spot){
   klein.update=(p,ms)=>{
     if(ms<klein.next)return;klein.next=ms+300;klein.now=ms;klein.at={x:p.x,z:p.z};if(!klein.from||Math.hypot(p.x-klein.from.x,p.z-klein.from.z)>12){klein.from=klein.at;for(const b of klein.list){if(b.times)b.wait=0;b.times=b.left=0;}}const L=order(p),{drop:off,load:want,on}=choose(L,REACH,klein.dots(),ms);
     for(const b of off)drop(b);for(const [b,t] of want)again(b,t,ms); // first make room, then fill it
-    if(later<3&&!on)for(const [d,b] of L)if((!b.far||REACH.tiny&&b.far.eighth!==farSize(b.box,d,REACH,klein.dots(),b.far.eighth))&&!b.busy&&!(b.wait>ms)){later++;b.busy=true;distant(b).then(ok=>{if(!ok)b.wait=ms+20000;}).catch(()=>{b.wait=ms+20000;}).finally(()=>{later--;b.busy=false;});if(later>=3)break;} // small copies of everything else, nearest first
+    if(later<3&&!on)for(const [d,b] of L)if((!b.far||REACH.tiny&&b.far.eighth!==farSize(b.box,d,REACH,klein.dots(),b.far.eighth))&&!b.busy&&!(b.farWait>ms)){later++;b.busy=true;distant(b).then(ok=>{if(!ok)b.farWait=ms+20000;}).catch(e=>{b.farWait=ms+20000;console.warn('Klein far copy not loaded',b.id,e);}).finally(()=>{later--;b.busy=false;if(!klein.list.some(q=>q.busy))closePack();});if(later>=3)break;} // small copies of everything else, nearest first
   };
 }
 const order=p=>klein.list.map(b=>[reach(b,p),b]).sort((x,y)=>x[0]-y[0]),near=(p,r)=>order(p).filter(q=>q[0]<r).map(q=>q[1]);
@@ -67,7 +67,7 @@ async function fetchSet(b,size,far=8){
   const bad=(await Promise.allSettled(jobs)).find(r=>r.status==='rejected');if(bad||!s.paint||!s.guide||b.box.reflect&&!s.view){undo(s);if(bad)throw bad.reason;return null;}return s;
 }
 // The far copy: an eighth of the size, stays for the visit. It already has more detail than the screen shows from outside the reach.
-async function distant(b,far=farSize(b.box,klein.at?reach(b,klein.at):0,REACH,klein.dots(),b.far?.eighth)){if(b.far?.eighth===far)return true;let s=await fetchSet(b,0,far);if(!s&&far===8&&!b.far){far=16;s=await fetchSet(b,0,far);}if(!s)return !!b.far;s.eighth=far;const old=b.far;b.far=s;if(old)undo(old);else klein.stats.far++;if(!b.full)point(b,s);return true;}
+async function distant(b,far=farSize(b.box,klein.at?reach(b,klein.at):0,REACH,klein.dots(),b.far?.eighth)){if(b.far?.eighth===far)return true;if(options.mobile)await openPack(klein.renderer);let s=await fetchSet(b,0,far);if(!s&&far===8&&!b.far){far=16;s=await fetchSet(b,0,far);}if(!s)return !!b.far;s.eighth=far;const old=b.far;b.far=s;if(old)undo(old);else klein.stats.far++;if(!b.full)point(b,s);return true;}
 // A wall that had to make room stays away for a while, longer every time, until the walker has moved on. Otherwise two walls would take turns forever.
 function later_(b){b.times=(b.times||0)+1;b.wait=klein.now+(b.times<4?0:3000*2**Math.min(b.times-3,5));b.left=reach(b,klein.at);}
 async function bring(b,size=2){
