@@ -36,7 +36,12 @@ try:
     def seen_(r):
         u=r.url.split('?')[0].split('/')[-1];k=('Klein ' if '/klein/' in r.url or 'klein_' in u else 'other ')+(u.rsplit('.',1)[-1] if '.' in u else '-');n=int(r.headers.get('content-length',0) or 0);q=got.setdefault(k,[0,0]);q[0]+=1;q[1]+=n
     pg.on('response',seen_)
-    pg.route('**/game.js',lambda r:r.fulfill(body=src,content_type='text/javascript'));pg.route('**/gpu.js',lambda r:r.fulfill(body=gpu,content_type='text/javascript'));pg.add_init_script(JS)
+    pg.route('**/game.js',lambda r:r.fulfill(body=src,content_type='text/javascript'));pg.route('**/gpu.js',lambda r:r.fulfill(body=gpu,content_type='text/javascript'));pg.add_init_script(JS);pg.add_init_script(r'''(()=>{const G=window.__gpu={textures:0,textureMB:0,buffers:0,bufferMB:0},D=globalThis.GPUDevice?.prototype;if(!D)return;const size=new WeakMap();
+ const bits=f=>/^bc[2-7]|^bc6|etc2-rgba|eac-rg11|astc-4x4/.test(f)?8:/^bc|etc2|eac/.test(f)?4:/32float$/.test(f)&&/^rgba/.test(f)?128:/^rgba16|^rg32/.test(f)?64:/^r8|stencil8/.test(f)?8:/^r16|^rg8/.test(f)?16:32;
+ const t=D.createTexture;D.createTexture=function(q){const o=t.call(this,q),s=q.size,w=s.width??s[0],h=s.height??s[1]??1,l=s.depthOrArrayLayers??s[2]??1;let b=0;for(let m=0;m<(q.mipLevelCount||1);m++)b+=Math.max(1,w>>m)*Math.max(1,h>>m)*l*bits(q.format)/8;b*=(q.sampleCount||1)/1048576;size.set(o,b);G.textures++;G.textureMB+=b;return o;};
+ const u=D.createBuffer;D.createBuffer=function(q){const o=u.call(this,q);size.set(o,q.size/1048576);G.buffers++;G.bufferMB+=q.size/1048576;return o;};
+ for(const [P,n,m] of [[GPUTexture.prototype,'textures','textureMB'],[GPUBuffer.prototype,'buffers','bufferMB']]){const d=P.destroy;P.destroy=function(){const b=size.get(this);if(b!==undefined){size.delete(this);G[n]--;G[m]-=b;}return d.call(this);};}
+})()''')
     pg.add_init_script(f"window.__cap={os.environ.get('KC_CAP','45000')}")
     pg.goto(f'http://localhost:{port}/index.html?renderer=webgpu&quality=high&far=built&sound=off&adaptive=off&pack=off{'' if 'cells=' in QUERY else '&cells=off'}{"" if "time=" in QUERY else "&time=day"}{QUERY}',wait_until='domcontentloaded')
     pg.wait_for_function('window.__auditDone',polling=500);R=pg.evaluate('({rows:__rows,errors:[...new Set(window.__gpuErrors||[])],info:{...__audit.renderer.info.memory},gpu:!!__audit.renderer.backend.isWebGPUBackend})')

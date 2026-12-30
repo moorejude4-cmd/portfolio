@@ -23,7 +23,8 @@ const held=new Map();
 async function hold(key,make){let h=held.get(key);if(h){h.n++;klein.stats.shared++;return h.p;}h={n:1,p:make()};held.set(key,h);let r=null;try{r=await h.p;}finally{if(!r)held.delete(key);}return r;}
 function letGo(key){const h=held.get(key);if(!h||--h.n)return;held.delete(key);h.p.then(r=>r?.free());}
 async function load(url,pad,size=2,last=false){ // into the shared array, whole (2) or half (1). last: far copies lie together, out of the way. Phones take the file that is already packed for their chip
-  const S=klein.store;if(S.block&&options.mobile){const t=await picture(url,true);if(!t.isCompressedTexture)throw Error('no packed copy of '+url);if(size===1&&t.mipmaps.length>1){t.mipmaps=t.mipmaps.slice(1);t.image={width:t.mipmaps[0].width,height:t.mipmaps[0].height};}const r=await S.putPaint(t,0,last);t.dispose();return r;}
+  const S=klein.store;if(S.block&&options.mobile){let t=await picture(url,true),cut=size===1?1:0;if(!t.isCompressedTexture){t.dispose();t.image?.close?.();if(!url.endsWith('-small.webp'))throw Error('no packed copy of '+url);t=await picture(url.replace('-small',''),true);cut+=3;if(!t.isCompressedTexture)throw Error('no packed copy of '+url);} // walls packed before the far copies had files of their own: the full file holds an eighth too
+    if(cut&&t.mipmaps.length>cut){t.mipmaps=t.mipmaps.slice(cut);t.image={width:t.mipmaps[0].width,height:t.mipmaps[0].height};}const r=await S.putPaint(t,0,last);t.dispose();return r;}
   let im=await image(url);if(size===1){const n=await createImageBitmap(im,{resizeWidth:half(im.width),resizeHeight:half(im.height),resizeQuality:'high',premultiplyAlpha:'none',colorSpaceConversion:'none'});im.close();im=n;}
   const r=await S.putPaint(im,pad,last);im.close();return r;
 }
