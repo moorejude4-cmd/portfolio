@@ -44,6 +44,7 @@ Gates and tests (none of them needs the game or a graphics card):
 - `gate.py photos` after the photographs and before Klein, `gate.py paint` after the projection, `gate.py light` after the light match. A building that fails is left out with the reason in the log, the others go on.
 - `lookup.py` is the shader's choice of paint written out in numpy. It must be changed together with `kleinPaint` in `gpu.js`.
 - `simulate.py` puts a new projection into the light measured in older pictures. An estimate, not a render.
+- `python tests/memory.py` loads and drops pictures 240 times and fails when the browser's graphics process keeps growing.
 - `python tests/test_klein.py` runs every failure of 29 December as a test on small made up walls.
 
 Causes found on 29 December, corrected, checked on saved data, not rendered yet:

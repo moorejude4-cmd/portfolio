@@ -55,7 +55,7 @@ export async function makeStore(renderer,{walls,tones=0,paintLayers,guideLayers,
      t.colorSpace=T.SRGBColorSpace;t.flipY=false;t.premultiplyAlpha=false;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.name='Klein on its way';t.needsUpdate=true;renderer.initTexture(t);const from=be.get(t).texture;
       if(bc){const q=await squeeze(from,paint.gpu,x,y,s.l,MIPS);if(w*h>5e5)stats.quality.push(+q.toFixed(1));}
       else{const e=dev.createCommandEncoder();for(let l=0;l<MIPS;l++)e.copyTextureToTexture({texture:from,mipLevel:l},{texture:paint.gpu,mipLevel:l,origin:{x:x>>l,y:y>>l,z:s.l}},[from.width>>l,from.height>>l]);queue.submit([e.finish()]);}
-      t.image.close?.();t.dispose();}
+      t.image.close?.();t.dispose();await queue.onSubmittedWorkDone();} // the picture on its way keeps its memory until the card has caught up. Without waiting they pile up for as long as someone walks
     stats.uploads++;return {slot:s,get rect(){return [s.x*CELL+pad,s.y*CELL+pad,w,h];},get layer(){return s.l;},free:()=>roomP.give(s)};
   }
   function putGuide(im){const s=roomG.take(Math.ceil((im.width+2)/FINE),Math.ceil((im.height+2)/FINE));if(!s){stats.refused++;return null;}const x=s.x*FINE,y=s.y*FINE;queue.copyExternalImageToTexture({source:im,flipY:false},{texture:guide.gpu,origin:{x,y,z:s.l},premultipliedAlpha:false,colorSpace:'srgb'},[im.width,im.height]);stats.uploads++;return {rect:[x,y,im.width,im.height],layer:s.l,free:()=>roomG.give(s)};}

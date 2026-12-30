@@ -11,6 +11,7 @@ export function cellKey(o,T){
   const s=[].concat(o.material)[0]?.name||'';
   return o.name+'|'+s+'|'+[c.x,c.y,c.z].map(v=>Math.round(v*2)).join();
 }
+export const moves=o=>{for(let q=o;q;q=q.parent)if(q.userData.moves)return true;return false;}; // the streetcar was on the list of things that stand still, and vanished on a clear street
 export function hash(s){let h=2166136261;for(const c of new TextEncoder().encode(s)){h^=c;h=Math.imul(h,16777619);}return h>>>0;}
 
 const SIZE=12,HIDDEN=4,GONE=5;       // layer 4: out of sight but still casts its shadow. Layer 5: not drawn at all
@@ -21,7 +22,7 @@ export async function cells({T,scene,city,renderer,camera,sun,gpu,phone,stream=t
   for(const [k,b] of Object.entries(file.cells)){const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);rows.set(k,u);}
   scene.updateMatrixWorld(true);
   const fixed=[],free=[],known=new Set(),B=new T.Box3();
-  city.traverse(o=>{if(!o.isMesh)return;let i;try{const k=o.isSkinnedMesh?null:cellKey(o,T);i=k===null?undefined:index.get(hash(k));}catch{}
+  city.traverse(o=>{if(!o.isMesh||moves(o))return;let i;try{const k=o.isSkinnedMesh?null:cellKey(o,T);i=k===null?undefined:index.get(hash(k));}catch{}
     if(i===undefined)return;
     if(o.isInstancedMesh)B.copy(o.boundingBox);else B.copy(o.geometry.boundingBox);B.applyMatrix4(o.matrixWorld);
     const cut=[].concat(o.material).some(m=>m.transparent||m.alphaTest>0);

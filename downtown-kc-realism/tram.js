@@ -111,7 +111,7 @@ export function tramFleet(city,count=5){
   const lampG=mergeGeometries([-1,1].map(s=>new T.BoxGeometry(.05,.1,.3).rotateY(s*-.62).translate(4.265,1.03,s*.78))),marker=mergeGeometries([-1,1].map(s=>new T.BoxGeometry(.06,.06,.12).translate(2.75,3.03,s*.5))),signG=new T.PlaneGeometry(1.1,.2).rotateY(Math.PI/2).rotateZ(.72).translate(3.51,2.5,0);
   const fleet=[];
   for(let i=0;i<count;i++){
-    const root=new T.Group();root.name='Streetcar';root.visible=false;const parts=SECTIONS.map((_,k)=>{const g=new T.Group(),S=k===1?mid:end;if(k===2)g.userData.back=true;
+    const root=new T.Group();root.name='Streetcar';root.userData.moves=1;root.visible=false;const parts=SECTIONS.map((_,k)=>{const g=new T.Group(),S=k===1?mid:end;if(k===2)g.userData.back=true;
       const add=(geo,mat,name)=>{const o=new T.Mesh(geo,mat);o.name='Streetcar '+name;o.receiveShadow=true;g.add(o);return o;};add(S.shell,paint,'body');add(S.glass,window,'windows');
       if(k===0){const p=add(pan,paint,'pantograph');p.position.x=-1.3-END/2+2.6+3.1;}
       if(k!==1){g.userData.front=add(lampG,k===0?head:tail,'lamps');add(marker,k===0?head:tail,'markers');g.userData.sign=add(signG,signs.mainS,'sign');}
