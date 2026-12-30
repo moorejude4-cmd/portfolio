@@ -43,7 +43,7 @@ def pick(box,guide,u,v,y,nu,nv,ny):
 def report(w,box,guide,paint,n=60000,seed=1):
     """Samples every surface a passer-by can see and looks up its paint. Per part: area, share with the right paint, with somebody else's paint or an empty spot, bare, and toned."""
     import geometry as G
-    rng=np.random.default_rng(seed);e=box['main'];K,I,N=w.K,w.I,w.N;c=K.mean(1);f=w.B['front'];own={w.P[i]['key'] for i in w.parts};import names;gl={w.P[i]['key'] for i in np.where(w.glass)[0]};arch={p['key'] for p in w.P if p['key'] not in gl and names.architecture(p['name']) and not names.shade.search(p['name']) and p['metal']<=.8 and not p['clear'] and not re.search('interior|panorama|dining|glow',p['name'],re.I)};ours=np.array([p['key'] in own for p in w.P])
+    rng=np.random.default_rng(seed);e=box['main'];K,I,N=w.K,w.I,w.N;c=K.mean(1);f=w.B['front'];own={w.P[i]['key'] for i in w.parts};import names;gl={w.P[i]['key'] for i in np.where(w.glass)[0]};arch={p['key'] for p in w.P if p['key'] not in gl and names.architecture(p['name']) and not names.shade.search(p['name']) and p['metal']<=.8 and not p['clear'] and not re.search(names.INSIDE+'|glow',p['name'],re.I)};ours=np.array([p['key'] in own for p in w.P])
     mask=(c[:,0]>e['u0'])&(c[:,0]<e['u1'])&(c[:,1]>.3)&(c[:,1]<e['y1'])&(c[:,2]>e['v0']-.6)&(c[:,2]<e['v1'])&np.array([p['key'] in own|arch for p in w.P])[I]&~w.sign[I]
     eyes=[np.array(w.B['views'][k]['eye'])[[0,2,1]] for k in range(len(w.B['views']))];seen=np.zeros(len(I),bool) # triangles any wide camera sees
     for v in w.B['views']:

@@ -9,8 +9,8 @@
 import * as T from './vendor/three.module.js';
 import {options} from './options.js';
 import {picture,openPack,closePack} from './pack14.js';
-import {cellKey} from './cells.js';
 import {makeStore,rowOf} from './klein-store.js';
+import {knit,remember,stats as knitting} from './klein-knit.js';
 import {REACH as REACHES,choose,evict,layers,half,farSize} from './klein-stream.js';
 const Q=new URLSearchParams(location.search);
 const REACH=options.mobile?REACHES.phone:REACHES.desktop;
@@ -39,9 +39,10 @@ export async function klein14(city,renderer,spot){
   let phone=null;if(options.mobile&&klein.list.length){const t=await picture(klein.list[0].dir+'paint.webp',true).catch(()=>null);phone=t?.isCompressedTexture&&GPU[t.format]||null;t?.dispose();}
   const L=klein.list;for(const b of L)b.tier=0;
   klein.dots=()=>{const c=klein.camera,h=renderer.domElement.height||innerHeight;return spare?1e6:h/2/Math.tan((c?.fov||67)*Math.PI/360);}; // pixels a metre, one metre away. Never less than what is drawn. Photographs for new paint (kleinspare) always show the whole picture
-  klein.store=await makeStore(renderer,{walls:L.length+spare,paintLayers:Math.min(+Q.get('kleinlayers')||99,layers(L,REACH,reach,klein.dots(),spare)),guideLayers:Math.ceil(((spare+Math.min(L.length,REACH.max))*2700/.7+L.length*760)/16384)+1,pack:Q.get('kleinpack')!=='off',phone});
-  const o=await makeIndex(city);L.forEach((b,i)=>{b.n=i+1;const r=rowOf(b,options.time,(id,n)=>console.warn('Klein: more patches than a row holds',id,n));klein.store.write(i,0,...r);try{claim(o,b);}catch(e){console.warn('Klein projection unavailable:',b.id,e);}});
-  klein.materials=variants.size;
+  klein.store=await makeStore(renderer,{walls:L.length+spare,tones:L.reduce((n,b)=>n+b.box.parts.length+b.box.glass.length,0)+spare*80,paintLayers:Math.min(+Q.get('kleinlayers')||99,layers(L,REACH,reach,klein.dots(),spare)),guideLayers:Math.ceil(((spare+Math.min(L.length,REACH.max))*2700/.7+L.length*760)/16384)+1,pack:Q.get('kleinpack')!=='off',phone});
+  klein.store.moved=m=>{for(const b of L){const s=b.near||b.far;if(s&&(m.has(s.paint?.slot)||m.has(s.view?.slot)))point(b,s);}}; // the picture lies somewhere else in the array now
+  const o=await makeIndex(city);L.forEach((b,i)=>{b.n=i+1;const r=rowOf(b,options.time,(id,n)=>console.warn('Klein: more patches than a row holds',id,n));klein.store.write(b.n,0,...r);try{claim(o,b);}catch(e){console.warn('Klein projection unavailable:',b.id,e);}});
+  klein.pieces=join(city);klein.materials=variants.size;
   if(Q.get('reuse')==='on')await reuse(city).catch(e=>console.warn('Shared materials unavailable:',e));
   if(spot){klein.at={x:spot.x,z:spot.z};for(const [b,t] of choose(order(spot),REACH,klein.dots(),0,REACH.max).load)await distant(b).then(()=>bring(b,t)).catch(e=>console.warn('Klein pictures not loaded',b.id,e));}
   let later=0;klein.next=0;klein.now=0;
@@ -55,7 +56,7 @@ const order=p=>klein.list.map(b=>[reach(b,p),b]).sort((x,y)=>x[0]-y[0]),near=(p,
 // Metres from a point to the painted part of a building.
 export function reach(b,p){const [U,V]=b.box.frame,e=b.box.main,u=p.x*U[0]+p.z*U[1]+U[2],v=p.x*V[0]+p.z*V[1]+V[2],deep=Math.max(e.v1,...b.box.side.map(q=>q.v1));return Math.hypot(Math.max(e.u0-u,0,u-e.u1),Math.max(e.v0-v,0,v-deep));}
 // Tells the shader where a wall's pictures are now. One small write, everything changes at once.
-function point(b,s){const S=klein.store,i=b.n-1,no=[0,0,1,1];S.write(i,7,...(s?.paint?.rect||no),...(s?.guide?.rect||no),...(s?.view?.rect||no),s?.paint?.layer??0,s?.paint&&s?.guide?s.guide.layer:-1,s?.view?s.view.layer:-1);}
+function point(b,s){const S=klein.store,i=b.n,no=[0,0,1,1];S.write(i,7,...(s?.paint?.rect||no),...(s?.guide?.rect||no),...(s?.view?.rect||no),s?.paint?.layer??0,s?.paint&&s?.guide?s.guide.layer:-1,s?.view?s.view.layer:-1);}
 const undo=s=>{if(!s)return;s.paint?.free();s.guide?.free();if(s.view)letGo(s.key);};
 // All of a wall's pictures or none: without room for one of them the others go back.
 async function fetchSet(b,size,far=8){
@@ -76,7 +77,7 @@ async function again(b,size,ms){b.busy=true;try{if(options.mobile)await openPack
 function drop(b){if(!b.near)return;const s=b.near;point(b,b.far);b.near=null;b.full=false;b.tier=0;undo(s);klein.stats.drops++;klein.stats.full--;}
 // A new version of one wall, or a new wall's pictures, in the running game. Nothing is compiled again: other numbers, other pictures, same shader.
 export async function renew(id,box,files){
-  const b=klein.list.find(q=>q.id===id);if(!b)return false;b.box=box;const old=[b.near,b.far];b.near=b.far=null;b.full=false;b.tier=0;held.delete(b.sky);held.delete(b.sky+'-small');if(files)b.dir=files;klein.store.write(b.n-1,0,...rowOf(b,options.time));for(const o of klein.index.of(b))if(o.userData.kw===b.n)o.userData.kt=toneOf(b,o);const ok=await bring(b);undo(old[0]);undo(old[1]);return ok;
+  const b=klein.list.find(q=>q.id===id);if(!b)return false;b.box=box;const old=[b.near,b.far];b.near=b.far=null;b.full=false;b.tier=0;held.delete(b.sky);held.delete(b.sky+'-small');if(files)b.dir=files;klein.store.write(b.n,0,...rowOf(b,options.time));tonesOf(b);const ok=await bring(b);undo(old[0]);undo(old[1]);return ok;
 }
 // Shared Klein materials for walls that have no picture of their own (?reuse=on, off until it has been looked at).
 const TILES=[['brick',/brick/i,'b14-brick.jpg',2,.0667],['stone',/stone|terra|limestone|granite|cornice|ashlar|cream/i,'b14-stone.jpg',2.4,0],['wall',/concrete|garage|deck|slab|precast|Building|Street|Boulevard|Avenue|Lofts|Apartments|Hotel|12th|Oak|Midland/i,'b14-wall.jpg',2.4,0]];
@@ -85,17 +86,23 @@ async function reuse(city){
   const T_=[];for(const [name,test,file,metres,row] of TILES){const t=await new T.TextureLoader().loadAsync('./assets/textures/'+file);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.name='shared '+name;const c=new OffscreenCanvas(16,16),g=c.getContext('2d');g.drawImage(t.image,0,0,16,16);const d=g.getImageData(0,0,16,16).data,mean=[0,0,0];for(let i=0;i<d.length;i+=4)for(let j=0;j<3;j++)mean[j]+=(d[i+j]/255)**2.2/256;T_.push([test,{name,tile:t,metres,row,mean}]);}
   klein.shared=0;city.traverse(o=>{if(!o.isMesh||NOT.test(o.name))return;for(const m of [].concat(o.material)){if(!m.isMeshStandardMaterial||m.transparent||m.metalness>.5||m.userData.klein||m.userData.b14||m.userData.reuse||m.map&&!/heritage|brick-color|concrete-color|terra-color/.test(m.map.image?.src||''))continue;const t=T_.find(t=>t[0].test(o.name+" "+m.name));if(t){m.userData.reuse=t[1];klein.shared++;}}});
 }
+// All pieces of an object in one object again, see klein-knit.js
+export function join(city){const t=performance.now();knit(city,{own:o=>o.userData.kw>0?[o.userData.kw,o.userData.kt||0]:null,same:m=>(plainOf.get(m)||m).uuid+(m.userData.kleinGlass?'g':m.userData.klein?'p':'')+(m.vertexColors?'c':'')});return {...knitting,ms:Math.round(performance.now()-t)};}
 // Marks every surface that belongs to a wall: which row of the table it reads. Buildings share parts (window frames, panes, storefront pieces drawn as copies of one
 // shape). A part that is already another wall's is divided, and this wall's pieces become an object of their own. Materials are never copied for a wall:
 // each has one painted version for the whole city.
 const variants=new Map(),plainOf=new Map();
 function painted(m,glass){const base=plainOf.get(m)||m,k=base.uuid+(glass?'|g':'');let v=variants.get(k);if(!v){v=copy(base);v.userData.klein=1;delete v.userData.kleinGlass;if(glass)v.userData.kleinGlass=1;variants.set(k,v);plainOf.set(v,base);}return v;}
-const toneOf=(b,o)=>{for(const m of [].concat(o.material)){const t=b.box.tone?.[keyOf(o,m)];if(t)return new T.Vector4(...t,1);}return null;};
+// Every kind of surface of a wall has a place in the table for its colour correction, whether it has one or not
+let toneNext=1;function tonesOf(b){const k=[...new Set([...b.box.parts,...b.box.glass])];if(!b.tones||k.some(q=>!b.tones.has(q))){b.tones=new Map(k.map(q=>[q,toneNext++]));}for(const [q,i] of b.tones){const t=b.box.tone?.[q];klein.store.tone(i,t?[...t,1]:[1,1,1,0]);}}
+const toneOf=(b,o)=>{for(const m of [].concat(o.material)){const t=b.tones.get(keyOf(o,m));if(t)return t;}return 0;};
 async function makeIndex(city){const keys=new Map(),mats=new Map(),put=(M,k,o)=>{let l=M.get(k);l?l.push(o):M.set(k,[o]);},I=klein.index={add(o){for(const m of [].concat(o.material))if(m.isMeshStandardMaterial){put(keys,keyOf(o,m),o);put(mats,plainOf.get(m)||m,o);}},of(b){const s=new Set();for(const k of [...b.box.parts,...b.box.glass])for(const o of keys.get(k)||[])s.add(o);return s;},keys,mats};city.traverse(o=>{if(o.isMesh)I.add(o);});return I;}
 function claim(I,b){
+  tonesOf(b);
   const n=b.n,found=[];for(const [list,g] of [[b.box.parts,false],[b.box.glass,true]])if(!g||b.box.reflect)for(const k of new Set(list))for(const o of I.keys.get(k)||[])found.push([o,k,g]);
-  const wear=(o,k,g)=>{const swap=m=>m.isMeshStandardMaterial&&keyOf(o,m)===k?painted(m,g):m;o.material=Array.isArray(o.material)?o.material.map(swap):swap(o.material);o.userData.kw=n;const t=b.box.tone?.[k];o.userData.kt=t?new T.Vector4(...t,1):null;};
+  const wear=(o,k,g)=>{const swap=m=>m.isMeshStandardMaterial&&keyOf(o,m)===k?painted(m,g):m;o.material=Array.isArray(o.material)?o.material.map(swap):swap(o.material);o.userData.kw=n;o.userData.kt=b.tones.get(k)||0;};
   for(const [o,k,g] of found){
+    if([].concat(o.material).some(m=>m.userData.weatherSurface==='road'&&keyOf(o,m)===k))continue; // the street is no wall, whatever its name
     if(o.userData.kw===n)continue;
     if(!o.userData.kw){const m=[].concat(o.material).find(m=>m.isMeshStandardMaterial&&keyOf(o,m)===k);for(const q of I.mats.get(plainOf.get(m)||m)||[])if(!q.userData.kw&&[].concat(q.material).includes(m)){const j=keyOf(q,m);wear(q,j,g);}wear(o,k,g);continue;} // things made of the same material in one place are one surface
     if(Array.isArray(o.material))continue;
@@ -106,10 +113,10 @@ const copy=m=>{const u=m.userData;m.userData={};const c=m.clone();m.userData=u;c
 const shades=new Map();function coloured(m){const b=plainOf.get(m)||m;let v=shades.get(m);if(!v){v=copy(m);v.vertexColors=true;shades.set(m,v);if(m.userData.klein){const c=copy(b);c.vertexColors=true;plainOf.set(v,c);variants.set(c.uuid+(m.userData.kleinGlass?'|g':''),v);}}return v;}
 // Newer buildings: as divide, but a long piece that runs past the end of the building is cut there, and a part that is this building's alone counts too.
 function cut(o,b){
-  const [U,V]=b.box.frame,e=b.box.main,w=b.box.side.filter(q=>q.wall),deep=Math.max(e.v1,...w.map(q=>q.v1)),W=o.updateWorldMatrix(true,false)||o.matrixWorld,A=e.u0-.02,Z=e.u1+.02,p=new T.Vector3(),M=new T.Matrix4();
+  const root=remember(o),[U,V]=b.box.frame,e=b.box.main,w=b.box.side.filter(q=>q.wall),deep=Math.max(e.v1,...w.map(q=>q.v1)),W=o.updateWorldMatrix(true,false)||o.matrixWorld,A=e.u0-.02,Z=e.u1+.02,p=new T.Vector3(),M=new T.Matrix4();
   const lo=e.u0-.4+Math.min(0,...w.map(q=>q.at+q.lean*(q.v1-q.v0)-e.u0||0)),hi=e.u1+.4+Math.max(0,...w.map(q=>q.at+q.lean*(q.v1-q.v0)-e.u1||0));
   const at=p=>[p.x*U[0]+p.z*U[1]+U[2],p.x*V[0]+p.z*V[1]+V[2]],here=(u,v)=>u>lo&&u<hi&&v>e.v0-3.7&&v<deep+.6,over=(a,z,v)=>v>e.v0-3.7&&v<deep+.6&&(a<A-.4&&z>A+.4||a<Z-.4&&z>Z+.4);
-  const like=(g,m)=>{const c=new T.Mesh(g,m);c.name=o.name;c.position.copy(o.position);c.quaternion.copy(o.quaternion);c.scale.copy(o.scale);c.matrixAutoUpdate=o.matrixAutoUpdate;c.matrix.copy(o.matrix);c.castShadow=o.castShadow;c.receiveShadow=o.receiveShadow;c.renderOrder=o.renderOrder;c.layers.mask=o.layers.mask;c.frustumCulled=o.frustumCulled;c.visible=o.visible;c.userData={...o.userData};delete c.userData.cellKey;c.userData.cut=o.userData.cut=1;o.parent.add(c);c.updateMatrixWorld(true);klein.index.add(c);return c;};
+  const like=(g,m)=>{const c=new T.Mesh(g,m);c.name=o.name;c.position.copy(o.position);c.quaternion.copy(o.quaternion);c.scale.copy(o.scale);c.matrixAutoUpdate=o.matrixAutoUpdate;c.matrix.copy(o.matrix);c.castShadow=o.castShadow;c.receiveShadow=o.receiveShadow;c.renderOrder=o.renderOrder;c.layers.mask=o.layers.mask;c.frustumCulled=o.frustumCulled;c.visible=o.visible;c.userData={...o.userData,root};c.userData.cut=o.userData.cut=1;o.parent.add(c);c.updateMatrixWorld(true);klein.index.add(c);return c;};
   if(o.isInstancedMesh){
     if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const x=o.geometry.boundingBox,long=[];
     if(!Object.values(o.geometry.attributes).some(a=>a.isInstancedBufferAttribute))for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);M.premultiply(W);let a=1e9,z=-1e9,v=0;for(let k=0;k<8;k++){const q=at(p.set(k&1?x.max.x:x.min.x,k&2?x.max.y:x.min.y,k&4?x.max.z:x.min.z).applyMatrix4(M));a=Math.min(a,q[0]);z=Math.max(z,q[0]);v+=q[1]/8;}if(over(a,z,v))long.push(i);}
@@ -145,7 +152,7 @@ function divide(o,b){ // pieces of o inside this building's box, as a second obj
   const lo=e.u0-.4+Math.min(0,...w.map(q=>q.at+q.lean*(q.v1-q.v0)-e.u0||0)),hi=e.u1+.4+Math.max(0,...w.map(q=>q.at+q.lean*(q.v1-q.v0)-e.u1||0));
   const mine=()=>{const u=p.x*U[0]+p.z*U[1]+U[2],v=p.x*V[0]+p.z*V[1]+V[2];return u>lo&&u<hi&&v>e.v0-3.7&&v<deep+.6;};
   const P=o.geometry.attributes.position,ix=o.geometry.index;let c;
-  if(!o.userData.cellKey)o.userData.cellKey=cellKey(o,T);
+  const root=remember(o);
   if(o.isInstancedMesh){
     if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const mid=o.geometry.boundingBox.getCenter(new T.Vector3()),yes=[],no=[];
     for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);p.copy(mid).applyMatrix4(M).applyMatrix4(W);(mine()?yes:no).push(i);}
@@ -162,7 +169,7 @@ function divide(o,b){ // pieces of o inside this building's box, as a second obj
     const geo=l=>{const g=new T.BufferGeometry();for(const [k,a] of Object.entries(o.geometry.attributes))g.setAttribute(k,a);g.setIndex(l);g.computeBoundingBox=function(){box(this,l,P);};g.computeBoundingBox();g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere());return g;};
     c=new T.Mesh(geo(yes),o.material);o.geometry=geo(no);
   }
-  c.name=o.name;c.position.copy(o.position);c.quaternion.copy(o.quaternion);c.scale.copy(o.scale);c.matrixAutoUpdate=o.matrixAutoUpdate;c.matrix.copy(o.matrix);c.castShadow=o.castShadow;c.receiveShadow=o.receiveShadow;c.renderOrder=o.renderOrder;c.layers.mask=o.layers.mask;c.frustumCulled=o.frustumCulled;c.visible=o.visible;c.userData={...o.userData};
+  c.name=o.name;c.position.copy(o.position);c.quaternion.copy(o.quaternion);c.scale.copy(o.scale);c.matrixAutoUpdate=o.matrixAutoUpdate;c.matrix.copy(o.matrix);c.castShadow=o.castShadow;c.receiveShadow=o.receiveShadow;c.renderOrder=o.renderOrder;c.layers.mask=o.layers.mask;c.frustumCulled=o.frustumCulled;c.visible=o.visible;c.userData={...o.userData,root};
   o.parent.add(c);c.updateMatrixWorld(true);klein.index.add(c);return c;
 }
 function box(g,l,P){const B=g.boundingBox=new T.Box3(),v=new T.Vector3();for(const i of l)B.expandByPoint(v.fromBufferAttribute(P,i));}

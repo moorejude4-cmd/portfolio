@@ -141,8 +141,9 @@ function wearDetail(m,fx){
 export const kleinTest=uniform(0),kleinShine=uniform(1); // measuring only, see tools/klein
 // Every wall is a row in one table and a place in two texture arrays, see klein-store.js. The object says which row. So one material, and one shader, draws
 // that kind of surface on every building of the city, and it always needs the same two pictures.
-const kleinWhich=uniform(0,'uint').onObjectUpdate(({object})=>(object?.userData.kw||1)-1),plainTone=new Vector4(1,1,1,0),kleinTone=uniform(new Vector4(1,1,1,0)).onObjectUpdate(({object})=>object?.userData.kt||plainTone);
-let table_=null;const kleinRow=k=>{table_??=N.storage(klein.store.table,'vec4',klein.store.table.count).toReadOnly();return table_.element(kleinWhich.mul(STRIDE).add(k));};
+// Every corner carries the number of its wall and of its colour correction (klein-knit.js), so one object can lie on many walls. Row 0 is no wall
+const kleinMark=N.varying(vec2(N.attribute('kwt','uvec2')),'vKleinMark').setInterpolation('flat'),kleinWhich=N.uint(kleinMark.x.add(.5));
+let table_=null;const table=()=>table_??=N.storage(klein.store.table,'vec4',klein.store.table.count).toReadOnly(),kleinRow=k=>table().element(kleinWhich.mul(STRIDE).add(k)),kleinTone=()=>table().element(N.uint(kleinMark.y.add(.5)).add(klein.store.toneAt)).toVar();
 const kleinWithin=(q,a,b)=>q.greaterThanEqual(a).and(q.lessThanEqual(b)),yes=f=>f.greaterThan(.5),bit=(f,n)=>N.fract(N.floor(f.add(.01).div(n)).mul(.5)).greaterThan(.25);
 const place=(rect,uv,side)=>rect.xy.add(uv.clamp(vec2(.5).div(rect.zw),vec2(1).sub(vec2(.5).div(rect.zw))).mul(rect.zw)).div(side); // a spot of a wall's own picture in the shared one, never past its edge
 const kleinGuide=uv=>N.texture(klein.store.guide,place(kleinRow(8),uv,GUIDE)).depth(N.int(kleinRow(10).y.max(0))).level(0);
@@ -165,15 +166,15 @@ function kleinSolve(){
   const covers=own.greaterThan(.5).or(across.and(kleinWithin(y,E.z,E.w.add(.05))).and(v.greaterThan(near.sub(.3))).and(v.lessThan(deep.add(.3))));
   const on=covers.and(yes(C.w).not().or(front.or(own.greaterThan(.5)).or(v.lessThan(near.add(.1))))).and(far.not()).toVar(); // the inside of a deep recess that no picture shows keeps the game's own surface, stretched paint would show as streaks
   // What no picture shows (reveals, soffits, the wall behind an awning) keeps the game's texture in the colour of the same material's paint.
-  const body=yes(kleinTone.w).and(far.not()).and(across).and(kleinWithin(y,E.z,E.w.add(.3))).and(kleinWithin(v,F.x.add(1.1),F.y.add(.6))).toVar();
+  const tone=kleinTone(),body=yes(tone.w).and(far.not()).and(across).and(kleinWithin(y,E.z,E.w.add(.3))).and(kleinWithin(v,F.x.add(1.1),F.y.add(.6))).toVar();
   // How fine the picture has to be follows the wall itself, not the place on the sheet: that jumps from patch to patch, and every jump drew a line.
   const fine=d=>{const a=round.greaterThan(.5).select(d.z,d.x),b=d.y.negate();return lies.greaterThan(.5).select(vec2(b,a),vec2(a,b)).mul(kleinRow(4).z.div(E.y.sub(E.x))).div(Z.xy).mul(kleinRow(7).zw).div(PAINT);};
   const paint=N.texture(klein.store.paint,place(kleinRow(7),st,PAINT)).depth(N.int(kleinRow(10).x)).grad(fine(dx),fine(dy)).rgb.toVar();
-  return {on,body,edge,paint,light:g.b.mul(F.z)};
+  return {on,body,edge,paint,tone,light:g.b.mul(F.z)};
 }
 function kleinPaint(m){
   const base=m.setupDiffuseColor.bind(m),lights=m.setupLightingModel.bind(m),key=m.customProgramCacheKey?.bind(m)||(()=>''),found=new WeakMap(); // one shader text is worked out at a time, but more than one can be on the way
-  m.setupDiffuseColor=(b,...a)=>{base(b,...a);const s=kleinSolve();found.set(b,s);const c=N.diffuseColor.rgb,raw=s.body.select(c.mul(mix(vec3(1,1,1),kleinTone.xyz,s.edge)),c).toVar();N.diffuseColor.rgb.assign(s.on.select(mix(raw,s.paint,s.edge),raw));};
+  m.setupDiffuseColor=(b,...a)=>{base(b,...a);const s=kleinSolve();found.set(b,s);const c=N.diffuseColor.rgb,raw=s.body.select(c.mul(mix(vec3(1,1,1),s.tone.xyz,s.edge)),c).toVar();N.diffuseColor.rgb.assign(s.on.select(mix(raw,s.paint,s.edge),raw));};
   // The baked light carries faint coloured blotches. The added share follows its brightness and only part of its colour.
   m.setupLightingModel=q=>{const L=lights(q),go=L.indirect.bind(L);L.indirect=builder=>{go(builder);const s=found.get(builder),d=builder.context.reflectedLight.indirectDiffuse,W3=vec3(.2126,.7152,.0722),c=N.diffuseColor.rgb,even=c.mul(d.dot(W3).div(N.max(c.dot(W3),.002)));d.addAssign(mix(d,even,.7).mul(s.on.or(s.body).select(s.light.add(kleinTest).mul(s.edge),float(0))));};return L;};
   m.customProgramCacheKey=()=>key()+'-klein';

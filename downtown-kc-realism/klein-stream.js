@@ -28,5 +28,5 @@ export function layers(L,R,reach,dots,spare=0){
   const small=L.reduce((n,b)=>{const k=R.tiny?12:8;return n+cells(b.box.size[0]/k,b.box.size[1]/k,8)+9;},0);let big=spare*1900;
   for(const w of L){const [U,V]=w.box.frame,e=w.box.main,u=(e.u0+e.u1)/2-U[2],v=e.v0-6-V[2],p={x:u*U[0]+v*V[0],z:u*U[1]+v*V[1]},seen=new Set();let n=spare*1900,l=L.map(b=>[reach(b,p),b]).filter(q=>q[0]<R.out).sort((x,y)=>x[0]-y[0]).slice(0,R.max);
     for(const [d,b] of l){const [x,y]=b.box.size;n+=d<sharp(b.box,dots)*KEEP?cells(x,y):cells(half(x),half(y));if(b.box.reflect&&!seen.has(b.sky)){seen.add(b.sky);n+=441;}}big=Math.max(big,n);}
-  return Math.min(R.layers,Math.ceil(big/.72/4096)+Math.ceil(small/.9/4096));
+  return Math.min(R.layers,Math.ceil(big/.85/4096)+Math.ceil(small/.9/4096));
 }

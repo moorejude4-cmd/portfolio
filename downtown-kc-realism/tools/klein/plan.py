@@ -1,6 +1,6 @@
 """Works out every camera for a building from its settings file. Nothing here is specific to one building."""
 import json,math,os,sys,names
-HIDE='canopy|- rod|- soffit$|Seat wall|awning|Street tree';SKIP=f"raised_type|{names.SIGN}|handle|(?-i:Dining)|interior|display back|Opal lamp|{names.PLANT}|{names.W('bulbs?')}"
+HIDE='canopy|- rod|- soffit$|Seat wall|awning|Street tree';SKIP=f"raised_type|{names.SIGN}|handle|(?-i:Dining)|interior|display back|Opal lamp|{names.PLANT}|{names.W('bulbs?','tables?','chairs?','umbrellas?')}"
 TIMES=['day','overcast','golden','blue','night'];AZ=[-58,0,58]
 def load(p):
     B=json.load(open(p));B.setdefault('hide',HIDE);B.setdefault('skip',SKIP);B.setdefault('slab',[-1.7,1.6]);u0,u1=B['span'];f=B['front'];L=u1-u0;have=[v['id'] for v in B.get('views',[])]

@@ -18,13 +18,21 @@ export const report={};
 // The same goes for the shadow a plain solid casts.
 const OWN=['positionNode','normalNode','normalMap','bumpMap','alphaMap','displacementMap','depthNode','geometryNode','vertexNode','fragmentNode','castShadowNode','clippingPlanes'];
 const SHADOW=['maskShadowNode','castShadowNode','positionNode','depthNode','alphaMap','displacementMap','geometryNode','vertexNode','clippingPlanes'];
+// What the depth pass needs of a material: which way its surface faces, and where it is cut away. Colours, light, reflections and paint were worked out there too and thrown
+// away. A plain stand-in gives the same depth and the same direction from a shader an eighth of the length, shared by everything that has the same bumps.
+const twins=new WeakMap(),PLAIN=['maskNode','positionNode','normalNode','normalMap','normalMapType','bumpMap','bumpScale','displacementMap','displacementScale','displacementBias','flatShading','side','depthTest','depthWrite','depthFunc','polygonOffset','polygonOffsetFactor','polygonOffsetUnits','clippingPlanes','clipIntersection','stencilWrite','visible','name'];
+function twin(m){let t=twins.get(m);if(t!==undefined)return t;t=null;
+  if(m.isMeshStandardNodeMaterial&&!m.transparent&&!(m.alphaTest>0)&&!m.alphaHash&&!m.vertexNode&&!m.geometryNode&&!m.depthNode&&!m.fragmentNode&&!m.contextNode&&!(m.transmission>0)){t=new G.MeshNormalNodeMaterial();for(const k of PLAIN)if(m[k]!==undefined&&m[k]!==null)t[k]=m[k];if(m.normalScale)t.normalScale=m.normalScale;t.isKcDepth=true;report.twins=(report.twins||0)+1;}
+  twins.set(m,t);return t;}
 function shareDepth(renderer,pre){
+  const R=renderer._objects,get=R?.get;if(get&&!renderer.kcTwins&&options.lab&&!new URLSearchParams(location.search).has('fulldepth')){renderer.kcTwins=true;
+    R.get=function(o,m,s,c,l,context,...a){if(context?.mrt&&context.mrt===pre._mrt&&!o.isSkinnedMesh&&!o.isBatchedMesh&&!o.morphTargetInfluences){const t=twin(m);if(t)m=t;}return get.call(this,o,m,s,c,l,context,...a);};}
   const nodes=renderer._nodes,own=nodes?.getForRenderCacheKey;if(!own||renderer.kcDepth)return;renderer.kcDepth=true;const state=()=>pre._mrt;
   nodes.getForRenderCacheKey=function(o){const m=o.material;
     if(m.isShadowPassMaterial){const c=o._sourceMaterial;
       if(!c||c.map||c.colorNode&&!c.kcSolid||c.alphaTest>0||c.alphaHash||c.transparent||c.transmission>0||c.transmissionNode||c.backdropNode||SHADOW.some(k=>c[k])||o.object.isSkinnedMesh||o.object.isBatchedMesh||o.object.morphTargetInfluences)return own.call(this,o);
       return o.kcKey??='shadow|'+[m.uuid,c.maskNode?.id,o.getGeometryCacheKey(),!!o.object.isInstancedMesh,!!o.object.instanceColor,m.side,o.context.stateKey,o.clippingContextCacheKey].join('|');}
-    if(o.context.mrt!==state()||!m.isMeshStandardNodeMaterial||m.transparent||m.alphaTest>0||m.alphaHash||m.isMeshPhysicalNodeMaterial||OWN.some(k=>m[k])||o.object.isSkinnedMesh||o.object.isBatchedMesh||o.object.morphTargetInfluences)return own.call(this,o);
+    if(o.context.mrt!==state()||!m.isMeshStandardNodeMaterial&&!m.isKcDepth||m.transparent||m.alphaTest>0||m.alphaHash||m.isMeshPhysicalNodeMaterial||OWN.some(k=>m[k])||o.object.isSkinnedMesh||o.object.isBatchedMesh||o.object.morphTargetInfluences)return own.call(this,o);
     return o.kcKey??='depth|'+[m.maskNode?.id,o.getGeometryCacheKey(),!!o.object.isInstancedMesh,!!o.object.instanceColor,Object.keys(m).filter(k=>m[k]?.isTexture).map(k=>k+m[k].channel+m[k].mapping+m[k].minFilter+m[k].magFilter+m[k].wrapS+m[k].wrapT).sort().join(),m.side,!!m.flatShading,!!m.vertexColors,o.context.stateKey,o.clippingContextCacheKey].join('|');};
 }
 export async function lab({renderer,scene,camera,finish,near,stock}){
